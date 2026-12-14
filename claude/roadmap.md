@@ -31,13 +31,13 @@ Spike berhasil dan sudah di-commit (`0049c12`).
 
 **Temuan utama spike** (detail di research brief):
 - Flag spotted telat ±170–300 ms dibanding ray-cast di 94–96% engagement. Ray-cast + FOV adalah metode utama.
-- Setelah engagement di tepi FOV dikeluarkan, crosshair placement jkowi dekat dengan donk (median 2,9° vs 2,3°).
+- Setelah engagement di tepi FOV (|dyaw| > 30°) dikeluarkan, crosshair placement jkowi dekat dengan donk: median 2,9° vs 2,3°, p75 8,4° vs 5,9° (n=67 vs 113). Musuh muncul di tepi FOV di 16% engagement jkowi vs 5% donk.
 - Gap terbesar: kecepatan eksekusi (±120–170 ms) dan counter-strafe (67% vs 82% tembakan pertama di kecepatan akurat).
 
 **Utang teknis yang diketahui**
-- Definisi engagement tidak konsisten antar tabel (n berbeda: 80 vs 119 vs 184).
+- Tiap tabel memakai subset engagement yang berbeda tanpa label yang jelas, jadi n-nya berubah-ubah. Contoh donk: 189 engagement total (`engagements_all`) → 184 punya first-seen ray-cast (`metrics_all`) → 119 di mana donk menembak atau memberi damage (set analisis/summary) → 110 dengan tembakan pertama teratribusi → 100 dengan time-to-damage → 95 terdeteksi kedua metode (perbandingan spotted). Untuk jkowi: 124 → 119 → 80 → 79 → 59 → 82.
 - Engagement "muncul di tepi layar" (|dyaw| > 30°) tercampur dengan "muncul di crosshair", sehingga ekor crosshair error menyesatkan.
-- Pemetaan slot `m_bSpottedByMask` hanya cocok 58–82%.
+- Pemetaan slot `m_bSpottedByMask` ditebak secara empiris dari event kill. Validasi tim lolos: bit seorang pemain tidak pernah menyala di mask rekan setimnya, di keenam demo. Yang belum terbukti: kalau slot dua rekan setim tertukar, cek ini tidak akan mendeteksinya. Catatan: angka 58–82% (persentase kill di mana bit pembunuh sudah menyala) mengukur jeda flag spotted, bukan akurasi pemetaan slot. Perbaikan yang lebih kuat: baca slot langsung dari entity controller.
 - FOV diasumsikan 4:3 untuk semua pemain.
 - Pipeline masih berupa script bernomor, belum ada satu perintah CLI.
 - `pandas` masih di dependency padahal tidak wajib. `README.md` kosong. Belum ada test.
@@ -124,7 +124,7 @@ Kriteria selesai: alur upload/ingest demo → buka dashboard → lihat review ma
 
 - **AI coach.** Ringkasan terstruktur hasil Phase 2 (JSON) dikirim ke Claude API untuk menghasilkan review match: 3 kesalahan terbesar, momen yang perlu ditonton ulang (dengan tick), dan latihan minggu ini. Mulai dari Haiku (murah), naikkan ke Sonnet bila kualitasnya kurang. Batch API bila review tidak perlu instan. LLM tidak boleh mengarang angka: semua angka di output harus berasal dari input.
 - **Ghost donk.** Setiap engagement diubah jadi vektor konteks (map, zona, side, waktu ronde, jumlah pemain hidup, ekonomi, utility; hanya info yang diketahui pemain). Cari engagement donk paling mirip (nearest neighbor; pgvector atau cukup scikit-learn di awal). Tampilkan di radar replay sebagai ghost.
-- Data donk tambahan: dataset Hugging Face `KEDevO/CounterQuant-CS2-Demos` (CC BY 4.0, filter `spirit`, wajib atribusi). Jangan scrape HLTV.
+- Data donk tambahan: utamanya demo pug FACEIT `donk666` yang dikumpulkan rutin sejak Phase 1. Demo turnamen bisa diunduh manual dari HLTV (jangan scrape), tapi simpan terpisah dari demo FACEIT karena server-nya berbeda. Dataset Hugging Face `KEDevO/CounterQuant-CS2-Demos` yang disebut di riset awal **tidak bisa diakses** (dicek 14 Des 2026, lihat research brief), dan belum ada pengganti yang dicek isi maupun lisensinya.
 
 ### Phase 5: Opsional
 
