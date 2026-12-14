@@ -1,0 +1,148 @@
+# CS2 Road to Donk: konteks, phase, dan rencana kerja
+
+_Disusun 15 Des 2026. Dokumen kerja untuk Claude Code. Baca bersama `claude/research-brief.md` (riset data, biaya, dan hasil spike)._
+
+## 1. Konteks
+
+**Siapa dan untuk apa.** Zidan (nickname FACEIT `jkowi`) sedang menjalani challenge konten: naik dari FACEIT level 3–4 ke level 10, sambil membangun tool analisis pribadi yang membandingkan permainannya dengan donk (Team Spirit, akun FACEIT `donk666`).
+
+**Apa tool-nya.** Tool ala Leetify untuk satu orang: membaca demo CS2, mengukur mekanik dan keputusan, lalu menunjukkan "jarak ke donk" dan penyebab kematian. Ini **bukan SaaS**. Pembedanya adalah perbandingan dengan donk dan perjalanan yang terdokumentasi.
+
+**Prinsip yang berlaku di semua phase**
+1. **Tool melayani grinding, bukan sebaliknya.** Setiap phase harus menghasilkan sesuatu yang bisa langsung dipakai setelah main atau ditampilkan di konten. Jangan memoles fitur yang belum dibutuhkan.
+2. **Angka dulu, AI belakangan.** LLM hanya menerjemahkan hasil analisis jadi saran. Keputusan dan metrik berasal dari kode yang bisa dicek.
+3. **Hanya info yang diketahui pemain.** Fitur konteks (untuk ghost/ML) tidak boleh memakai posisi musuh yang belum terlihat.
+4. **Metrik milidetik adalah perkiraan.** Demo merekam sudut pandang server. Time-to-damage bukan reaction time.
+5. **Demo tidak masuk git.** Data hasil parse bisa dibuat ulang dari demo.
+
+## 2. Kondisi sekarang (akhir Phase 0)
+
+Spike berhasil dan sudah di-commit (`0049c12`).
+
+| Bagian | Lokasi | Status |
+|---|---|---|
+| Parse demo (kills, damages, shots, ticks semua pemain, deteksi slot) | `src/road_to_donk/parse.py` | Jalan |
+| Visibility (ray-cast awpy + frustum FOV 4:3 + cek smoke), pembentukan engagement | `src/road_to_donk/visibility.py` | Jalan |
+| Metrik (crosshair error, time-to-damage, time-to-first-shot, kecepatan tembakan pertama) | `src/road_to_donk/metrics.py` | Jalan |
+| Pipeline langkah demi langkah | `scripts/step3_parse.py` → `step4_visibility.py` → `step5_metrics.py` → `step6_report.py` | Jalan, tapi berupa script terpisah |
+| Script eksplorasi | `scripts/probe*.py`, `check_slots.py`, `step4_check.py`, `step5_diag.py` | Sekali pakai |
+| Output | `data/` (Parquet), `output/` (summary.md, CSV, PNG) | Ada |
+| Demo | `demos/` (3 jkowi, 3 donk666, .dem + .dem.zst) | Di-ignore git |
+
+**Temuan utama spike** (detail di research brief):
+- Flag spotted telat ±170–300 ms dibanding ray-cast di 94–96% engagement. Ray-cast + FOV adalah metode utama.
+- Setelah engagement di tepi FOV dikeluarkan, crosshair placement jkowi dekat dengan donk (median 2,9° vs 2,3°).
+- Gap terbesar: kecepatan eksekusi (±120–170 ms) dan counter-strafe (67% vs 82% tembakan pertama di kecepatan akurat).
+
+**Utang teknis yang diketahui**
+- Definisi engagement tidak konsisten antar tabel (n berbeda: 80 vs 119 vs 184).
+- Engagement "muncul di tepi layar" (|dyaw| > 30°) tercampur dengan "muncul di crosshair", sehingga ekor crosshair error menyesatkan.
+- Pemetaan slot `m_bSpottedByMask` hanya cocok 58–82%.
+- FOV diasumsikan 4:3 untuk semua pemain.
+- Pipeline masih berupa script bernomor, belum ada satu perintah CLI.
+- `pandas` masih di dependency padahal tidak wajib. `README.md` kosong. Belum ada test.
+
+## 3. Phase
+
+| Phase | Hasil | Perkiraan | Status |
+|---|---|---|---|
+| 0. Spike | Bukti bahwa visibility dan metrik bisa dihitung | 1–2 hari | ✅ Selesai |
+| 1. Fondasi rapi | Satu perintah CLI: demo masuk → engagement + metrik konsisten | ±1 minggu | Berikutnya |
+| 2. Analisis | Benchmark vs donk + death review, output report | 1–2 minggu | |
+| 3. Dashboard | Web lokal: match list, detail, progress, radar replay 2D | ±2 minggu | |
+| 4. Fitur AI | AI coach (LLM) + ghost donk | 2–3 minggu | |
+| 5. Opsional | Auto-download demo, model win probability | nanti | |
+
+Tool dianggap **berguna** di akhir Phase 2 dan **jadi** di akhir Phase 3.
+
+## 4. Rencana per phase
+
+### Phase 1: Fondasi rapi
+
+**Tujuan:** kode spike menjadi pipeline yang bisa dijalankan ulang untuk setiap demo baru dengan satu perintah, dan definisi datanya stabil.
+
+Tugas:
+1. **Struktur paket.** Rapikan `src/road_to_donk/` menjadi modul yang jelas, misalnya:
+   ```
+   src/road_to_donk/
+     cli.py          # entry point: road-to-donk ingest|report
+     config.py       # path, pemain target (jkowi, donk666), konstanta FOV/gap
+     parse.py        # demo -> tabel mentah
+     visibility.py   # ray-cast + FOV + smoke
+     engagement.py   # definisi engagement tunggal
+     metrics.py      # metrik per engagement
+     store.py        # baca/tulis Parquet, indeks demo yang sudah diproses
+   ```
+   Pindahkan logika dari `scripts/step*.py` ke modul. Script `probe*` boleh dipindah ke `scripts/archive/` atau dihapus.
+2. **Satu definisi engagement.** Tulis definisinya di docstring `engagement.py` dan pakai di semua tabel. Setiap engagement punya `engagement_id`, `demo_id`, `round`, `player`, `opponent`, `map`, `side`, tick mulai/akhir, dan hasil (menang/kalah duel).
+3. **Label cara musuh muncul.** Kolom `appear_type`: `crosshair` (|dyaw| ≤ 30°) atau `edge` (|dyaw| > 30°). Crosshair error resmi hanya dari `crosshair`. Persentase `edge` menjadi metrik tersendiri ("seberapa sering terlihat dari samping").
+4. **CLI.** `uv run road-to-donk ingest demos/<file>.dem --player jkowi` melakukan dekompresi (bila .zst), parse, visibility, engagement, metrik, lalu simpan ke `data/`. Demo yang sudah diproses dilewati (idempoten). `uv run road-to-donk report` membuat ulang `output/`.
+5. **Skema data tersimpan.** Satu folder per demo di `data/parsed/<demo_id>/` + tabel gabungan `data/engagements.parquet` dan `data/metrics.parquet`. Simpan `meta.json` berisi versi pipeline supaya data lama bisa di-reparse bila definisi berubah.
+6. **Test minimal.** Unit test untuk `angular_error`, `in_frustum`, dan pembentukan engagement (data sintetis kecil, tanpa demo). Satu smoke test opsional yang memakai demo bila tersedia.
+7. **Bersih-bersih.** Hapus `pandas` bila tidak dipakai, isi `README.md` (cara pakai CLI), isi `description` di `pyproject.toml`.
+8. **Data.** Zidan menambah demo sampai **≥10 per pemain** (download setiap habis sesi, demo FACEIT hanya tersimpan 30 hari).
+
+Kriteria selesai:
+- Satu perintah memproses demo baru tanpa langkah manual.
+- Angka di summary untuk 6 demo spike konsisten dengan hasil spike (selisih wajar karena definisi baru dijelaskan).
+- n engagement sama di semua tabel.
+- Test lulus.
+
+### Phase 2: Analisis yang berguna buat main
+
+**Tujuan:** setiap habis main, Zidan tahu (a) jaraknya ke donk dan (b) penyebab kematiannya, beserta tick untuk ditonton ulang.
+
+Tugas:
+1. **Benchmark vs donk.** Distribusi metrik jkowi vs donk, bisa difilter per map, per senjata (rifle/AWP/pistol), dan per `appear_type`. Tampilkan juga tren per match (match ke-N vs match sebelumnya).
+2. **Death review.** Setiap kematian jkowi diberi tag berbasis aturan. Tag awal:
+   - `moving_shot`: kecepatan saat tembakan terakhir sebelum mati > batas akurat senjata
+   - `seen_from_edge`: pembunuh pertama terlihat di tepi FOV atau tidak terlihat sama sekali
+   - `not_traded`: tidak ada rekan yang membunuh pembunuh dalam ±5 detik
+   - `lost_first_sight`: jkowi melihat musuh lebih dulu tapi kalah duel
+   - `flashed`: mati saat terkena flash
+   - `crossfire`: ada ≥2 musuh yang melihat jkowi dalam 1 detik sebelum mati
+   Setiap tag punya definisi tertulis dan ambang yang bisa diatur di `config.py`. Satu kematian boleh punya beberapa tag.
+3. **Report per match.** `uv run road-to-donk report --match <demo_id>` menghasilkan Markdown: ringkasan metrik vs donk, daftar kematian berurutan prioritas dengan tag, ronde, dan perintah `demo_gototick <tick>` siap salin.
+4. **Grafik siap konten.** Versi rapi dari `comparison_overview.png` (judul jelas, label Bahasa Indonesia, ukuran 16:9).
+
+Kriteria selesai:
+- Satu match baru bisa di-review dalam < 2 menit sejak demo diunduh.
+- Tag kematian dicek manual di ±20 kematian dan mayoritas masuk akal (catat yang salah, perbaiki aturannya).
+
+### Phase 3: Dashboard
+
+**Tujuan:** tampilan visual yang enak dipakai dan ditampilkan di video.
+
+- Web lokal (opsi sederhana: Streamlit, atau FastAPI + frontend ringan). Pilih yang paling cepat jadi, bukan yang paling keren.
+- Halaman: **match list** (Elo, metrik kunci, tag dominan), **match detail** (timeline ronde, kematian bertag), **progress** (tren Elo dan metrik dari waktu ke waktu), **radar replay 2D** per ronde (gambar radar resmi + konversi koordinat dari awpy).
+- Statistik match (Elo, hasil) dari FACEIT Data API (API key di `.env`).
+- Referensi: CS Demo Manager (MIT) untuk 2D viewer, pertimbangkan pinjam pendekatannya daripada membangun dari nol.
+
+Kriteria selesai: alur upload/ingest demo → buka dashboard → lihat review match tanpa menyentuh terminal selain menyalakan server.
+
+### Phase 4: Fitur AI
+
+- **AI coach.** Ringkasan terstruktur hasil Phase 2 (JSON) dikirim ke Claude API untuk menghasilkan review match: 3 kesalahan terbesar, momen yang perlu ditonton ulang (dengan tick), dan latihan minggu ini. Mulai dari Haiku (murah), naikkan ke Sonnet bila kualitasnya kurang. Batch API bila review tidak perlu instan. LLM tidak boleh mengarang angka: semua angka di output harus berasal dari input.
+- **Ghost donk.** Setiap engagement diubah jadi vektor konteks (map, zona, side, waktu ronde, jumlah pemain hidup, ekonomi, utility; hanya info yang diketahui pemain). Cari engagement donk paling mirip (nearest neighbor; pgvector atau cukup scikit-learn di awal). Tampilkan di radar replay sebagai ghost.
+- Data donk tambahan: dataset Hugging Face `KEDevO/CounterQuant-CS2-Demos` (CC BY 4.0, filter `spirit`, wajib atribusi). Jangan scrape HLTV.
+
+### Phase 5: Opsional
+
+- Auto-download demo FACEIT lewat ekstensi browser sendiri (Downloads API resmi kemungkinan tidak terjangkau).
+- Model win probability per ronde untuk menilai keputusan. Baru masuk akal setelah ratusan demo.
+- Deploy ke VPS (Contabo) + arsip Parquet di Cloudflare R2.
+
+## 5. Cara kerja dengan Claude Code
+
+- Kerjakan **satu phase per sesi besar**, dan satu tugas per langkah. Tunjukkan hasil tiap tugas sebelum lanjut.
+- Commit kecil per tugas dengan pesan yang jelas.
+- Setiap perubahan definisi metrik atau engagement: catat di bagian **Log keputusan** di bawah, lalu jalankan ulang pipeline untuk semua demo.
+- Setelah phase selesai: perbarui tabel status di bagian 3 dan tambahkan ringkasan hasil.
+
+## 6. Log keputusan
+
+| Tanggal | Keputusan | Alasan |
+|---|---|---|
+| 2026-12-15 | Ray-cast + FOV sebagai metode utama "musuh terlihat", bukan flag spotted | Flag telat ±170–300 ms di 94–96% engagement |
+| 2026-12-15 | Pisahkan engagement `crosshair` vs `edge` (ambang \|dyaw\| 30°) | Ekor crosshair error hampir semuanya musuh di tepi FOV |
+| 2026-12-15 | Pembanding donk memakai demo pug FACEIT `donk666` dulu | Lebih adil untuk perbandingan sesama FACEIT; demo pro menyusul |
