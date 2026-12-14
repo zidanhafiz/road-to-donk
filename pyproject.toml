@@ -1,0 +1,22 @@
+[project]
+name = "road-to-donk"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "zidanhafiz", email = "nadizsonata@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "awpy>=3.7.0",
+    "matplotlib>=3.11.2",
+    "pandas>=3.1.2",
+    "zstandard>=0.26.0",
+]
+
+[project.scripts]
+road-to-donk = "road_to_donk:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"

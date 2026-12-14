@@ -1,0 +1,35 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Demo CS2 (besar, retensi FACEIT 30 hari; simpan di luar git)
+demos/*
+!demos/.gitkeep
+*.dem
+*.dem.zst
+*.dem.gz
+*.dem.bz2
+*.dem.part
+*.rar
+
+# Data hasil parse (bisa dibuat ulang dengan scripts/step3..step5)
+data/
+*.parquet
+
+# Secrets (mis. FACEIT Data API key)
+.env
+.env.*
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store

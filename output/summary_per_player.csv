@@ -1,0 +1,3 @@
+player,engagement,crosshair_err_med_deg,crosshair_err_p75_deg,pct_err_under_5deg,abs_dyaw_med_deg,abs_dpitch_med_deg,ttd_med_ms,time_to_shot_med_ms,speed_first_shot_med_ups,pct_first_shot_accurate_speed
+donk666,119,2.7,7.2,67.0,2.0,0.8,375.0,281.0,39.0,82.0
+jkowi,80,3.8,19.6,56.0,2.8,1.2,547.0,406.0,52.0,67.0
