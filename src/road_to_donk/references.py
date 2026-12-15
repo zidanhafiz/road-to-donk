@@ -1,6 +1,8 @@
 """References (Phase 7 G5): decision point, similar situations, choice, outcome, aggregation.
 
-Spike stage (Mirage, `road-to-donk references --spike mirage`). Constants: config.py, block
+Core definitions. The per-match runner and its cache are in references_match.py
+(`road-to-donk references`), the calibration sheet in references_spike.py
+(`road-to-donk references --spike mirage`). Constants: config.py, block
 `# --- Phase 7 G5: references ---`. Everything is rules and counts: no model.
 
 DECISION POINT
@@ -20,7 +22,8 @@ SITUATION
 CANDIDATES
   Snapshots of every player in the reference demos with the same map, side and bomb status, that are
   "safe and not committed" like a decision point: speed < HOLD_MAX_SPEED and no own contact in the last
-  REF_NO_CONTACT_SECONDS (since_contact null or >= that).
+  REF_NO_CONTACT_SECONDS (since_contact null or >= that). Snapshots of the query's own demo are never
+  candidates (`exclude_demo`).
   Distance: Euclidean on scaled features (the ghost scales):
     x, y / pos_scale; z * GHOST_Z_WEIGHT / pos_scale; clock / GHOST_TIME_SCALE;
     alive_own, alive_enemy / GHOST_ALIVE_SCALE; team_equip / GHOST_EQUIP_SCALE;
@@ -39,7 +42,11 @@ CANDIDATES
   with `contact_in_window` (equal to classify_choice finding a contact).
   Levels: L1 pos_scale = GHOST_POS_SCALE. L2 (when L1 has fewer than REF_MIN_CASES candidates with
   contact): pos_scale times REF_L2_POS_FACTOR, i.e. a wider position radius at the same max distance.
-  L3 (cross-map, abstract situation without position) is not built yet.
+  L3 (when L2 also has fewer than REF_MIN_CASES with contact): cross-map, abstract situation. Same side
+  and bomb status on any map; the features without position (no x, y, z): clock, alive_own,
+  alive_enemy, team_equip, grenades, mates_near, enemies_known, same scales, same max distance, still
+  conditioned on contact. When L3 has fewer than REF_MIN_CASES too, the result stays at L3 ("not_enough").
+  The level used is part of the result: the texts say which one.
 
 CHOICE (what a player did in [t0, t0 + CHOICE_HORIZON_SECONDS]; samples every REF_SAMPLE_STEP ticks)
   contact  the first sample after t0 where the player has contact (an alive enemy's spotted_mask has
@@ -63,6 +70,8 @@ CHOICE (what a player did in [t0, t0 + CHOICE_HORIZON_SECONDS]; samples every RE
   Reference point: the query player's position at the query's contact tick ("the player's contact
   point"); for a decision point classified on its own, the nearest alive enemy's position at t0.
   Both are hindsight, used only to label a choice (fall_back, advance), never to pick candidates.
+  L3 candidates come from other maps, where the query's contact point means nothing: they are
+  classified on their own (nearest alive enemy at t0), so their choice does not depend on the query.
 
 OUTCOME (window (t0, t0 + OUTCOME_HORIZON_SECONDS])
   wp_delta   own team win probability at the window end minus at t0, from the G2 eval-bar steps
@@ -70,10 +79,12 @@ OUTCOME (window (t0, t0 + OUTCOME_HORIZON_SECONDS])
   survived   the player did not die in the window
   kill       the player killed an enemy in the window; damage = health damage dealt to enemies
   round_won  the player's team won the round
+  `outcomes` computes the same for many decision points of one demo at once (vectorised).
 
 AGGREGATION AND SUGGESTION (over the candidates with contact, see CANDIDATES)
   Per choice: n, share, mean wp_delta with a bootstrap REF_CI interval, survival, kill and round-win
-  rates. Fewer than REF_MIN_CASES cases in total: "not_enough". Otherwise the best choice is the one
+  rates; few_cases when n < REF_MIN_PER_CHOICE (shown, but such a choice is never suggested).
+  Fewer than REF_MIN_CASES cases in total: "not_enough". Otherwise the best choice is the one
   with the highest mean wp_delta among choices with n >= REF_MIN_PER_CHOICE. It is suggested
   ("suggest") when the bootstrap REF_CI interval of (its mean - the mean of the player's own choice)
   lies entirely above 0; when the own choice has fewer than REF_MIN_PER_CHOICE cases, the comparison is
@@ -81,6 +92,9 @@ AGGREGATION AND SUGGESTION (over the candidates with contact, see CANDIDATES)
   Avoidance line (context only, never a suggestion): over the whole pool at the level used, with and
   without contact: the share of candidates without a contact in the choice window, and their mean
   wp_delta and survival (beside the same for those with contact).
+  Examples (only with a suggestion): up to REF_EXAMPLES candidates of the suggested choice that went
+  well (wp_delta > 0 and survived), donk first, then by distance. Each keeps demo, round, decision
+  tick and steamid, so the replay can play it as a ghost synced at the decision point.
 """
 
 from __future__ import annotations
@@ -95,7 +109,7 @@ from road_to_donk.config import (
     FALL_BACK_UNITS,
     GHOST_ALIVE_SCALE, GHOST_EQUIP_SCALE, GHOST_POS_SCALE, GHOST_TIME_SCALE, GHOST_UTIL_SCALE, GHOST_Z_WEIGHT,
     HOLD_MAX_SPEED, HOLD_RADIUS, OUTCOME_HORIZON_SECONDS, RADAR_MEMORY_SECONDS,
-    REF_BOOTSTRAP, REF_CI, REF_HINDSIGHT_UNITS, REF_K, REF_L2_POS_FACTOR, REF_MATE_CONTACT_SECONDS,
+    REF_BOOTSTRAP, REF_CI, REF_EXAMPLES, REF_HINDSIGHT_UNITS, REF_K, REF_L2_POS_FACTOR, REF_MATE_CONTACT_SECONDS,
     REF_MAX_DISTANCE, REF_MIN_CASES, REF_MIN_PER_CHOICE, REF_MOVING_WINDOW_SECONDS, REF_NO_CONTACT_SECONDS,
     REF_POOL_K, REF_SAMPLE_STEP,
     REF_TRADE_UNITS, SNAPSHOT_KNOWN_SCALE,
@@ -105,6 +119,8 @@ from road_to_donk.config import (
 CHOICES = ("utility_first", "fall_back", "solo_peek", "team_peek", "hold", "advance", "rotate")
 UTIL = ["util_he", "util_flash", "util_smoke", "util_fire"]
 GROUP = ("map", "side", "bomb_planted")
+GROUP_L3 = ("side", "bomb_planted")  # L3: any map
+LEVELS = ("L1", "L2", "L3")
 CASE_KEY = ["demo_id", "round_num", "steamid"]
 SEED = 7
 
@@ -144,20 +160,32 @@ def safe(snaps: pl.DataFrame) -> pl.DataFrame:
                         & (pl.col("since_contact").is_null() | (pl.col("since_contact") >= REF_NO_CONTACT_SECONDS)))
 
 
-def features(df: pl.DataFrame, pos_scale: float = GHOST_POS_SCALE) -> np.ndarray:
-    """Scaled features: the Euclidean distance between two rows is the weighted distance."""
-    return df.select(
-        pl.col("x") / pos_scale, pl.col("y") / pos_scale, pl.col("z") * GHOST_Z_WEIGHT / pos_scale,
+def _situation_cols() -> list[pl.Expr]:
+    return [
         pl.col("clock") / GHOST_TIME_SCALE,
         pl.col("alive_own") / GHOST_ALIVE_SCALE, pl.col("alive_enemy") / GHOST_ALIVE_SCALE,
         pl.col("team_equip").fill_null(0) / GHOST_EQUIP_SCALE,
         *(pl.col(u) / GHOST_UTIL_SCALE for u in UTIL),
         pl.col("mates_near") / SNAPSHOT_KNOWN_SCALE, pl.col("enemies_known") / SNAPSHOT_KNOWN_SCALE,
+    ]
+
+
+def features(df: pl.DataFrame, pos_scale: float = GHOST_POS_SCALE) -> np.ndarray:
+    """Scaled features: the Euclidean distance between two rows is the weighted distance."""
+    return df.select(
+        pl.col("x") / pos_scale, pl.col("y") / pos_scale, pl.col("z") * GHOST_Z_WEIGHT / pos_scale,
+        *_situation_cols(),
     ).to_numpy().astype(np.float64)
 
 
+def abstract_features(df: pl.DataFrame) -> np.ndarray:
+    """L3 features: `features` without the position (module docstring, CANDIDATES)."""
+    return df.select(_situation_cols()).to_numpy().astype(np.float64)
+
+
 class Pool:
-    """Candidate snapshots (already filtered with `safe`), grouped by map, side and bomb status.
+    """Candidate snapshots (already filtered with `safe`), grouped by map, side and bomb status
+    (L1, L2) or by side and bomb status only (L3).
 
     `similar` needs a boolean column `contact`: contact in the candidate's choice window
     (`contact_in_window`).
@@ -167,44 +195,57 @@ class Pool:
         self.df = candidates
         self._cache: dict = {}
 
-    def _group(self, key: tuple, pos_scale: float):
-        ck = (key, pos_scale)
+    def _group(self, cols: tuple, key: tuple, pos_scale: float | None):
+        ck = (cols, key, pos_scale)
         if ck not in self._cache:
-            sub = self.df.filter(*(pl.col(c) == v for c, v in zip(GROUP, key)))
-            self._cache[ck] = (sub, features(sub, pos_scale) if sub.height else np.zeros((0, 14)))
+            sub = self.df.filter(*(pl.col(c) == v for c, v in zip(cols, key)))
+            width = 11 if pos_scale is None else 14
+            f = (np.zeros((0, width)) if not sub.height
+                 else abstract_features(sub) if pos_scale is None else features(sub, pos_scale))
+            self._cache[ck] = (sub, f, sub["demo_id"].to_numpy() if sub.height else np.zeros(0, dtype=object))
         return self._cache[ck]
 
     def nearest(self, query: dict, *, k: int = REF_K, max_distance: float = REF_MAX_DISTANCE,
-                pos_scale: float = GHOST_POS_SCALE, contact_only: bool = False) -> pl.DataFrame:
+                pos_scale: float = GHOST_POS_SCALE, contact_only: bool = False, abstract: bool = False,
+                exclude_demo: str | None = None) -> pl.DataFrame:
         """Up to k candidates within max_distance of the query snapshot, one per (demo, round, player).
 
         `contact_only`: only snapshots with a contact in their choice window, so each key is
-        represented by its nearest snapshot with contact.
+        represented by its nearest snapshot with contact. `abstract`: L3 (any map, no position).
+        `exclude_demo`: snapshots of this demo are left out (the query's own demo).
         """
-        sub, f = self._group(tuple(query[c] for c in GROUP), pos_scale)
+        cols = GROUP_L3 if abstract else GROUP
+        sub, f, demos = self._group(cols, tuple(query[c] for c in cols), None if abstract else pos_scale)
         if not sub.height:
             return sub.with_columns(pl.lit(None, pl.Float64).alias("distance"))
-        q = features(pl.DataFrame([query]), pos_scale)
+        qf = pl.DataFrame([query])
+        q = abstract_features(qf) if abstract else features(qf, pos_scale)
         d = np.sqrt(((f - q) ** 2).sum(axis=1))
         ok = d <= max_distance
         if contact_only:
             ok &= sub["contact"].to_numpy().astype(bool)
+        if exclude_demo is not None:
+            ok &= demos != exclude_demo
         keep = np.flatnonzero(ok)
         keep = keep[np.argsort(d[keep], kind="stable")]
         return (sub[keep].with_columns(pl.Series("distance", d[keep]))
                 .unique(CASE_KEY, keep="first", maintain_order=True).head(k))
 
-    def similar(self, query: dict, *, pool_k: int = REF_POOL_K, k: int = REF_K) -> tuple[pl.DataFrame, pl.DataFrame, str]:
+    def similar(self, query: dict, *, pool_k: int = REF_POOL_K, k: int = REF_K,
+                exclude_demo: str | None = None) -> tuple[pl.DataFrame, pl.DataFrame, str]:
         """(with_contact, pool, level) for a query snapshot (module docstring, CANDIDATES).
 
         pool: up to pool_k nearest within REF_MAX_DISTANCE, one per (demo, round, player);
         with_contact: the k nearest snapshots with a contact in the choice window, one per (demo,
-        round, player), each that key's nearest snapshot with contact. L1, or L2 when L1 has fewer
-        than REF_MIN_CASES with contact (L3 not built: stays at L2).
+        round, player), each that key's nearest snapshot with contact. L1; L2 when L1 has fewer
+        than REF_MIN_CASES with contact; L3 when L2 has too (and the result stays at L3 then).
         """
-        for level, scale in (("L1", GHOST_POS_SCALE), ("L2", GHOST_POS_SCALE * REF_L2_POS_FACTOR)):
-            pool = self.nearest(query, k=pool_k, pos_scale=scale)
-            hit = self.nearest(query, k=k, pos_scale=scale, contact_only=True)
+        levels = (("L1", {"pos_scale": GHOST_POS_SCALE}),
+                  ("L2", {"pos_scale": GHOST_POS_SCALE * REF_L2_POS_FACTOR}),
+                  ("L3", {"abstract": True}))
+        for level, kw in levels:
+            pool = self.nearest(query, k=pool_k, exclude_demo=exclude_demo, **kw)
+            hit = self.nearest(query, k=k, contact_only=True, exclude_demo=exclude_demo, **kw)
             if hit.height >= REF_MIN_CASES:
                 break
         return hit, pool, level
@@ -416,6 +457,74 @@ def outcome(*, steps: pl.DataFrame, kills: pl.DataFrame, damages: pl.DataFrame, 
     }
 
 
+def _ticks_in(sorted_ticks: np.ndarray, t0: np.ndarray, t1: np.ndarray) -> np.ndarray:
+    """Per row: at least one of sorted_ticks lies in (t0, t1]."""
+    return np.searchsorted(sorted_ticks, t1, side="right") > np.searchsorted(sorted_ticks, t0, side="right")
+
+
+def wp_change(points: pl.DataFrame, *, steps: pl.DataFrame, tick_rate: float,
+              horizon: float = OUTCOME_HORIZON_SECONDS) -> pl.DataFrame:
+    """wp_t0 and wp_delta of `outcome` for many decision points of one demo at once.
+
+    points: round_num, tick, side ("CT"/"T"); steps: eval-bar rows of the demo (round_num, tick, wp_ct,
+    incl. round_end) in round and event order. A round without steps gets null values.
+    """
+    rnd = points["round_num"].to_numpy().astype(np.int64)
+    t0 = points["tick"].to_numpy().astype(np.float64)
+    t1 = t0 + horizon * tick_rate
+    ct = (points["side"] == "CT").to_numpy()
+    s_rnd = steps["round_num"].to_numpy().astype(np.int64)
+    s_tk = steps["tick"].to_numpy().astype(np.float64)
+    s_wp = steps["wp_ct"].to_numpy().astype(np.float64)
+    wp0 = np.full(points.height, np.nan)
+    wp1 = np.full(points.height, np.nan)
+    for r in np.unique(rnd):
+        rows = np.flatnonzero(rnd == r)
+        idx = np.flatnonzero(s_rnd == r)
+        if not len(idx):
+            continue
+        tk, wp = s_tk[idx], s_wp[idx]
+        wp0[rows] = wp[np.maximum(np.searchsorted(tk, t0[rows], side="right") - 1, 0)]
+        wp1[rows] = wp[np.maximum(np.searchsorted(tk, t1[rows], side="right") - 1, 0)]
+    own0 = np.where(ct, wp0, 1.0 - wp0)
+    own1 = np.where(ct, wp1, 1.0 - wp1)
+    return points.with_columns(pl.Series("wp_t0", own0, dtype=pl.Float64).fill_nan(None),
+                               pl.Series("wp_delta", own1 - own0, dtype=pl.Float64).fill_nan(None))
+
+
+def fight_outcomes(points: pl.DataFrame, *, kills: pl.DataFrame, winner: dict[int, int], tick_rate: float,
+                   horizon: float = OUTCOME_HORIZON_SECONDS) -> pl.DataFrame:
+    """survived, kill and round_won of `outcome` for many decision points of one demo at once.
+
+    points: round_num, tick, steamid, side; kills: rows of the demo (tick, attacker_steamid,
+    victim_steamid, attacker_side, victim_side); winner: round -> winning team_num.
+    """
+    rnd = points["round_num"].to_numpy().astype(np.int64)
+    t0 = points["tick"].to_numpy().astype(np.float64)
+    t1 = t0 + horizon * tick_rate
+    ct = (points["side"] == "CT").to_numpy()
+    sids = points["steamid"].to_numpy().astype(np.uint64)
+    k_tk = kills["tick"].to_numpy().astype(np.float64)
+    k_att = kills["attacker_steamid"].fill_null(0).to_numpy().astype(np.uint64)
+    k_vic = kills["victim_steamid"].fill_null(0).to_numpy().astype(np.uint64)
+    enemy = (kills["attacker_side"] != kills["victim_side"]).fill_null(False).to_numpy()
+    died = np.zeros(points.height, dtype=bool)
+    killed = np.zeros(points.height, dtype=bool)
+    for s in np.unique(sids):
+        rows = np.flatnonzero(sids == s)
+        died[rows] = _ticks_in(np.sort(k_tk[k_vic == s]), t0[rows], t1[rows])
+        killed[rows] = _ticks_in(np.sort(k_tk[(k_att == s) & enemy]), t0[rows], t1[rows])
+    won = np.array([winner.get(int(r)) == (3 if c else 2) for r, c in zip(rnd, ct)], dtype=bool)
+    return points.with_columns(pl.Series("survived", ~died), pl.Series("kill", killed), pl.Series("round_won", won))
+
+
+def outcomes(points: pl.DataFrame, *, steps: pl.DataFrame, kills: pl.DataFrame, winner: dict[int, int],
+             tick_rate: float, horizon: float = OUTCOME_HORIZON_SECONDS) -> pl.DataFrame:
+    """`outcome` (without damage) for many decision points of one demo: wp_change + fight_outcomes."""
+    out = wp_change(points, steps=steps, tick_rate=tick_rate, horizon=horizon)
+    return fight_outcomes(out, kills=kills, winner=winner, tick_rate=tick_rate, horizon=horizon)
+
+
 # --- Aggregation ---------------------------------------------------------------------------------
 
 def _boot_means(x: np.ndarray, rng: np.random.Generator, reps: int) -> np.ndarray:
@@ -446,13 +555,13 @@ def aggregate(cases: pl.DataFrame) -> pl.DataFrame:
     """Per choice: n, share, mean wp_delta and its interval, survival, kill and round-win rates.
 
     cases: one row per candidate with choice, wp_delta, survived, kill, round_won and is_donk.
-    Ordered by n, then mean wp_delta.
+    Ordered by n, then mean wp_delta. few_cases: n < REF_MIN_PER_CHOICE (never suggested).
     """
     if cases.is_empty():
         return pl.DataFrame(schema={"choice": pl.String, "n": pl.UInt32, "share": pl.Float64,
                                     "wp_delta": pl.Float64, "ci_lo": pl.Float64, "ci_hi": pl.Float64,
                                     "survived": pl.Float64, "kill": pl.Float64, "round_won": pl.Float64,
-                                    "n_donk": pl.UInt32})
+                                    "n_donk": pl.UInt32, "few_cases": pl.Boolean})
     agg = cases.group_by("choice").agg(
         pl.len().alias("n"), pl.col("wp_delta").mean(), pl.col("survived").mean(),
         pl.col("kill").mean(), pl.col("round_won").mean(), pl.col("is_donk").sum().cast(pl.UInt32).alias("n_donk"),
@@ -462,8 +571,9 @@ def aggregate(cases: pl.DataFrame) -> pl.DataFrame:
     return agg.with_columns(
         (pl.col("n") / cases.height).alias("share"),
         pl.Series("ci_lo", [c[0] for c in ci]), pl.Series("ci_hi", [c[1] for c in ci]),
-    ).select("choice", "n", "share", "wp_delta", "ci_lo", "ci_hi", "survived", "kill", "round_won", "n_donk"
-             ).sort(["n", "wp_delta"], descending=True)
+        (pl.col("n") < REF_MIN_PER_CHOICE).alias("few_cases"),
+    ).select("choice", "n", "share", "wp_delta", "ci_lo", "ci_hi", "survived", "kill", "round_won", "n_donk",
+             "few_cases").sort(["n", "wp_delta"], descending=True)
 
 
 def avoidance(pool: pl.DataFrame) -> dict:
@@ -517,6 +627,18 @@ def suggest(cases: pl.DataFrame, own_choice: str) -> dict:
     if out["diff_ci"][0] > 0:
         out["status"] = "suggest"
     return out
+
+
+def examples(cases: pl.DataFrame, suggestion: dict, k: int = REF_EXAMPLES) -> pl.DataFrame:
+    """Candidates of the suggested choice that went well, donk first, then nearest (module docstring).
+
+    cases: candidates with contact (choice, wp_delta, survived, is_donk, distance). Empty unless the
+    suggestion status is "suggest".
+    """
+    if suggestion["status"] != "suggest" or cases.is_empty():
+        return cases.head(0)
+    return (cases.filter((pl.col("choice") == suggestion["best"]) & (pl.col("wp_delta") > 0) & pl.col("survived"))
+            .sort(["is_donk", "distance"], descending=[True, False]).head(k))
 
 
 # --- Hindsight -----------------------------------------------------------------------------------

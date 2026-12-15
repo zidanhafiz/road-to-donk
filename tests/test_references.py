@@ -6,7 +6,8 @@ import pytest
 
 from road_to_donk import references as ref
 from road_to_donk.config import (
-    DECISION_FALLBACK_SECONDS, HOLD_MAX_SPEED, REF_MIN_CASES, REF_MIN_PER_CHOICE, REF_NO_CONTACT_SECONDS,
+    DECISION_FALLBACK_SECONDS, HOLD_MAX_SPEED, REF_EXAMPLES, REF_MIN_CASES, REF_MIN_PER_CHOICE,
+    REF_NO_CONTACT_SECONDS,
 )
 
 RATE = 16.0
@@ -118,6 +119,45 @@ def test_similar_keeps_the_nearest_with_contact_and_widens_on_contact_count():
     c, pool, _ = ref.Pool(_frame(rows)).similar(_snap())
     assert c.height == REF_MIN_CASES and c["tick"].unique().to_list() == [32]
     assert pool.height == REF_MIN_CASES and not pool["contact"].any()
+
+
+def test_similar_falls_back_to_l3_on_any_map_without_position():
+    # this map: too few with contact even at L2; other maps: the same situation at any position
+    here = [_snap(steamid=i, x=60.0) for i in range(REF_MIN_CASES - 2)]
+    other = [_snap(demo_id="d2", map="nuke", steamid=100 + i, x=9000.0, y=-9000.0, z=500.0) for i in range(10)]
+    other += [_snap(demo_id="d3", map="nuke", steamid=200, side="T")]  # other side: never similar
+    other += [_snap(demo_id="d4", map="ancient", steamid=300, alive_enemy=1, clock=90.0)]  # other situation
+    c, pool, level = ref.Pool(_frame(here + other)).similar(_snap())
+    assert level == "L3" and c.height == REF_MIN_CASES - 2 + 10
+    assert set(c["map"].to_list()) == {"mirage", "nuke"} and pool.height == c.height
+    # still conditioned on contact, and L3 is where it stays when even L3 has too few
+    rows = [_snap(steamid=i, contact=i < 3) for i in range(30)]
+    c, pool, level = ref.Pool(_frame(rows)).similar(_snap())
+    assert level == "L3" and c.height == 3 and pool.height == 30
+    assert ref.suggest(c.with_columns(pl.lit("hold").alias("choice"), pl.lit(0.0).alias("wp_delta")),
+                       "hold")["status"] == "not_enough"
+
+
+def test_abstract_features_ignore_position():
+    a, b = _frame([_snap()]), _frame([_snap(x=5000.0, y=-300.0, z=200.0, map="nuke")])
+    assert np.allclose(ref.abstract_features(a), ref.abstract_features(b))
+    assert not np.allclose(ref.features(a), ref.features(b))
+    assert ref.abstract_features(a).shape[1] == ref.features(a).shape[1] - 3
+
+
+def test_own_demo_is_never_a_candidate():
+    rows = [_snap(demo_id="own", steamid=i, x=10.0) for i in range(REF_MIN_CASES)]
+    rows += [_snap(demo_id="ref", steamid=100 + i, x=40.0) for i in range(REF_MIN_CASES)]
+    pool = ref.Pool(_frame(rows))
+    assert pool.nearest(_snap(), k=100)["demo_id"].to_list()[:REF_MIN_CASES] == ["own"] * REF_MIN_CASES
+    for level_kw in ({}, {"pos_scale": 600.0}, {"abstract": True}):
+        got = pool.nearest(_snap(), k=100, exclude_demo="own", **level_kw)
+        assert got.height == REF_MIN_CASES and set(got["demo_id"]) == {"ref"}
+    c, p, level = pool.similar(_snap(), exclude_demo="own")
+    assert level == "L1" and set(c["demo_id"]) == set(p["demo_id"]) == {"ref"}
+    # the own demo alone is not enough: L3 finds nothing either
+    c, p, level = ref.Pool(_frame(rows[:REF_MIN_CASES])).similar(_snap(), exclude_demo="own")
+    assert level == "L3" and c.height == 0 and p.height == 0
 
 
 # --- Track and choice ----------------------------------------------------------------------------
@@ -262,6 +302,32 @@ def test_outcome():
     assert t["wp_delta"] == pytest.approx(0.5)
 
 
+def test_outcomes_vectorised_equal_outcome():
+    steps = pl.DataFrame({"round_num": [1, 1, 1, 2, 2], "tick": [0, 100, 300, 400, 500],
+                          "wp_ct": [0.5, 0.3, 0.0, 0.6, 1.0]})
+    kills = pl.DataFrame({"tick": [100, 120, 450, 460], "attacker_steamid": [E1, P1, P2, P2],
+                          "victim_steamid": [P2, E1, P1, E2], "attacker_side": ["T", "CT", "CT", "CT"],
+                          "victim_side": ["CT", "T", "CT", "T"]},
+                         schema_overrides={"attacker_steamid": pl.UInt64, "victim_steamid": pl.UInt64})
+    winner = {1: 2, 2: 3}
+    pts = pl.DataFrame({"round_num": [1, 1, 1, 2, 2, 2, 3], "tick": [50, 99, 250, 400, 455, 455, 600],
+                        "steamid": [P1, P2, E1, P1, P2, E2, P1], "side": ["CT", "CT", "T", "CT", "CT", "T", "CT"]},
+                       schema_overrides={"steamid": pl.UInt64})
+    fast = ref.outcomes(pts, steps=steps, kills=kills, winner=winner, tick_rate=RATE)
+    for r in fast.filter(pl.col("round_num") < 3).iter_rows(named=True):
+        slow = ref.outcome(steps=steps.filter(pl.col("round_num") == r["round_num"]), kills=kills,
+                           damages=kills.with_columns(pl.lit(0).alias("dmg_health")), steamid=r["steamid"],
+                           side=r["side"], t0=r["tick"], tick_rate=RATE,
+                           round_won=winner[r["round_num"]] == (3 if r["side"] == "CT" else 2))
+        for k in ("wp_t0", "wp_delta"):
+            assert r[k] == pytest.approx(slow[k]), (r, k)
+        assert (r["survived"], r["kill"], r["round_won"]) == (slow["survived"], slow["kill"], slow["round_won"]), r
+    assert fast["survived"].to_list()[:6] == [True, False, True, False, True, False]
+    assert fast["kill"].to_list()[:6] == [True, False, False, False, True, False]  # P2's teamkill is not a kill
+    last = fast.row(6, named=True)  # a round without eval-bar steps: no win probability
+    assert last["wp_t0"] is None and last["wp_delta"] is None
+
+
 # --- Aggregation ---------------------------------------------------------------------------------
 
 def _cases(spec):
@@ -277,6 +343,31 @@ def test_aggregate():
     h = a.row(0, named=True)
     assert h["n"] == 3 and h["share"] == 0.75 and h["wp_delta"] == pytest.approx(0.2)
     assert h["ci_lo"] <= 0.2 <= h["ci_hi"]
+
+
+def test_aggregate_marks_few_cases():
+    a = ref.aggregate(_cases({"hold": [0.1] * REF_MIN_PER_CHOICE, "solo_peek": [-0.2] * (REF_MIN_PER_CHOICE - 1)}))
+    assert dict(zip(a["choice"], a["few_cases"])) == {"hold": False, "solo_peek": True}
+    assert "few_cases" in ref.aggregate(_cases({})).columns
+
+
+def test_examples_of_the_suggested_choice():
+    rows = [
+        {"choice": "hold", "wp_delta": 0.2, "survived": True, "is_donk": False, "distance": 0.5, "demo_id": "a"},
+        {"choice": "hold", "wp_delta": 0.1, "survived": True, "is_donk": True, "distance": 2.0, "demo_id": "b"},
+        {"choice": "hold", "wp_delta": 0.3, "survived": False, "is_donk": True, "distance": 0.1, "demo_id": "c"},
+        {"choice": "hold", "wp_delta": -0.1, "survived": True, "is_donk": False, "distance": 0.2, "demo_id": "d"},
+        {"choice": "hold", "wp_delta": 0.0, "survived": True, "is_donk": False, "distance": 0.3, "demo_id": "e"},
+        {"choice": "solo_peek", "wp_delta": 0.4, "survived": True, "is_donk": True, "distance": 0.1, "demo_id": "f"},
+        {"choice": "hold", "wp_delta": 0.05, "survived": True, "is_donk": False, "distance": 1.0, "demo_id": "g"},
+        {"choice": "hold", "wp_delta": 0.05, "survived": True, "is_donk": False, "distance": 1.5, "demo_id": "h"},
+    ]
+    cases = pl.DataFrame(rows)
+    sug = {"status": "suggest", "best": "hold"}
+    # went well = positive Δwp and survived; donk first, then nearest; at most REF_EXAMPLES
+    assert ref.examples(cases, sug)["demo_id"].to_list() == ["b", "a", "g", "h"][:REF_EXAMPLES]
+    assert ref.examples(cases, sug, k=10)["demo_id"].to_list() == ["b", "a", "g", "h"]
+    assert ref.examples(cases, {"status": "no_clear", "best": "hold"}).is_empty()
 
 
 def test_avoidance_line():

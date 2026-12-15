@@ -276,3 +276,14 @@ REF_MOVING_WINDOW_SECONDS = 0.75
 REF_TRADE_UNITS = 600.0  # a teammate this close (3D) at contact makes a peek a team peek
 REF_MATE_CONTACT_SECONDS = 1.0  # ... as does a teammate's own contact within this many seconds
 REF_HINDSIGHT_UNITS = 1000.0  # hindsight line: enemies not on radar within this (3D) of the contact point
+# Module (references_match.py). The reference player's demos (FACEIT and pro) and every demo of
+# REF_SOURCES feed the candidates; his own deaths are never cases (he is the yardstick, not the
+# student). Every other target player in PLAYERS gets cases. Read from here so 6.8 can add players.
+REF_PLAYER = "donk"
+REF_SOURCES = ("pro",)  # all ten players of these demos are references (plan G5: pros, not only donk)
+# Bump when a definition above or the result shape changes: references_<player>.json (per match) and
+# references_pool.parquet (per reference demo) are rebuilt.
+REFERENCES_VERSION = 1
+# Examples of the suggested choice that went well, for the replay ghost: 2-3 per plan G5; 3 when there
+# are that many (donk first), so the replay has a choice without a long list.
+REF_EXAMPLES = 3
