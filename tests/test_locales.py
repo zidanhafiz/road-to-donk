@@ -35,6 +35,11 @@ def test_comparison_rows_groups_results(loc):
     assert set(loc["side"]) == {"CT", "T"}
 
 
+def test_duel_outcomes(loc):
+    # engagement.py `outcome` (also ghost_outcome): win / loss / trade / none
+    assert set(loc["duel"]) == {"win", "loss", "trade", "none"}
+
+
 def test_kill_types_and_flash_sources(loc):
     assert set(loc["killType"]) == {"enemy", "teamkill", "suicide", "world"}
     flashed_by = DeathFacts.model_fields["flashed_by"].annotation.__args__[0].__args__

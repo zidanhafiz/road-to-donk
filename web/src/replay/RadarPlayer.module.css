@@ -1,0 +1,123 @@
+.bar {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: var(--space-2);
+}
+
+.bar button,
+.bar select {
+  font: inherit;
+  padding: 5px 10px;
+  border: 1px solid #c2c2c2;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.bar button:hover {
+  background: var(--surface-2);
+}
+
+.playBtn {
+  min-width: 96px;
+}
+
+.hud {
+  margin-left: auto;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  color: var(--ink-2);
+}
+
+.hud b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.goto {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.timeline {
+  position: relative;
+  height: 44px;
+  margin: 2px 0 6px;
+}
+
+.timeline input {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  width: 100%;
+  margin: 0;
+}
+
+.mark {
+  position: absolute;
+  top: 24px;
+  width: 3px;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: #999;
+  transform: translateX(-1px);
+  cursor: pointer;
+}
+
+.mark:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.death {
+  background: var(--c-critical);
+  height: 16px;
+  width: 5px;
+}
+
+.kill {
+  background: var(--c-jkowi);
+  height: 16px;
+  width: 5px;
+}
+
+.sync {
+  background: var(--c-ghost);
+  height: 20px;
+  width: 4px;
+  top: 22px;
+}
+
+.canvas {
+  display: block;
+  max-width: 100%;
+  /* the whole radar fits a 1080p screen under the header and controls */
+  max-height: calc(100vh - 230px);
+  border-radius: var(--radius);
+  background: var(--radar-bg);
+}
+
+.legend {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  color: var(--ink-2);
+  font-size: 13px;
+  margin-top: 6px;
+}
+
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: -1px;
+}

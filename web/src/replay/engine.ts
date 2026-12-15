@@ -102,5 +102,9 @@ export function clock(P: Replay, cur: number): { text: string; ended: boolean } 
   return { text: `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`, ended: cur > P.round_end };
 }
 
+/** Radar image of a map, served (and cached by the browser) by the API. */
+export const radarUrl = (map: string, lower: boolean) =>
+  `/api/maps/${encodeURIComponent(map)}/radar.png${lower ? "?lower=true" : ""}`;
+
 /** Shots are drawn for 6 ticks after they are fired. */
 export const SHOT_TICKS = 6;
