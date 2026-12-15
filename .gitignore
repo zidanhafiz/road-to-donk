@@ -47,3 +47,6 @@ src/road_to_donk/api/static/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Claude Code agent worktrees (parallel work)
+.claude/worktrees/
