@@ -50,11 +50,16 @@ export interface ReplayOptions {
   to?: number;
   /** fog of war: "reality" (hindsight marked) or "view" (only what the player knew); off when missing */
   fog?: "reality" | "view";
+  /** Game Review, each only when asked for (unlike /replay): eval bar, moment marks, coaching mode */
+  evalBar: boolean;
+  moments: boolean;
+  coach: boolean;
 }
 
 /**
  * Options of /obs/replay/:demo/:round. The same picks as /replay (?player=&ghost=&rank=&t=) plus
- * ?autoplay=1, ?speed=, ?loop=1, ?from=, ?to= (ticks), ?fog=reality|view.
+ * ?autoplay=1, ?speed=, ?loop=1, ?from=, ?to= (ticks), ?fog=reality|view, and the Game Review parts,
+ * off unless asked for: ?eval=1 (eval bar), ?moments=1 (moment marks), ?coach=1 (coaching mode).
  */
 export function parseReplayOptions(search: URLSearchParams): ReplayOptions {
   const player = search.get("player");
@@ -70,6 +75,9 @@ export function parseReplayOptions(search: URLSearchParams): ReplayOptions {
     from: intParam(search.get("from")),
     to: intParam(search.get("to")),
     fog: fogParam(search.get("fog")),
+    evalBar: flag(search.get("eval")),
+    moments: flag(search.get("moments")),
+    coach: flag(search.get("coach")),
   };
 }
 

@@ -517,6 +517,7 @@
     "legendReality": "faded dashed ring = enemy you did not know about then (hindsight)",
     "legendView": "white ring = you see them · dashed ? = last known position from the radar (fades over {{s}} s) · other enemies hidden",
     "help": "The eval bar shows your team's chance to win the round (rounded to 5%); hover for the step, click to jump. Moments: click one to jump a few seconds before it. Coaching mode slows down before each moment worth a look and stops at it.",
+    "obsContinue": "Space: continue",
     "moreLines": "Show all ({{count}} more)",
     "lessLines": "Show less",
     "roundCard": "Round card",

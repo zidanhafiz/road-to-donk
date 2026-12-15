@@ -50,3 +50,33 @@ export function step(
   const tick = Math.min(clip.to, p.tick + (dt / 1000) * tickRate * speed);
   return { tick, heldMs: 0, done: !loop && tick >= clip.to };
 }
+
+/** The playback tick for parts of a view that follow it (OBS review strip) without re-rendering the canvas. */
+export interface TickStore {
+  /** set from the canvas' onTick; listeners hear only when the tick moves to another sample */
+  set: (tick: number) => void;
+  get: () => number;
+  subscribe: (listener: () => void) => () => void;
+}
+
+/** A TickStore that rounds down to `step` ticks (one replay sample, 4 = 16 Hz), so it changes at most 16 times a second. */
+export function createTickStore(initial: number, step = 4): TickStore {
+  const q = (t: number) => Math.floor(t / step) * step;
+  let tick = q(initial);
+  const listeners = new Set<() => void>();
+  return {
+    set(t) {
+      const v = q(t);
+      if (v === tick) return;
+      tick = v;
+      for (const f of listeners) f();
+    },
+    get: () => tick,
+    subscribe(f) {
+      listeners.add(f);
+      return () => {
+        listeners.delete(f);
+      };
+    },
+  };
+}

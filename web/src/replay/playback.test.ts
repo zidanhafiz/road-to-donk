@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOOP_HOLD_MS, MAX_FRAME_MS, clipRange, step } from "./playback";
+import { LOOP_HOLD_MS, MAX_FRAME_MS, clipRange, createTickStore, step } from "./playback";
 
 const round = { t0: 1000, t1: 2000 };
 
@@ -61,5 +61,23 @@ describe("step", () => {
 
   it("never goes backwards on a negative frame time", () => {
     expect(step({ tick: 1050, heldMs: 0 }, -20, 64, 1, clip, false).tick).toBe(1050);
+  });
+});
+
+describe("tick store", () => {
+  it("tells listeners only when the tick moves to another sample", () => {
+    const store = createTickStore(1003);
+    expect(store.get()).toBe(1000);
+    let heard = 0;
+    const off = store.subscribe(() => heard++);
+    store.set(1002);
+    expect(heard).toBe(0);
+    store.set(1004.5);
+    expect(store.get()).toBe(1004);
+    expect(heard).toBe(1);
+    off();
+    store.set(1100);
+    expect(heard).toBe(1);
+    expect(store.get()).toBe(1100);
   });
 });

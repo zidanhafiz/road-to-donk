@@ -119,3 +119,65 @@
 .clear .canvas {
   background: transparent;
 }
+
+/* Game Review strip under the radar (?eval=1, ?moments=1), as wide as the radar */
+.review {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.strip {
+  margin: 0;
+  padding: 6px 10px 2px;
+  background: var(--obs-panel);
+  border-radius: 10px;
+}
+
+/* coaching card (?coach=1) while playback waits at a moment, at the right of the radar */
+.coach {
+  position: absolute;
+  top: 128px; /* REPLAY_BAR_PX + 24 */
+  right: 24px;
+  width: 440px;
+  max-height: 900px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  font-size: 20px;
+  line-height: 1.35;
+  background: var(--obs-panel);
+  border-top: 4px solid var(--accent);
+  border-radius: 12px;
+}
+
+.coachHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.coachVs {
+  font-weight: 400;
+  color: var(--obs-ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.coachClock {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--obs-ink-2);
+}
+
+.coachHint {
+  font-size: 16px;
+  color: var(--obs-ink-2);
+}

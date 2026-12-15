@@ -25,6 +25,15 @@ export const REPLAY_RADAR_BOX: Size = {
   height: STAGE.height - REPLAY_BAR_PX - REPLAY_BOTTOM_PX,
 };
 
+/** Height of the Game Review strip under the radar (?eval=1 chart and/or ?moments=1 marks), gap included. */
+export const REPLAY_REVIEW_PX = { chart: 64, marks: 30 } as const;
+
+/** The radar box with room for the review strip under it (nothing taken when neither part is shown). */
+export function replayRadarBox(chart: boolean, marks: boolean): Size {
+  const strip = (chart ? REPLAY_REVIEW_PX.chart : 0) + (marks ? REPLAY_REVIEW_PX.marks : 0);
+  return { width: REPLAY_RADAR_BOX.width, height: REPLAY_RADAR_BOX.height - strip };
+}
+
 // --- chart views (/obs/progress, /obs/vs-donk) ------------------------------------------------------
 // Fixed boxes, mirrored by the CSS of those views: stage padding, a header, panels with a title row.
 

@@ -517,6 +517,7 @@
     "legendReality": "cincin putus-putus pudar = musuh yang saat itu tidak kamu ketahui (hindsight)",
     "legendView": "cincin putih = kamu melihatnya · ? putus-putus = posisi terakhir dari radar (memudar dalam {{s}} dtk) · musuh lain disembunyikan",
     "help": "Eval bar menunjukkan peluang tim kamu memenangkan ronde (dibulatkan ke 5%); arahkan kursor untuk detail, klik untuk lompat. Momen: klik untuk lompat beberapa detik sebelumnya. Mode coaching melambat sebelum tiap momen yang perlu dilihat dan berhenti di momen itu.",
+    "obsContinue": "Spasi: lanjut",
     "moreLines": "Tampilkan semua ({{count}} lagi)",
     "lessLines": "Tampilkan lebih sedikit",
     "roundCard": "Kartu ronde",

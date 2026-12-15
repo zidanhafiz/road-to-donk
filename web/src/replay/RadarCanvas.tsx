@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { type CoachStop, coachSpeed, passedStop } from "../review/coach";
 import { canvasSize, drawFrame } from "./draw";
 import type { Replay } from "./engine";
 import type { FogMode } from "./fog";
@@ -23,13 +24,33 @@ export interface RadarCanvasProps {
   fog?: FogMode;
   /** called on every drawn frame with the tick shown (keep it cheap: it runs at the display's frame rate) */
   onTick?: (tick: number) => void;
+  /** coaching mode: slow down before these stops and pause at each (review/coach.ts) */
+  stops?: CoachStop[];
+  /** the stop playback paused at (its index in `stops`), null when playback goes on */
+  onStop?: (index: number | null) => void;
 }
+
+const NO_STOPS: CoachStop[] = [];
 
 /**
  * The radar replay canvas alone, without controls (OBS views). Plays with requestAnimationFrame;
- * space toggles play/pause and R restarts the clip (OBS "Interact"). Names are drawn with fillText only.
+ * space toggles play/pause (and continues from a coaching stop) and R restarts the clip (OBS
+ * "Interact"). Names are drawn with fillText only.
  */
-export function RadarCanvas({ replay: P, clip, autoplay = false, speed = 1, loop = false, fog, width, height, className, onTick }: RadarCanvasProps) {
+export function RadarCanvas({
+  replay: P,
+  clip,
+  autoplay = false,
+  speed = 1,
+  loop = false,
+  fog,
+  width,
+  height,
+  className,
+  onTick,
+  stops = NO_STOPS,
+  onStop,
+}: RadarCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const head = useRef<Playhead>({ tick: clip.from, heldMs: 0 });
   const [playing, setPlaying] = useState(autoplay);
@@ -55,15 +76,20 @@ export function RadarCanvas({ replay: P, clip, autoplay = false, speed = 1, loop
     if (!playing || !ready) return;
     let last: number | null = null;
     let id = requestAnimationFrame(function frame(ts) {
-      const next = step(head.current, last === null ? 0 : ts - last, P.tick_rate, speed, { from, to }, loop);
+      const was = head.current.tick;
+      const next = step(head.current, last === null ? 0 : ts - last, P.tick_rate, coachSpeed(stops, was, speed), { from, to }, loop);
       last = ts;
-      head.current = { tick: next.tick, heldMs: next.heldMs };
+      const hit = passedStop(stops, was, next.tick);
+      head.current = hit ? { tick: hit.tick, heldMs: 0 } : { tick: next.tick, heldMs: next.heldMs };
       redraw();
-      if (next.done) setPlaying(false);
+      if (hit) {
+        setPlaying(false);
+        onStop?.(stops.indexOf(hit));
+      } else if (next.done) setPlaying(false);
       else id = requestAnimationFrame(frame);
     });
     return () => cancelAnimationFrame(id);
-  }, [playing, ready, speed, loop, from, to, P, redraw]);
+  }, [playing, ready, speed, loop, from, to, P, redraw, stops, onStop]);
 
   // Keyboard (OBS "Interact" window): space = play/pause, R = restart the clip
   useEffect(() => {
@@ -72,15 +98,17 @@ export function RadarCanvas({ replay: P, clip, autoplay = false, speed = 1, loop
       if (e.code === "Space") {
         e.preventDefault();
         if (head.current.tick >= to) head.current = { tick: from, heldMs: 0 };
+        onStop?.(null);
         setPlaying((p) => !p);
       } else if (e.code === "KeyR") {
         head.current = { tick: from, heldMs: 0 };
+        onStop?.(null);
         redraw();
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [from, to, redraw]);
+  }, [from, to, redraw, onStop]);
 
   const size = canvasSize(P);
   return <canvas ref={canvasRef} className={className} width={size.width} height={size.height} style={{ width, height }} />;

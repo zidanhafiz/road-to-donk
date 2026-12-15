@@ -44,11 +44,29 @@ describe("OBS query parameters", () => {
       loop: true,
       from: 4000,
       to: 6000,
+      evalBar: false,
+      moments: false,
+      coach: false,
     });
   });
 
+  it("shows the Game Review parts only when asked for (unlike /replay, where they default on)", () => {
+    const off = { evalBar: false, moments: false, coach: false };
+    const pick = (s: string) => {
+      const o = parseReplayOptions(q(s));
+      return { evalBar: o.evalBar, moments: o.moments, coach: o.coach };
+    };
+    expect(pick("")).toEqual(off);
+    expect(pick("eval=0&moments=0&coach=0")).toEqual(off);
+    expect(pick("eval=1")).toEqual({ ...off, evalBar: true });
+    expect(pick("moments=true&coach=on")).toEqual({ evalBar: false, moments: true, coach: true });
+  });
+
   it("uses defaults for a bare or broken replay URL", () => {
-    const d = { player: undefined, ghost: undefined, rank: 1, t: undefined, autoplay: false, speed: 1, loop: false, from: undefined, to: undefined };
+    const d = {
+      player: undefined, ghost: undefined, rank: 1, t: undefined, autoplay: false, speed: 1, loop: false, from: undefined, to: undefined,
+      evalBar: false, moments: false, coach: false,
+    };
     expect(parseReplayOptions(q(""))).toEqual(d);
     expect(parseReplayOptions(q("player=someone&ghost=%20&rank=0&t=-1&autoplay=0&speed=x&from=a&to=1.5"))).toEqual(d);
   });

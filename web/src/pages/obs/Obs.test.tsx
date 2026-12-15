@@ -6,7 +6,10 @@ import type { Schemas } from "../../api/client";
 import { resources } from "../../i18n/resources";
 import { EVIL, makeReplay } from "../../replay/fixture";
 import { MatchCard } from "./ObsMatchCard";
-import { ReplayOverlay } from "./ObsReplay";
+import { EvalBar } from "../../review/EvalBar";
+import { makeReview } from "../../review/fixture";
+import { replayRadarBox, REPLAY_RADAR_BOX } from "../../obs/layout";
+import { ObsCoachCard, ReplayOverlay } from "./ObsReplay";
 
 beforeAll(async () => {
   await i18n.use(initReactI18next).init({ resources, lng: "en", interpolation: { escapeValue: false } });
@@ -139,5 +142,38 @@ describe("OBS match card: donk on this map", () => {
     const withMap = renderToString(<MatchCard detail={{ ...d, mechanics: [...d.mechanics, mech("donk_faceit_map", 70)] as never }} />);
     expect(withMap).toContain("donk on Nuke");
     expect(renderToString(<MatchCard detail={d} />)).not.toContain("donk on");
+  });
+});
+
+describe("OBS replay with Game Review (?eval=1, ?moments=1, ?coach=1)", () => {
+  const R = makeReview();
+
+  it("takes room for the review strip from the radar only for the parts shown", () => {
+    expect(replayRadarBox(false, false)).toEqual(REPLAY_RADAR_BOX);
+    const both = replayRadarBox(true, true);
+    expect(both.width).toBe(REPLAY_RADAR_BOX.width);
+    expect(both.height).toBeLessThan(replayRadarBox(true, false).height);
+    expect(replayRadarBox(true, false).height).toBeLessThan(replayRadarBox(false, true).height);
+  });
+
+  it("draws only the asked-for part of the eval bar, with nothing clickable", () => {
+    const marksOnly = renderToString(
+      <EvalBar steps={R.steps} moments={R.moments} t0={1000} t1={2000} tick={1500} tickRate={64} chart={false} />,
+    );
+    expect(marksOnly).not.toContain("<svg");
+    expect(marksOnly).toContain("??");
+    expect(marksOnly).not.toContain("<button");
+    const chartOnly = renderToString(<EvalBar steps={R.steps} moments={R.moments} t0={1000} t1={2000} tick={1500} tickRate={64} marks={false} />);
+    expect(chartOnly).toContain("<svg");
+    expect(chartOnly).not.toContain("??");
+  });
+
+  it("shows the coaching card of a stop: label, sentences, hindsight apart, how to continue", () => {
+    const html = renderToString(<ObsCoachCard moment={{ ...R.moments[2], opponent: EVIL }} />);
+    expect(html).toContain("Blunder");
+    expect(html).toContain("You died: win chance 40% → 10%.");
+    expect(html).toContain("Hindsight");
+    expect(html).toContain("Space: continue");
+    expect(html).not.toContain("<img");
   });
 });
