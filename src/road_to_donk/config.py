@@ -287,3 +287,21 @@ REFERENCES_VERSION = 1
 # Examples of the suggested choice that went well, for the replay ghost: 2-3 per plan G5; 3 when there
 # are that many (donk first), so the replay has a choice without a long list.
 REF_EXAMPLES = 3
+
+# --- Phase 7 G9b/G10c: references in review ---
+# Death summary (G9b): deaths with these G3 labels are "avoidable"; the match summary adds their win
+# probability lost next to the total.
+AVOIDABLE_LABELS = ("mistake", "blunder")
+# Reference examples as a replay ghost (G10c): the example player's track is shifted so its decision
+# tick lands on the case's decision tick, and shown from this long before it until this long after it
+# (the outcome horizon plus a little, within the example's round).
+REF_GHOST_PRE_SECONDS = 5.0
+REF_GHOST_POST_SECONDS = 12.0
+# After an ingest job (when no other ingest is queued) the references cache of the new target-player
+# demos is built in a child process, so the first request is not slow. Longer than this: given up.
+REF_PREBUILD_TIMEOUT_S = 15 * 60
+# Links into the app from the Markdown report: its address (the `dashboard` default) and where a
+# replay link to a decision point starts, this long before it (web/src/review/model.ts JUMP_BEFORE_S:
+# every jump in the replay).
+APP_URL = "http://127.0.0.1:8502"
+JUMP_BEFORE_SECONDS = 3.0

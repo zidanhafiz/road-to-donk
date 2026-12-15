@@ -196,8 +196,8 @@ def players() -> list[dict]:
 
 
 @cached
-def match_summary(demo_id: str, player: str = PLAYER) -> dict:
-    return match_report.match_summary(demo_id, player)
+def match_summary(demo_id: str, player: str = PLAYER, review: bool = False) -> dict:
+    return match_report.match_summary(demo_id, player, review=review)
 
 
 @cached

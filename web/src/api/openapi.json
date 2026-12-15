@@ -295,6 +295,38 @@
             ],
             "title": "Killer Weapon"
           },
+          "label": {
+            "anyOf": [
+              {
+                "enum": [
+                  "blunder",
+                  "mistake",
+                  "inaccuracy",
+                  "neutral",
+                  "great",
+                  "good"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "G3 label of the death moment (G9b); null without one",
+            "title": "Label"
+          },
+          "moment_idx": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the death moment's idx in its round (Game Review)",
+            "title": "Moment Idx"
+          },
           "priority": {
             "title": "Priority",
             "type": "number"
@@ -303,6 +335,17 @@
             "description": "the death's number in the AI coach input (tag priority, then round); coach reviews refer to deaths by it",
             "title": "Rank",
             "type": "integer"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeathReference"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the short G5 reference result (G9b); null when the death has no reference case"
           },
           "round": {
             "title": "Round",
@@ -402,7 +445,10 @@
           "wp_before",
           "wp_after",
           "wp_lost",
-          "wp_n"
+          "wp_n",
+          "label",
+          "moment_idx",
+          "reference"
         ],
         "title": "Death",
         "type": "object"
@@ -578,6 +624,139 @@
         "title": "DeathFacts",
         "type": "object"
       },
+      "DeathReference": {
+        "description": "A death's reference result in short (G9b death summary; full case: GET /api/references).",
+        "properties": {
+          "against": {
+            "anyOf": [
+              {
+                "enum": [
+                  "own",
+                  "others"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Against"
+          },
+          "best": {
+            "anyOf": [
+              {
+                "enum": [
+                  "utility_first",
+                  "fall_back",
+                  "solo_peek",
+                  "team_peek",
+                  "hold",
+                  "advance",
+                  "rotate"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best"
+          },
+          "decision_tick": {
+            "description": "the player's decision point: replay link and ghost sync",
+            "title": "Decision Tick",
+            "type": "integer"
+          },
+          "diff": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "mean wp_delta of best minus the comparison group",
+            "title": "Diff"
+          },
+          "examples": {
+            "items": {
+              "$ref": "#/components/schemas/RefExample"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "level": {
+            "enum": [
+              "L1",
+              "L2",
+              "L3"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "map": {
+            "description": "map of the match, without de_ (an example of another map has no ghost)",
+            "title": "Map",
+            "type": "string"
+          },
+          "n": {
+            "description": "similar cases with contact",
+            "title": "N",
+            "type": "integer"
+          },
+          "n_donk": {
+            "title": "N Donk",
+            "type": "integer"
+          },
+          "own_choice": {
+            "enum": [
+              "utility_first",
+              "fall_back",
+              "solo_peek",
+              "team_peek",
+              "hold",
+              "advance",
+              "rotate"
+            ],
+            "title": "Own Choice",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "suggest",
+              "no_clear",
+              "not_enough"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "description": "one line: what usually worked, or why there is no suggestion",
+            "items": {
+              "$ref": "#/components/schemas/ReferenceTextItem"
+            },
+            "title": "Text",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status",
+          "level",
+          "n",
+          "n_donk",
+          "own_choice",
+          "best",
+          "against",
+          "diff",
+          "decision_tick",
+          "map",
+          "examples",
+          "text"
+        ],
+        "title": "DeathReference",
+        "type": "object"
+      },
       "DeathSummary": {
         "description": "What the deaths of the match cost in win probability (death_cost.py).",
         "properties": {
@@ -589,9 +768,34 @@
             "title": "Costliest",
             "type": "array"
           },
+          "deaths_avoidable": {
+            "description": "deaths labelled mistake or blunder (config.AVOIDABLE_LABELS)",
+            "title": "Deaths Avoidable",
+            "type": "integer"
+          },
           "deaths_with_wp": {
             "title": "Deaths With Wp",
             "type": "integer"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "G3 label -> deaths with that label (G9b)",
+            "title": "Labels",
+            "type": "object"
+          },
+          "wp_lost_avoidable": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the part of wp_lost_total from avoidable deaths; null when no death has a win probability",
+            "title": "Wp Lost Avoidable"
           },
           "wp_lost_total": {
             "anyOf": [
@@ -609,7 +813,10 @@
         "required": [
           "wp_lost_total",
           "deaths_with_wp",
-          "costliest"
+          "costliest",
+          "labels",
+          "deaths_avoidable",
+          "wp_lost_avoidable"
         ],
         "title": "DeathSummary",
         "type": "object"
@@ -1960,6 +2167,18 @@
             "title": "Playdemo",
             "type": "string"
           },
+          "references_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "why the deaths have no reference results (the build failed); null when they were read (raw tool output)",
+            "title": "References Error"
+          },
           "rounds": {
             "items": {
               "$ref": "#/components/schemas/RoundRow"
@@ -1980,7 +2199,8 @@
           "death_tags",
           "deaths",
           "death_summary",
-          "rounds"
+          "rounds",
+          "references_error"
         ],
         "title": "MatchDetail",
         "type": "object"
@@ -3864,7 +4084,29 @@
         "type": "object"
       },
       "ReplayGhost": {
+        "description": "A player of another demo played over this round (replay.py: an engagement ghost of donk, or a\nG5 reference example).",
         "properties": {
+          "choice": {
+            "anyOf": [
+              {
+                "enum": [
+                  "utility_first",
+                  "fall_back",
+                  "solo_peek",
+                  "team_peek",
+                  "hold",
+                  "advance",
+                  "rotate"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "reference: the example's choice from its decision point",
+            "title": "Choice"
+          },
           "demo_id": {
             "title": "Demo Id",
             "type": "string"
@@ -3874,10 +4116,12 @@
             "type": "number"
           },
           "donk": {
-            "$ref": "#/components/schemas/GhostTrack"
+            "$ref": "#/components/schemas/GhostTrack",
+            "description": "the ghost player (donk for an engagement ghost)"
           },
           "enemy": {
-            "$ref": "#/components/schemas/GhostTrack"
+            "$ref": "#/components/schemas/GhostTrack",
+            "description": "the ghost player's enemy (engagement or first contact)"
           },
           "frames": {
             "description": "replay ticks of the ghost frames",
@@ -3887,6 +4131,10 @@
             "title": "Frames",
             "type": "array"
           },
+          "is_donk": {
+            "title": "Is Donk",
+            "type": "boolean"
+          },
           "kills": {
             "items": {
               "$ref": "#/components/schemas/GhostKill"
@@ -3894,7 +4142,21 @@
             "title": "Kills",
             "type": "array"
           },
+          "kind": {
+            "enum": [
+              "engagement",
+              "reference"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "description": "the ghost player's name in its demo",
+            "title": "Name",
+            "type": "string"
+          },
           "outcome": {
+            "description": "duel outcome (engagement ghost) or the example's choice (reference)",
             "title": "Outcome",
             "type": "string"
           },
@@ -3903,7 +4165,7 @@
             "type": "integer"
           },
           "seen": {
-            "description": "replay tick where both first-seen moments line up",
+            "description": "replay tick where the ghost is synced: both first-seen moments (engagement) or both decision points (reference)",
             "title": "Seen",
             "type": "integer"
           },
@@ -3925,6 +4187,26 @@
           "step": {
             "title": "Step",
             "type": "number"
+          },
+          "sync": {
+            "enum": [
+              "first_seen",
+              "decision"
+            ],
+            "title": "Sync",
+            "type": "string"
+          },
+          "wp_delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "reference: the example's win probability change",
+            "title": "Wp Delta"
           }
         },
         "required": [
@@ -3939,7 +4221,13 @@
           "demo_id",
           "round",
           "outcome",
-          "distance"
+          "distance",
+          "kind",
+          "sync",
+          "name",
+          "is_donk",
+          "choice",
+          "wp_delta"
         ],
         "title": "ReplayGhost",
         "type": "object"
@@ -5320,6 +5608,7 @@
     },
     "/api/matches/{demo_id}": {
       "get": {
+        "description": "The match review. Deaths carry their G3 label and short G5 reference (G9b): the first request\nafter an ingest may build the references (seconds), later ones read the cache.",
         "operationId": "match_detail_api_matches__demo_id__get",
         "parameters": [
           {
@@ -5964,6 +6253,37 @@
               "default": 1,
               "minimum": 1,
               "title": "Ghost Rank",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "death tick of a reference case in this round: play one of its examples as the ghost, synced at the decision point",
+            "in": "query",
+            "name": "ref_death",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "death tick of a reference case in this round: play one of its examples as the ghost, synced at the decision point",
+              "title": "Ref Death"
+            }
+          },
+          {
+            "description": "which example of that case (1 = the first)",
+            "in": "query",
+            "name": "ref_ex",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "which example of that case (1 = the first)",
+              "minimum": 1,
+              "title": "Ref Ex",
               "type": "integer"
             }
           }
