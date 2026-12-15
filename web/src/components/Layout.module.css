@@ -56,3 +56,7 @@
   margin: 0 auto;
   padding: var(--space-6);
 }
+
+.spacer {
+  flex: 1;
+}

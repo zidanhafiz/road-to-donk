@@ -1,16 +1,19 @@
+import { useTranslation } from "react-i18next";
 import { NavLink, Outlet } from "react-router";
+import { LanguagePicker } from "./LanguagePicker";
 import styles from "./Layout.module.css";
 
 const NAV = [
-  { to: "/", label: "Matches", end: true },
-  { to: "/match", label: "Match review" },
-  { to: "/progress", label: "Progress" },
-  { to: "/vs-donk", label: "Me vs donk" },
-  { to: "/replay", label: "Radar replay" },
-  { to: "/ingest", label: "Ingest demos" },
-];
+  { to: "/", key: "matches", end: true },
+  { to: "/match", key: "match" },
+  { to: "/progress", key: "progress" },
+  { to: "/vs-donk", key: "vsDonk" },
+  { to: "/replay", key: "replay" },
+  { to: "/ingest", key: "ingest" },
+] as const;
 
 export function Layout() {
+  const { t } = useTranslation();
   return (
     <div className={styles.shell}>
       <header className={styles.header}>
@@ -22,13 +25,15 @@ export function Layout() {
             <NavLink
               key={n.to}
               to={n.to}
-              end={n.end}
+              end={"end" in n && n.end}
               className={({ isActive }) => (isActive ? `${styles.link} ${styles.active}` : styles.link)}
             >
-              {n.label}
+              {t(`nav.${n.key}`)}
             </NavLink>
           ))}
         </nav>
+        <div className={styles.spacer} />
+        <LanguagePicker />
       </header>
       <main className={styles.main}>
         <Outlet />

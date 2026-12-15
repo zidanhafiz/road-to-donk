@@ -1,0 +1,31 @@
+.picker {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.option {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.option + .option {
+  border-left: 1px solid var(--line);
+}
+
+.option[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.option:focus-visible {
+  outline: 2px solid var(--c-jkowi);
+  outline-offset: -2px;
+}

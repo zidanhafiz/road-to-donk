@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { makeFormat } from "./format";
+
+const en = makeFormat("en");
+const id = makeFormat("id");
+
+describe("makeFormat", () => {
+  it("uses the locale's decimal and thousands separators", () => {
+    expect(en.number(0.5, 1)).toBe("0.5");
+    expect(id.number(0.5, 1)).toBe("0,5");
+    expect(en.number(4300)).toBe("4,300");
+    expect(id.number(4300)).toBe("4.300");
+    expect(en.money(4300)).toBe("$4,300");
+    expect(id.money(4300)).toBe("$4.300");
+  });
+
+  it("prints missing values as a dash", () => {
+    for (const f of [en, id]) {
+      expect(f.number(null)).toBe("–");
+      expect(f.number(Number.NaN)).toBe("–");
+      expect(f.percent(undefined)).toBe("–");
+      expect(f.ms(null)).toBe("–");
+      expect(f.date(null)).toBe("–");
+    }
+  });
+
+  it("formats units and percentages that are already 0-100", () => {
+    expect(en.percent(57)).toBe("57%");
+    expect(id.percent(57.5, 1)).toBe("57,5%");
+    expect(en.ms(516)).toBe("516 ms");
+    expect(en.ms(1516)).toBe("1,516 ms");
+  });
+
+  it("formats calendar dates without a time zone shift", () => {
+    expect(en.date("2026-12-15")).toBe("Dec 15, 2026");
+    expect(id.date("2026-12-15")).toBe("15 Des 2026");
+    expect(en.date("2026-12-15T23:30:00+07:00")).toBe("Dec 15, 2026"); // date part only
+  });
+});

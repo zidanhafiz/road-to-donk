@@ -1,0 +1,99 @@
+{
+  "app": {
+    "name": "Road to donk",
+    "language": "Bahasa",
+    "languages": { "en": "English", "id": "Bahasa Indonesia" }
+  },
+  "nav": {
+    "matches": "Match",
+    "match": "Review match",
+    "progress": "Progres",
+    "vsDonk": "Saya vs donk",
+    "replay": "Radar replay",
+    "ingest": "Ingest demo"
+  },
+  "page": {
+    "builtIn": "Dibangun di Phase {{stage}}.",
+    "notFound": "Halaman tidak ditemukan"
+  },
+  "common": {
+    "loading": "Memuat…",
+    "error": "Data gagal dimuat: {{message}}",
+    "noData": "Belum ada data. Buka Ingest demo untuk memproses demo di folder demos/.",
+    "estimatedDate": "tanggal perkiraan (dari file demo); sync FACEIT untuk tanggal asli",
+    "none": "–"
+  },
+  "result": { "win": "Menang", "loss": "Kalah", "draw": "Seri" },
+  "side": { "CT": "CT", "T": "T" },
+  "group": {
+    "jkowi": "jkowi (saya)",
+    "donk FACEIT": "donk (FACEIT)",
+    "donk pro": "donk (turnamen)"
+  },
+  "compare": {
+    "this_match": "Match ini",
+    "other_matches": "Kamu, semua match lain",
+    "donk_faceit": "donk FACEIT",
+    "donk_faceit_map": "donk FACEIT di {{map}}"
+  },
+  "metric": {
+    "duels": { "label": "Duel", "hint": "engagement di mana kamu menembak musuh itu atau memberi damage" },
+    "crosshair": { "label": "Crosshair error (°)", "hint": "lebih kecil lebih baik" },
+    "ttd": { "label": "Time-to-damage (ms)", "hint": "lebih kecil lebih baik" },
+    "tts": { "label": "Tembakan pertama (ms)", "hint": "lebih kecil lebih baik" },
+    "accuracy": { "label": "Tembakan pertama akurat (%)", "hint": "lebih besar lebih baik" },
+    "edge": { "label": "Musuh dari samping (%)", "hint": "persen musuh yang pertama terlihat di tepi layar" },
+    "duelWin": { "label": "Menang duel (%)", "hint": "lebih besar lebih baik" },
+    "kd": { "label": "K/D", "hint": "lebih besar lebih baik" }
+  },
+  "tag": {
+    "lost_first_sight": {
+      "label": "Lihat duluan, kalah duel",
+      "desc": "kamu melihat pembunuh lebih dulu tapi tetap kalah duel"
+    },
+    "moving_shot": {
+      "label": "Menembak sambil bergerak",
+      "desc": "tembakan terakhir sebelum mati dilepas saat bergerak (di atas kecepatan akurat senjata)"
+    },
+    "seen_from_edge": {
+      "label": "Musuh dari samping / tak terlihat",
+      "desc": "pembunuh tidak pernah terlihat, atau pertama terlihat di tepi layar"
+    },
+    "crossfire": {
+      "label": "Kena crossfire",
+      "desc": "2 musuh atau lebih melihatmu dalam 1 detik sebelum mati"
+    },
+    "flashed": { "label": "Sedang kena flash", "desc": "kamu sedang terkena flash saat mati" },
+    "not_traded": {
+      "label": "Tidak di-trade",
+      "desc": "tidak ada rekan yang membunuh pembunuhmu dalam 5 detik, padahal masih ada rekan hidup; sekitar 70% di semua kelompok termasuk donk, jadi lemah sebagai tanda kesalahanmu"
+    }
+  },
+  "killType": {
+    "enemy": "dibunuh musuh",
+    "teamkill": "dibunuh rekan",
+    "suicide": "bunuh diri",
+    "world": "mati karena dunia (jatuh, bom)"
+  },
+  "death": {
+    "sawFirst": "kamu lihat {{s}} dtk lebih dulu",
+    "seenFirst": "dia lihat kamu {{s}} dtk lebih dulu",
+    "killerNeverSeen": "pembunuh tidak pernah terlihat",
+    "killerNeverSeenWatched": "pembunuh tidak pernah terlihat (dia melihatmu {{s}} dtk)",
+    "killerAtEdge": "pembunuh muncul di tepi layar",
+    "lastShot": "tembakan terakhir {{speed}} u/s ({{weapon}})",
+    "crossfire": "{{n}} musuh melihatmu",
+    "flashed": "kena flash {{by}}",
+    "flashedBy": { "enemy": "musuh", "team": "rekan", "self": "sendiri" },
+    "notTraded": "tidak di-trade ({{n}} rekan hidup)",
+    "afterRoundEnd": "setelah ronde selesai",
+    "noTag": "kalah duel tanpa tag (cek aim/posisi di demo)"
+  },
+  "ghost": {
+    "team": "tim {{equip}}",
+    "teamUnknown": "tim ?",
+    "postPlant": "post-plant",
+    "util": "util {{list}}",
+    "noUtil": "tanpa util"
+  }
+}

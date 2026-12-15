@@ -1,0 +1,99 @@
+{
+  "app": {
+    "name": "Road to donk",
+    "language": "Language",
+    "languages": { "en": "English", "id": "Bahasa Indonesia" }
+  },
+  "nav": {
+    "matches": "Matches",
+    "match": "Match review",
+    "progress": "Progress",
+    "vsDonk": "Me vs donk",
+    "replay": "Radar replay",
+    "ingest": "Ingest demos"
+  },
+  "page": {
+    "builtIn": "Built in Phase {{stage}}.",
+    "notFound": "Page not found"
+  },
+  "common": {
+    "loading": "Loading…",
+    "error": "Could not load the data: {{message}}",
+    "noData": "No data yet. Open Ingest demos to process the demos in the demos/ folder.",
+    "estimatedDate": "estimated date (demo file date); sync FACEIT for the real date",
+    "none": "–"
+  },
+  "result": { "win": "Win", "loss": "Loss", "draw": "Draw" },
+  "side": { "CT": "CT", "T": "T" },
+  "group": {
+    "jkowi": "jkowi (me)",
+    "donk FACEIT": "donk (FACEIT)",
+    "donk pro": "donk (tournament)"
+  },
+  "compare": {
+    "this_match": "This match",
+    "other_matches": "You, all other matches",
+    "donk_faceit": "donk FACEIT",
+    "donk_faceit_map": "donk FACEIT on {{map}}"
+  },
+  "metric": {
+    "duels": { "label": "Duels", "hint": "engagements where you shot at or damaged that enemy" },
+    "crosshair": { "label": "Crosshair error (°)", "hint": "lower is better" },
+    "ttd": { "label": "Time-to-damage (ms)", "hint": "lower is better" },
+    "tts": { "label": "Time to first shot (ms)", "hint": "lower is better" },
+    "accuracy": { "label": "First shot accurate (%)", "hint": "higher is better" },
+    "edge": { "label": "Enemy from the side (%)", "hint": "share of enemies first seen at the screen edge" },
+    "duelWin": { "label": "Duels won (%)", "hint": "higher is better" },
+    "kd": { "label": "K/D", "hint": "higher is better" }
+  },
+  "tag": {
+    "lost_first_sight": {
+      "label": "Saw first, lost the duel",
+      "desc": "you saw the killer first but still lost the duel"
+    },
+    "moving_shot": {
+      "label": "Shooting while moving",
+      "desc": "your last shot before dying was fired while moving (above the weapon's accurate speed)"
+    },
+    "seen_from_edge": {
+      "label": "Enemy from the side / unseen",
+      "desc": "the killer was never seen, or was first seen at the edge of the screen"
+    },
+    "crossfire": {
+      "label": "Caught in a crossfire",
+      "desc": "2 or more enemies saw you in the second before you died"
+    },
+    "flashed": { "label": "Flashed", "desc": "you were flashed when you died" },
+    "not_traded": {
+      "label": "Not traded",
+      "desc": "no teammate killed your killer within 5 seconds while teammates were alive; around 70% for every group, donk included, so a weak sign of your own mistake"
+    }
+  },
+  "killType": {
+    "enemy": "killed by an enemy",
+    "teamkill": "killed by a teammate",
+    "suicide": "suicide",
+    "world": "killed by the world (fall, bomb)"
+  },
+  "death": {
+    "sawFirst": "you saw them {{s}} s first",
+    "seenFirst": "they saw you {{s}} s first",
+    "killerNeverSeen": "killer never seen",
+    "killerNeverSeenWatched": "killer never seen (they watched you for {{s}} s)",
+    "killerAtEdge": "killer appeared at the screen edge",
+    "lastShot": "last shot at {{speed}} u/s ({{weapon}})",
+    "crossfire": "{{n}} enemies saw you",
+    "flashed": "flashed by {{by}}",
+    "flashedBy": { "enemy": "an enemy", "team": "a teammate", "self": "yourself" },
+    "notTraded": "not traded ({{n}} teammates alive)",
+    "afterRoundEnd": "after the round ended",
+    "noTag": "lost the duel without a tag (check aim/position in the demo)"
+  },
+  "ghost": {
+    "team": "team {{equip}}",
+    "teamUnknown": "team ?",
+    "postPlant": "post-plant",
+    "util": "util {{list}}",
+    "noUtil": "no util"
+  }
+}

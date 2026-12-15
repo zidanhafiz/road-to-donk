@@ -1,0 +1,43 @@
+import type { Lang } from "./language";
+
+/** BCP 47 locale per UI language: decides 0.5 vs 0,5 and 4,300 vs 4.300. */
+export const LOCALE: Record<Lang, string> = { en: "en-US", id: "id-ID" };
+
+const NONE = "–";
+const cache = new Map<string, Intl.NumberFormat>();
+
+function numberFormat(locale: string, digits: number): Intl.NumberFormat {
+  const key = `${locale}|${digits}`;
+  let f = cache.get(key);
+  if (!f) {
+    f = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    cache.set(key, f);
+  }
+  return f;
+}
+
+export type Format = ReturnType<typeof makeFormat>;
+
+/** Display formatting for one language. null/undefined/NaN print as an en dash. */
+export function makeFormat(lang: Lang) {
+  const locale = LOCALE[lang];
+  const number = (v: number | null | undefined, digits = 0): string =>
+    v == null || !Number.isFinite(v) ? NONE : numberFormat(locale, digits).format(v);
+  return {
+    lang,
+    number,
+    /** v is already a percentage (0-100), as the API sends it */
+    percent: (v: number | null | undefined, digits = 0) => (v == null ? NONE : `${number(v, digits)}%`),
+    ms: (v: number | null | undefined) => (v == null ? NONE : `${number(v)} ms`),
+    seconds: (v: number | null | undefined, digits = 1) => number(v, digits),
+    money: (v: number | null | undefined) => (v == null ? NONE : `$${number(v)}`),
+    /** "YYYY-MM-DD" (a calendar date, no time zone shift) */
+    date: (ymd: string | null | undefined) => {
+      if (!ymd) return NONE;
+      const d = new Date(`${ymd.slice(0, 10)}T00:00:00Z`);
+      return Number.isNaN(d.getTime())
+        ? ymd
+        : new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(d);
+    },
+  };
+}
