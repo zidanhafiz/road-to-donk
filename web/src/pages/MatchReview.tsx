@@ -1,4 +1,4 @@
-import { Crosshair, ExternalLink, Gauge, ListOrdered, ScanEye, Skull, Sparkles, Swords, Timer } from "lucide-react";
+import { BrainCircuit, Crosshair, ExternalLink, Gauge, ListOrdered, ScanEye, Skull, Sparkles, Swords, Timer } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router";
@@ -10,6 +10,7 @@ import { CoachSection } from "../match/CoachSection";
 import { DeathSummaryTiles } from "../match/DeathCost";
 import { DEFAULT_PLAYER, isPlayer, matchHref } from "../match/helpers";
 import { DeathList, DeathTagsTable, type LinkCtx, MechanicsTable, RoundStrip } from "../match/MatchSections";
+import { AiGameReview } from "../review/AiGameReview";
 import { Card, EmptyState, ErrorNotice, Loading, MapBadge, SelectField, StatTile, Tiles } from "../ui";
 import { compare, cx, mapArt, ui } from "../ui/helpers";
 import styles from "./MatchReview.module.css";
@@ -19,6 +20,7 @@ type Match = Schemas["MatchRow"];
 
 const SECTIONS = [
   { id: "coach", key: "coach.title", icon: Sparkles },
+  { id: "ai", key: "aiReview.title", icon: BrainCircuit },
   { id: "mechanics", key: "matchReview.nav.mechanics", icon: Crosshair },
   { id: "rounds", key: "matchReview.roundsTitle", icon: ListOrdered },
   { id: "causes", key: "matchReview.causesTitle", icon: ScanEye },
@@ -104,6 +106,10 @@ function Review({ d, ctx }: { d: Detail; ctx: LinkCtx }) {
       <Card id="coach" title={t("coach.title")} icon={Sparkles} className={styles.anchor}>
         {/* keyed: a pending/failed paid request belongs to one match and one language */}
         <CoachSection key={`${ctx.demoId}|${ctx.player}|${i18n.language}`} deaths={d.deaths} ctx={ctx} />
+      </Card>
+
+      <Card id="ai" title={t("aiReview.title")} icon={BrainCircuit} className={styles.anchor}>
+        <AiGameReview demoId={ctx.demoId} player={ctx.player} rounds={d.rounds.map((r) => r.round_num)} />
       </Card>
 
       <Card id="mechanics" title={t("matchReview.mechanicsTitle")} icon={Crosshair} className={styles.anchor}>

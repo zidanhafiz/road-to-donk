@@ -14,6 +14,10 @@ export const keys = {
   replay: (demoId: string, round: number, p: ReplayParams) => [...keys.all, "replay", demoId, round, p] as const,
   review: (demoId: string, player?: string, round?: number) =>
     [...keys.all, "review", demoId, player ?? "default", round ?? "all"] as const,
+  aiSettings: () => [...keys.all, "aiSettings"] as const,
+  aiSummary: (demoId: string, lang: Lang, player?: string) => [...keys.all, "ai", demoId, player ?? "default", lang, "summary"] as const,
+  aiRound: (demoId: string, round: number, lang: Lang, player?: string) =>
+    [...keys.all, "ai", demoId, player ?? "default", lang, "round", round] as const,
   progress: (player?: string) => [...keys.all, "progress", player ?? "default"] as const,
   benchmark: (f: BenchmarkFilters) => [...keys.all, "benchmark", f] as const,
   faceit: () => [...keys.all, "faceit"] as const,
@@ -119,6 +123,32 @@ export const useMatchReview = (demoId: string | undefined, player?: Player) =>
       unwrap(await api.GET("/api/review/{demo_id}", { params: { path: { demo_id: demoId! }, query: { player } } })),
   });
 
+/** The AI setting (Phase 7 G8): mode off / match_summary / round_on_demand, and the model. Free. */
+export const useAiSettings = () =>
+  useQuery({ queryKey: keys.aiSettings(), queryFn: async () => unwrap(await api.GET("/api/settings/ai")) });
+
+/** The cached AI match summary in `lang` and the estimated cost of a new one (free). Making one is useAiMutation. */
+export const useAiSummary = (demoId: string | undefined, lang: Lang, player?: Player) =>
+  useQuery({
+    queryKey: keys.aiSummary(demoId ?? "", lang, player),
+    enabled: !!demoId,
+    queryFn: async () =>
+      unwrap(await api.GET("/api/ai/{demo_id}/summary", { params: { path: { demo_id: demoId! }, query: { player, lang } } })),
+  });
+
+/** The cached AI explanation of one round in `lang` and the estimated cost of a new one (free). */
+export const useAiRound = (demoId: string | undefined, round: number | undefined, lang: Lang, player?: Player) =>
+  useQuery({
+    queryKey: keys.aiRound(demoId ?? "", round ?? -1, lang, player),
+    enabled: !!demoId && round != null,
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/api/ai/{demo_id}/rounds/{round_num}", {
+          params: { path: { demo_id: demoId!, round_num: round! }, query: { player, lang } },
+        }),
+      ),
+  });
+
 export const useProgress = (player?: Player) =>
   useQuery({
     queryKey: keys.progress(player),
@@ -164,6 +194,42 @@ export function useCoachMutation(demoId: string, lang: Lang, player?: Player) {
         }),
       ),
     onSuccess: (state) => qc.setQueryData(keys.coach(demoId, lang, player), state),
+  });
+}
+
+/** Save the AI setting (free). Every AI state depends on it, so they are read again. */
+export function useAiSettingsMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: Schemas["AiSettingsBody"]) => unwrap(await api.PUT("/api/settings/ai", { body })),
+    onSuccess: (state) => {
+      qc.setQueryData(keys.aiSettings(), state);
+      return qc.invalidateQueries({ queryKey: [...keys.all, "ai"] });
+    },
+  });
+}
+
+/**
+ * Ask Claude for the match summary (no round) or the explanation of one round: a PAID call. Call mutate
+ * only after the user confirmed the estimated cost; `force` replaces an existing result (paid again).
+ */
+export function useAiMutation(demoId: string, lang: Lang, player?: Player, round?: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ force = false }: { force?: boolean } = {}) => {
+      const body = { confirm: true, force };
+      if (round == null) {
+        return unwrap(await api.POST("/api/ai/{demo_id}/summary", { params: { path: { demo_id: demoId }, query: { player, lang } }, body }));
+      }
+      return unwrap(
+        await api.POST("/api/ai/{demo_id}/rounds/{round_num}", {
+          params: { path: { demo_id: demoId, round_num: round }, query: { player, lang } },
+          body,
+        }),
+      );
+    },
+    onSuccess: (state) =>
+      qc.setQueryData(round == null ? keys.aiSummary(demoId, lang, player) : keys.aiRound(demoId, round, lang, player), state),
   });
 }
 

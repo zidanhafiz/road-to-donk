@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import type { BenchmarkFilters } from "../../api/queries";
@@ -26,7 +27,7 @@ import { ObsPanel } from "./ObsPanel";
 const SCALE = 1.5;
 
 /** "Map: Nuke · Weapon: rifle · Enemy appeared: all", in the UI language. */
-function filterLine(t: ReturnType<typeof useTranslation>["t"], f: BenchmarkFilters): string {
+function filterLine(t: TFunction, f: BenchmarkFilters): string {
   const all = t("vsDonk.filter.all");
   return t("obs.vsDonk.filters", {
     map: `${t("vsDonk.filter.map")}: ${f.map ? mapName(f.map) : all}`,

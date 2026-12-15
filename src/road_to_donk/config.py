@@ -319,3 +319,30 @@ PREAIM_COMMON_FRAC = 0.25
 PREAIM_MISS_DEG = PREAIM_MATCH_DEG
 PREAIM_TOP_ANGLES = 4  # common angles kept per cell (greedy, non-overlapping windows)
 PREAIM_DRAW_MIN_SHARE = 0.10  # an angle below this share of the cell's time is not drawn or listed
+
+
+# --- Phase 7 G8: optional AI ---
+# See review_ai.py and settings.py. Paid Claude calls on top of the Game Review; off by default ($0).
+# Modes are cumulative levels: match_summary allows the match summary, round_on_demand also allows
+# "explain this round" (one call per click).
+AI_MODES = ("off", "match_summary", "round_on_demand")
+AI_DEFAULT_MODE = "off"
+# Models the setting may pick. The default follows the AI coach (decision log: Sonnet 5.5 wrote the
+# more honest reviews); Haiku 5.5 is the cheap option from the plan's estimate. Server-side fallback
+# on a refusal only for COACH_FALLBACK_MODELS, as in coach.py.
+AI_MODELS = ("claude-sonnet-5-5", "claude-haiku-5-5")
+AI_DEFAULT_MODEL = COACH_MODEL
+AI_EFFORT = COACH_EFFORT
+AI_DIR = DATA_DIR / "ai_review"  # cached results (paid; never made again without force)
+SETTINGS_PATH = DATA_DIR / "settings.json"  # local app settings (the `ai` section)
+# Cost estimate shown before the confirmation: USD per million tokens (input, output, cache write
+# 5 min, cache read), first-party API prices of 2026-11 (Haiku 5.5: prompts up to 100K tokens).
+AI_PRICES = {
+    "claude-sonnet-5-5": (2.00, 10.00, 2.50, 0.10),
+    "claude-haiku-5-5": (0.10, 0.50, 0.125, 0.01),
+}
+AI_CHARS_PER_TOKEN = 3.2  # input tokens ~ characters / this (compact JSON and English prompt; no API call)
+# Output tokens assumed by the estimate, adaptive thinking included (the AI coach at effort medium:
+# ~2,600 output tokens per match review).
+AI_EST_OUTPUT_TOKENS = {"match": 3000, "round": 1500}
+AI_BATCH_DISCOUNT = 0.5  # Message Batches API: half price, results within 24 h (usually < 1 h)

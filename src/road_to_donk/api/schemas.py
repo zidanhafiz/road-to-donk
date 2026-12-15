@@ -12,6 +12,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from road_to_donk.coach import CoachReview
+from road_to_donk.review_ai import MatchSummary, RoundExplanation
+from road_to_donk.settings import AiMode, AiModel
 from road_to_donk.labels import NOTE_MAX
 
 Result = Literal["win", "loss", "draw"]
@@ -767,3 +769,67 @@ class MatchReferences(BaseModel):
     n_ref_demos: int = Field(description="reference demos searched (own demo excluded)")
     seconds: float = Field(description="build time of the match")
     cases: list[RefCase] = Field(description="every death by an enemy, in round order; empty for the reference player")
+
+
+# --- Phase 7 G8: optional AI (settings.py, review_ai.py) -------------------------------------
+
+class AiSettingsBody(BaseModel):
+    mode: AiMode = Field(description="off ($0, default), match_summary, or round_on_demand (also allows the summary)")
+    model: AiModel
+
+
+class AiSettingsState(AiSettingsBody):
+    modes: list[AiMode]
+    models: list[AiModel]
+    available: bool = Field(description="an Anthropic API key is configured (LLM_API_KEY)")
+
+
+class AiEstimate(BaseModel):
+    input_tokens: int
+    output_tokens: int = Field(description="assumed, adaptive thinking included")
+    usd: float = Field(description="rough price of one call, shown before asking for confirmation")
+    method: Literal["chars"] = Field(description="input tokens from the character count; no API call")
+
+
+class _AiResultMeta(BaseModel):
+    passed: bool = Field(description="false: the result failed the number/reference check after the retries")
+    problems: list[str] = Field(description="what the last check found (empty when passed)")
+    model: str
+    fallback_models: list[str] = Field(description="models that served instead of `model` (server-side fallback)")
+    attempts: int
+    input_tokens: int
+    output_tokens: int
+    created_at: str
+    stale: bool = Field(description="made with an older prompt version, or the Game Review data changed since")
+    lang: str
+    via: Literal["direct", "batch"]
+
+
+class AiSummaryResult(_AiResultMeta):
+    result: MatchSummary
+
+
+class AiRoundResult(_AiResultMeta):
+    result: RoundExplanation
+
+
+class _AiStateBase(BaseModel):
+    mode: AiMode
+    allowed: bool = Field(description="the AI mode allows this kind of call")
+    available: bool = Field(description="an Anthropic API key is configured (LLM_API_KEY)")
+    model: str
+    estimate: AiEstimate
+
+
+class AiSummaryState(_AiStateBase):
+    result: AiSummaryResult | None
+
+
+class AiRoundState(_AiStateBase):
+    round: int
+    result: AiRoundResult | None
+
+
+class AiRequest(BaseModel):
+    confirm: bool = Field(description="must be true: the user confirmed the estimated cost (paid Claude API call)")
+    force: bool = Field(False, description="replace an existing result (paid again)")
