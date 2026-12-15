@@ -7,12 +7,12 @@ One worker thread runs the jobs one at a time, in the order they were submitted:
 State lives in memory only; a server restart forgets finished jobs (the data itself is on disk).
 
 REFERENCES PREBUILD (Phase 7 G9b/G10c, optional: `prebuild`)
-  After an ingest job succeeds and no other ingest is queued, the references cache of the demos
-  ingested since the last prebuild is built in one child process (`road-to-donk references --demo
-  ...`, only demos with a target player other than donk get cases), so the first match review is not
-  slow. Waiting for the queue to drain builds once per batch: every ingest changes the win
-  probability table, which makes the caches of the earlier demos of the batch stale. Its output goes
-  to the ingest job's log; a failure or timeout is logged and never fails the ingest.
+  After an ingest job succeeds and no other ingest is queued, the references cache of EVERY match of a
+  target player (other than donk) whose cache is stale is built in one child process (`road-to-donk
+  references`, prebuild_command), so no review or replay page has to wait for it. Every match, not only
+  the new demos: every ingest rebuilds the win probability table, which makes every references cache
+  stale. Waiting for the queue to drain builds once per batch. Its output and the time it took go to
+  the ingest job's log; a failure or timeout is logged and never fails the ingest.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ import queue
 import subprocess
 import sys
 import threading
+import time
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -70,9 +71,15 @@ def ingest_command(path: Path) -> list[str]:
     return [sys.executable, "-m", "road_to_donk.cli", "ingest", str(path)]
 
 
-def references_command(demo_ids: list[str]) -> list[str]:
-    """Child process that builds the references cache of these demos (module docstring)."""
-    return [sys.executable, "-m", "road_to_donk.cli", "references", *[a for d in demo_ids for a in ("--demo", d)]]
+def references_command(demo_ids: list[str] | None = None) -> list[str]:
+    """Child process that builds the references cache of these demos, or (None) of every target-player
+    match whose cache is stale."""
+    return [sys.executable, "-m", "road_to_donk.cli", "references", *[a for d in demo_ids or [] for a in ("--demo", d)]]
+
+
+def prebuild_command(new_demo_ids: list[str]) -> list[str]:
+    """The references prebuild after ingests (module docstring): every stale match, whatever was new."""
+    return references_command(None)
 
 
 def pending_demos() -> list[Path]:
@@ -87,7 +94,7 @@ class JobQueue:
                  prebuild_timeout_s: float = config.REF_PREBUILD_TIMEOUT_S):
         self._command = command
         self._timeout_s = timeout_s
-        self._prebuild = prebuild  # None: no references prebuild (tests); the app passes references_command
+        self._prebuild = prebuild  # None: no references prebuild (tests); the app passes prebuild_command
         self._prebuild_timeout_s = prebuild_timeout_s
         self._prebuild_ids: list[str] = []  # ingested since the last prebuild
         self._jobs: dict[str, Job] = {}
@@ -154,11 +161,14 @@ class JobQueue:
         if more or self._stopping:
             return
         ids, self._prebuild_ids = self._prebuild_ids, []
-        job.log.append(f"references: building the cache of {', '.join(ids)}")
+        job.log.append(f"references: building every stale match cache (new: {', '.join(ids)})")
+        t0 = time.perf_counter()
         try:
             self._run_process(job, self._prebuild(ids), timeout_s=self._prebuild_timeout_s)
+            job.log.append(f"references: prebuild done in {time.perf_counter() - t0:.1f} s")
         except Exception as e:  # never fails the ingest: the first request builds instead (slower)
-            job.log.append(f"references: prebuild failed ({e}); built on the first request instead")
+            job.log.append(f"references: prebuild failed ({e}) after {time.perf_counter() - t0:.1f} s; "
+                           "built on the first request instead")
 
     # --- read ----------------------------------------------------------------------------
 

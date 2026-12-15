@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from road_to_donk import references_match as rm
 from road_to_donk import replay, store, views
 from road_to_donk.config import REF_GHOST_POST_SECONDS, REF_GHOST_PRE_SECONDS, REF_PLAYER
-from road_to_donk.jobs import JobQueue, references_command
+from road_to_donk.jobs import JobQueue, prebuild_command, references_command
 
 MAP = {"pos_x": -3230.0, "pos_y": 1713.0, "scale": 5.0, "lower_max": None}
 ME, MATE, E1, E2 = 101, 102, 201, 202  # example player and a teammate (CT); two enemies (T)
@@ -185,6 +185,7 @@ def test_prebuild_once_after_the_last_queued_ingest():
         _wait(a), _wait(b)
         assert seen == [["aaaaaaaa", "bbbbbbbb"]]  # once, when the queue held no other ingest
         assert "references built: aaaaaaaa bbbbbbbb" in b.log and not any("references" in ln for ln in a.log)
+        assert any(ln.startswith("references: prebuild done in ") for ln in b.log)
         assert a.status == b.status == "done" and b.message == "ok"
     finally:
         q.stop()
@@ -196,7 +197,7 @@ def test_prebuild_failure_never_fails_the_ingest():
     try:
         job = _wait(q.ingest(Path("demos/1-abcdef12-0000-0000-0000-000000000000-1-1.dem")))
         assert job.status == "done" and job.message == "abcdef12: selesai (jkowi)"
-        assert any(ln.startswith("references: prebuild failed (no reference demos)") for ln in job.log)
+        assert any(ln.startswith("references: prebuild failed (no reference demos) after ") for ln in job.log)
     finally:
         q.stop()
     # a failed ingest builds nothing; without a prebuild command nothing is run either
@@ -209,6 +210,9 @@ def test_prebuild_failure_never_fails_the_ingest():
 
 def test_references_command_and_cli_demo_list(monkeypatch):
     assert references_command(["a1", "b2"])[-5:] == ["references", "--demo", "a1", "--demo", "b2"]
+    # the prebuild after ingests builds every stale match, not only the new demos (the win probability
+    # table changes with every ingest, which makes every cache stale)
+    assert prebuild_command(["a1"])[-1] == "references" and references_command()[-1] == "references"
     from road_to_donk import cli
 
     got = {}
