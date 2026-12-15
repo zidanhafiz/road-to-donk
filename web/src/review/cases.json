@@ -1,0 +1,616 @@
+[
+ {
+  "item": {
+   "key": "moment.death.change",
+   "params": {
+    "wp_before_pct": 85,
+    "wp_after_pct": 55
+   },
+   "hindsight": false
+  },
+  "en": "You died: win chance 85% → 55%.",
+  "id": "Kamu mati: peluang menang 85% → 55%."
+ },
+ {
+  "item": {
+   "key": "verdict.blunder",
+   "params": {},
+   "hindsight": false
+  },
+  "en": "Blunder: a costly death, and the cause was avoidable.",
+  "id": "Blunder: kematian yang mahal, padahal penyebabnya bisa dihindari."
+ },
+ {
+  "item": {
+   "key": "reason.seen_from_edge.killer_edge",
+   "params": {},
+   "hindsight": false
+  },
+  "en": "Your killer appeared at the edge of your screen.",
+  "id": "Pembunuhmu muncul di tepi layar."
+ },
+ {
+  "item": {
+   "key": "context.seen_first",
+   "params": {
+    "lead_ms": 1125
+   },
+   "hindsight": false
+  },
+  "en": "They saw you 1,125 ms first.",
+  "id": "Musuh melihatmu 1.125 ms lebih dulu."
+ },
+ {
+  "item": {
+   "key": "context.not_traded.alive",
+   "params": {
+    "teammates_alive": 4
+   },
+   "hindsight": false
+  },
+  "en": "Nobody traded you (teammates alive: 4).",
+  "id": "Tidak ada yang membalas kematianmu (rekan hidup: 4)."
+ },
+ {
+  "item": {
+   "key": "moment.death.change",
+   "params": {
+    "wp_before_pct": 20,
+    "wp_after_pct": 10
+   },
+   "hindsight": false
+  },
+  "en": "You died: win chance 20% → 10%.",
+  "id": "Kamu mati: peluang menang 20% → 10%."
+ },
+ {
+  "item": {
+   "key": "verdict.mistake",
+   "params": {},
+   "hindsight": false
+  },
+  "en": "Mistake: this death hurt the team, and the cause was avoidable.",
+  "id": "Mistake: kematian ini merugikan tim, dan penyebabnya bisa dihindari."
+ },
+ {
+  "item": {
+   "key": "reason.moving_shot.last",
+   "params": {
+    "speed": 103,
+    "limit": 75
+   },
+   "hindsight": false
+  },
+  "en": "Your last shot before dying was fired while moving: 103 u/s, accurate only below 75 u/s.",
+  "id": "Tembakan terakhirmu sebelum mati sambil bergerak: 103 u/s, padahal akurat hanya di bawah 75 u/s."
+ },
+ {
+  "item": {
+   "key": "hindsight.crossfire.count",
+   "params": {
+    "viewers": 2
+   },
+   "hindsight": true
+  },
+  "en": "2 enemies had you in sight in your last second (crossfire).",
+  "id": "2 musuh bisa melihatmu di detik terakhir (crossfire)."
+ },
+ {
+  "item": {
+   "key": "moment.death.change",
+   "params": {
+    "wp_before_pct": 100,
+    "wp_after_pct": 85
+   },
+   "hindsight": false
+  },
+  "en": "You died: win chance 100% → 85%.",
+  "id": "Kamu mati: peluang menang 100% → 85%."
+ },
+ {
+  "item": {
+   "key": "verdict.mistake",
+   "params": {},
+   "hindsight": false
+  },
+  "en": "Mistake: this death hurt the team, and the cause was avoidable.",
+  "id": "Mistake: kematian ini merugikan tim, dan penyebabnya bisa dihindari."
+ },
+ {
+  "item": {
+   "key": "reason.slow_first_shot.no_shot",
+   "params": {
+    "alive_ms": 984,
+    "limit": 600
+   },
+   "hindsight": false
+  },
+  "en": "The enemy appeared near your crosshair, and you did not shoot in the 984 ms before dying (slow above 600 ms).",
+  "id": "Musuh muncul dekat crosshair, tapi kamu tidak menembak selama 984 ms sampai mati (lambat bila lebih dari 600 ms)."
+ },
+ {
+  "item": {
+   "key": "reason.seen_from_edge.never_seen",
+   "params": {},
+   "hindsight": false
+  },
+  "en": "You never had your killer on screen.",
+  "id": "Pembunuhmu tidak pernah muncul di layarmu."
+ },
+ {
+  "item": {
+   "key": "context.flashed.plain",
+   "params": {},
+   "hindsight": false
+  },
+  "en": "You were flashed.",
+  "id": "Kamu kena flash."
+ },
+ {
+  "item": {
+   "key": "context.not_traded.plain",
+   "params": {},
+   "hindsight": false
+  },
+  "en": "Nobody traded you.",
+  "id": "Tidak ada yang membalas kematianmu."
+ },
+ {
+  "item": {
+   "key": "hindsight.crossfire.plain",
+   "params": {},
+   "hindsight": true
+  },
+  "en": "You were caught in a crossfire.",
+  "id": "Kamu terkena crossfire."
+ },
+ {
+  "item": {
+   "key": "moment.kill.change",
+   "params": {
+    "wp_before_pct": 75,
+    "wp_after_pct": 90
+   },
+   "hindsight": false
+  },
+  "en": "You got a kill: win chance 75% → 90%.",
+  "id": "Kamu dapat kill: peluang menang 75% → 90%."
+ },
+ {
+  "item": {
+   "key": "verdict.inaccuracy.win",
+   "params": {},
+   "hindsight": false
+  },
+  "en": "It worked this time, but the execution was not clean.",
+  "id": "Berhasil kali ini, tapi eksekusinya belum bersih."
+ },
+ {
+  "item": {
+   "key": "reason.moving_shot.first",
+   "params": {
+    "speed": 81,
+    "limit": 73
+   },
+   "hindsight": false
+  },
+  "en": "Your first shot was fired while moving: 81 u/s, accurate only below 73 u/s.",
+  "id": "Tembakan pertamamu sambil bergerak: 81 u/s, padahal akurat hanya di bawah 73 u/s."
+ },
+ {
+  "item": {
+   "key": "reason.seen_from_edge.angle",
+   "params": {
+    "dyaw": 37
+   },
+   "hindsight": false
+  },
+  "en": "The enemy appeared at the edge of your screen, 37° from your crosshair.",
+  "id": "Musuh muncul di tepi layar, 37° dari crosshair-mu."
+ },
+ {
+  "item": {
+   "key": "context.saw_first.lead",
+   "params": {
+    "lead_ms": 47
+   },
+   "hindsight": false
+  },
+  "en": "You saw them 47 ms first.",
+  "id": "Kamu melihat musuh 47 ms lebih dulu."
+ },
+ {
+  "item": {
+   "key": "moment.grenade.thrown",
+   "params": {
+    "grenade": "smoke"
+   },
+   "hindsight": false
+  },
+  "en": "You threw a smoke.",
+  "id": "Kamu melempar smoke."
+ },
+ {
+  "item": {
+   "key": "ref.you_did",
+   "params": {
+    "choice": "solo_peek",
+    "wp_before_pct": 45,
+    "wp_after_pct": 20,
+    "horizon_s": 10
+   },
+   "hindsight": false
+  },
+  "en": "What you did: solo peek. Win chance 45% → 20% over the next 10 s.",
+  "id": "Yang kamu lakukan: peek sendirian. Peluang menang 45% → 20% dalam 10 dtk berikutnya."
+ },
+ {
+  "item": {
+   "key": "ref.similar",
+   "params": {
+    "n": 47,
+    "n_donk": 12,
+    "level": "L1"
+   },
+   "hindsight": false
+  },
+  "en": "Similar situations that also led to a fight: 47 (donk: 12), matched on same map and side, nearby position.",
+  "id": "Situasi serupa yang juga berujung duel: 47 (donk: 12), dicocokkan dari map dan side sama, posisi berdekatan."
+ },
+ {
+  "item": {
+   "key": "ref.choice_row.other",
+   "params": {
+    "choice": "hold",
+    "share_pct": 51,
+    "n": 24,
+    "delta_pp": 4,
+    "survived_pct": 70
+   },
+   "hindsight": false
+  },
+  "en": "hold: 51% of cases (n = 24), average +4 pp, survived 70%.",
+  "id": "tahan posisi: 51% kasus (n = 24), rata-rata +4 poin, selamat 70%."
+ },
+ {
+  "item": {
+   "key": "ref.choice_row.own",
+   "params": {
+    "choice": "solo_peek",
+    "share_pct": 17,
+    "n": 8,
+    "delta_pp": -19,
+    "survived_pct": 25
+   },
+   "hindsight": false
+  },
+  "en": "solo peek (your choice): 17% of cases (n = 8), average −19 pp, survived 25%.",
+  "id": "peek sendirian (pilihanmu): 17% kasus (n = 8), rata-rata −19 poin, selamat 25%."
+ },
+ {
+  "item": {
+   "key": "ref.choice_row.other",
+   "params": {
+    "choice": "utility_first",
+    "share_pct": 21,
+    "n": 10,
+    "delta_pp": 2,
+    "survived_pct": 60
+   },
+   "hindsight": false
+  },
+  "en": "utility first: 21% of cases (n = 10), average +2 pp, survived 60%.",
+  "id": "granat dulu: 21% kasus (n = 10), rata-rata +2 poin, selamat 60%."
+ },
+ {
+  "item": {
+   "key": "ref.suggest.vs_own",
+   "params": {
+    "best": "hold",
+    "diff_pp": 23,
+    "ci_lo_pp": 10,
+    "ci_hi_pp": 35,
+    "ci_pct": 90
+   },
+   "hindsight": false
+  },
+  "en": "What usually worked here: hold. In similar cases it averaged +23 pp win chance compared with your choice (90% interval +10 to +35).",
+  "id": "Yang biasanya berhasil di sini: tahan posisi. Di situasi serupa, rata-ratanya +23 poin peluang menang dibanding pilihanmu (interval 90%: +10 sampai +35)."
+ },
+ {
+  "item": {
+   "key": "ref.avoidance.split",
+   "params": {
+    "avoided_pct": 75,
+    "n": 120,
+    "window_s": 4,
+    "avoid_delta_pp": 1,
+    "avoid_survived_pct": 93,
+    "contact_delta_pp": -8,
+    "contact_survived_pct": 50
+   },
+   "hindsight": false
+  },
+  "en": "Context, not advice: in 75% of 120 similar spots, players had no fight in the next 4 s. Those averaged +1 pp and survived 93% (with a fight: −8 pp, survived 50%).",
+  "id": "Konteks, bukan saran: di 75% dari 120 posisi serupa, pemain tidak berduel dalam 4 dtk berikutnya. Rata-rata mereka +1 poin dan selamat 93% (yang berduel: −8 poin, selamat 50%)."
+ },
+ {
+  "item": {
+   "key": "ref.caveat",
+   "params": {},
+   "hindsight": false
+  },
+  "en": "Pros have comms and sound that a demo does not show. This is what usually worked, not the one right answer.",
+  "id": "Pro punya komunikasi dan suara yang tidak terekam di demo. Ini yang biasanya berhasil, bukan satu-satunya jawaban benar."
+ },
+ {
+  "item": {
+   "key": "ref.you_did",
+   "params": {
+    "choice": "solo_peek",
+    "wp_before_pct": 45,
+    "wp_after_pct": 20,
+    "horizon_s": 10
+   },
+   "hindsight": false
+  },
+  "en": "What you did: solo peek. Win chance 45% → 20% over the next 10 s.",
+  "id": "Yang kamu lakukan: peek sendirian. Peluang menang 45% → 20% dalam 10 dtk berikutnya."
+ },
+ {
+  "item": {
+   "key": "ref.similar",
+   "params": {
+    "n": 47,
+    "n_donk": 12,
+    "level": "L1"
+   },
+   "hindsight": false
+  },
+  "en": "Similar situations that also led to a fight: 47 (donk: 12), matched on same map and side, nearby position.",
+  "id": "Situasi serupa yang juga berujung duel: 47 (donk: 12), dicocokkan dari map dan side sama, posisi berdekatan."
+ },
+ {
+  "item": {
+   "key": "ref.choice_row.other",
+   "params": {
+    "choice": "hold",
+    "share_pct": 51,
+    "n": 24,
+    "delta_pp": 4,
+    "survived_pct": 70
+   },
+   "hindsight": false
+  },
+  "en": "hold: 51% of cases (n = 24), average +4 pp, survived 70%.",
+  "id": "tahan posisi: 51% kasus (n = 24), rata-rata +4 poin, selamat 70%."
+ },
+ {
+  "item": {
+   "key": "ref.choice_row.own",
+   "params": {
+    "choice": "solo_peek",
+    "share_pct": 17,
+    "n": 8,
+    "delta_pp": -19,
+    "survived_pct": 25
+   },
+   "hindsight": false
+  },
+  "en": "solo peek (your choice): 17% of cases (n = 8), average −19 pp, survived 25%.",
+  "id": "peek sendirian (pilihanmu): 17% kasus (n = 8), rata-rata −19 poin, selamat 25%."
+ },
+ {
+  "item": {
+   "key": "ref.choice_row.other",
+   "params": {
+    "choice": "utility_first",
+    "share_pct": 21,
+    "n": 10,
+    "delta_pp": 2,
+    "survived_pct": 60
+   },
+   "hindsight": false
+  },
+  "en": "utility first: 21% of cases (n = 10), average +2 pp, survived 60%.",
+  "id": "granat dulu: 21% kasus (n = 10), rata-rata +2 poin, selamat 60%."
+ },
+ {
+  "item": {
+   "key": "ref.no_clear.overlap",
+   "params": {
+    "best": "hold",
+    "diff_pp": 5
+   },
+   "hindsight": false
+  },
+  "en": "No clearly better choice: hold averaged +5 pp, but the difference could be chance.",
+  "id": "Tidak ada pilihan yang jelas lebih baik: tahan posisi rata-rata +5 poin, tapi selisihnya bisa saja kebetulan."
+ },
+ {
+  "item": {
+   "key": "ref.avoidance.split",
+   "params": {
+    "avoided_pct": 75,
+    "n": 120,
+    "window_s": 4,
+    "avoid_delta_pp": 1,
+    "avoid_survived_pct": 93,
+    "contact_delta_pp": -8,
+    "contact_survived_pct": 50
+   },
+   "hindsight": false
+  },
+  "en": "Context, not advice: in 75% of 120 similar spots, players had no fight in the next 4 s. Those averaged +1 pp and survived 93% (with a fight: −8 pp, survived 50%).",
+  "id": "Konteks, bukan saran: di 75% dari 120 posisi serupa, pemain tidak berduel dalam 4 dtk berikutnya. Rata-rata mereka +1 poin dan selamat 93% (yang berduel: −8 poin, selamat 50%)."
+ },
+ {
+  "item": {
+   "key": "ref.caveat",
+   "params": {},
+   "hindsight": false
+  },
+  "en": "Pros have comms and sound that a demo does not show. This is what usually worked, not the one right answer.",
+  "id": "Pro punya komunikasi dan suara yang tidak terekam di demo. Ini yang biasanya berhasil, bukan satu-satunya jawaban benar."
+ },
+ {
+  "item": {
+   "key": "ref.you_did",
+   "params": {
+    "choice": "solo_peek",
+    "wp_before_pct": 45,
+    "wp_after_pct": 20,
+    "horizon_s": 10
+   },
+   "hindsight": false
+  },
+  "en": "What you did: solo peek. Win chance 45% → 20% over the next 10 s.",
+  "id": "Yang kamu lakukan: peek sendirian. Peluang menang 45% → 20% dalam 10 dtk berikutnya."
+ },
+ {
+  "item": {
+   "key": "ref.similar",
+   "params": {
+    "n": 12,
+    "n_donk": 12,
+    "level": "L1"
+   },
+   "hindsight": false
+  },
+  "en": "Similar situations that also led to a fight: 12 (donk: 12), matched on same map and side, nearby position.",
+  "id": "Situasi serupa yang juga berujung duel: 12 (donk: 12), dicocokkan dari map dan side sama, posisi berdekatan."
+ },
+ {
+  "item": {
+   "key": "ref.not_enough",
+   "params": {
+    "n": 12,
+    "min_cases": 15
+   },
+   "hindsight": false
+  },
+  "en": "Not enough similar cases yet (12 of the 15 needed), so no suggestion.",
+  "id": "Kasus serupa belum cukup (12 dari 15 yang dibutuhkan), jadi belum ada saran."
+ },
+ {
+  "item": {
+   "key": "ref.avoidance.all_fought",
+   "params": {
+    "n": 30,
+    "window_s": 4
+   },
+   "hindsight": false
+  },
+  "en": "Context: all 30 similar spots led to a fight within 4 s.",
+  "id": "Konteks: semua 30 posisi serupa berujung duel dalam 4 dtk."
+ },
+ {
+  "item": {
+   "key": "hindsight.radar.unknown",
+   "params": {
+    "unknown": 2,
+    "alive": 4
+   },
+   "hindsight": true
+  },
+  "en": "At the decision point, 2 of the 4 enemies alive were not on your radar.",
+  "id": "Saat mengambil keputusan, 2 dari 4 musuh yang hidup tidak ada di radarmu."
+ },
+ {
+  "item": {
+   "key": "hindsight.unknown_near",
+   "params": {
+    "near": 1,
+    "radius_u": 1000
+   },
+   "hindsight": true
+  },
+  "en": "Of those, within 1,000 units of where the fight happened: 1.",
+  "id": "Dari mereka, yang berada dalam 1.000 unit dari tempat duel: 1."
+ },
+ {
+  "item": {
+   "key": "hindsight.killer.last_seen",
+   "params": {
+    "seconds": 6
+   },
+   "hindsight": true
+  },
+  "en": "Your killer was off the radar then (last seen 6 s earlier).",
+  "id": "Pembunuhmu tidak ada di radar saat itu (terakhir terlihat 6 dtk sebelumnya)."
+ },
+ {
+  "item": {
+   "key": "round.header",
+   "params": {
+    "round": 7,
+    "side": "CT",
+    "buy": "full",
+    "result": "won"
+   },
+   "hindsight": false
+  },
+  "en": "Round 7 · CT · full buy · won",
+  "id": "Ronde 7 · CT · full buy · menang"
+ },
+ {
+  "item": {
+   "key": "round.decisive",
+   "params": {
+    "type": "kill",
+    "label": "great",
+    "delta_pp": 25
+   },
+   "hindsight": false
+  },
+  "en": "Biggest swing: your kill, +25 pp win chance (great).",
+  "id": "Momen penentu: kill-mu, peluang menang +25 poin (great)."
+ },
+ {
+  "item": {
+   "key": "round.won_but",
+   "params": {
+    "n": 1
+   },
+   "hindsight": false
+  },
+  "en": "It worked this time, but not cleanly. Moments worth a look: 1.",
+  "id": "Berhasil kali ini, tapi belum bersih. Momen yang perlu dilihat: 1."
+ },
+ {
+  "item": {
+   "key": "round.header",
+   "params": {
+    "round": 7,
+    "side": "CT",
+    "buy": "eco",
+    "result": "lost"
+   },
+   "hindsight": false
+  },
+  "en": "Round 7 · CT · eco · lost",
+  "id": "Ronde 7 · CT · eco · kalah"
+ },
+ {
+  "item": {
+   "key": "round.no_contact.lost",
+   "params": {},
+   "hindsight": false
+  },
+  "en": "No contact, and the round was lost. A question, not a verdict: were you too far from the fight, or late to rotate?",
+  "id": "Tidak ada kontak, dan ronde kalah. Pertanyaan, bukan vonis: apakah kamu terlalu jauh dari pertempuran, atau terlambat rotasi?"
+ },
+ {
+  "item": {
+   "key": "ref.similar",
+   "params": {
+    "n": 1234,
+    "n_donk": 0,
+    "level": "L2"
+   },
+   "hindsight": false
+  },
+  "en": "Similar situations that also led to a fight: 1,234 (donk: 0), matched on same map and side, wider area.",
+  "id": "Situasi serupa yang juga berujung duel: 1.234 (donk: 0), dicocokkan dari map dan side sama, area lebih luas."
+ }
+]
