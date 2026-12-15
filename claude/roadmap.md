@@ -49,8 +49,8 @@ Spike berhasil dan sudah di-commit (`0049c12`).
 | 0. Spike | Bukti bahwa visibility dan metrik bisa dihitung | 1–2 hari | ✅ Selesai |
 | 1. Fondasi rapi | Satu perintah CLI: demo masuk → engagement + metrik konsisten | ±1 minggu | ✅ Selesai |
 | 2. Analisis | Benchmark vs donk + death review, output report | 1–2 minggu | ✅ Selesai (cek manual tag oleh Zidan menyusul) |
-| 3. Dashboard | Web lokal: match list, detail, progress, radar replay 2D | ±2 minggu | Berikutnya |
-| 4. Fitur AI | AI coach (LLM) + ghost donk | 2–3 minggu | |
+| 3. Dashboard | Web lokal: match list, detail, progress, radar replay 2D | ±2 minggu | ✅ Selesai (Elo menunggu FACEIT API key) |
+| 4. Fitur AI | AI coach (LLM) + ghost donk | 2–3 minggu | Berikutnya |
 | 5. Opsional | Auto-download demo, model win probability | nanti | |
 
 Tool dianggap **berguna** di akhir Phase 2 dan **jadi** di akhir Phase 3.
@@ -136,6 +136,13 @@ Kriteria selesai:
 
 Kriteria selesai: alur upload/ingest demo → buka dashboard → lihat review match tanpa menyentuh terminal selain menyalakan server.
 
+**Hasil Phase 3 (15 Des 2026)**
+- `uv run road-to-donk dashboard`: Streamlit di localhost:8501 dengan 6 halaman (Match, Review match, Progres, Saya vs donk, Radar replay, Ingest demo). Alur demo baru -> tombol "Proses demo baru" -> review match berjalan tanpa terminal (dicek dengan AppTest).
+- Radar replay: player canvas HTML sendiri (posisi 16 Hz diinterpolasi, arah pandang, FOV 4:3 pemain, tembakan, smoke, kill feed, penanda timeline, `demo_gototick` di tick yang sedang tampil). Map dua lantai ditampilkan berdampingan. Radar dan transform koordinat dari awpy-data.
+- FACEIT Data API opsional (`faceit.py`): tanggal & skor asli, snapshot Elo, daftar match 30 hari terakhir yang demonya belum diunduh. Belum dipakai karena belum ada API key.
+- 25 unit test, termasuk transform koordinat radar dan escape nama pemain di HTML replay.
+- Batasan: bot tidak tampil di replay (steamid 0 tidak unik); Elo per match tidak tersedia dari Data API, hanya snapshot setiap sync.
+
 ### Phase 4: Fitur AI
 
 - **AI coach.** Ringkasan terstruktur hasil Phase 2 (JSON) dikirim ke Claude API untuk menghasilkan review match: 3 kesalahan terbesar, momen yang perlu ditonton ulang (dengan tick), dan latihan minggu ini. Mulai dari Haiku (murah), naikkan ke Sonnet bila kualitasnya kurang. Batch API bila review tidak perlu instan. LLM tidak boleh mengarang angka: semua angka di output harus berasal dari input.
@@ -171,3 +178,7 @@ Kriteria selesai: alur upload/ingest demo → buka dashboard → lihat review ma
 | 2026-12-15 | `seen_from_edge` mencakup "pembunuh tidak pernah terlihat" (tidak ada engagement dengan pembunuh) | Sesuai rencana roadmap; catatan di review match membedakan keduanya |
 | 2026-12-15 | Urutan match = build game lalu mtime file `.zst` (waktu unduh) | Demo tidak menyimpan tanggal; belum ada FACEIT API key |
 | 2026-12-15 | `output/match/` tidak masuk git | Berisi nickname pemain lain; bisa dibuat ulang dengan `report --match all` |
+| 2026-12-15 | Dashboard memakai Streamlit; radar replay memakai player canvas HTML sendiri di `st.iframe` | Streamlit paling cepat untuk tabel/grafik; rerun Streamlit per frame terlalu lambat untuk animasi |
+| 2026-12-15 | Dashboard hanya listen di localhost | Data match pribadi; tidak perlu terbuka di jaringan lokal |
+| 2026-12-15 | Urutan match memakai `started_at` FACEIT bila sudah di-sync, selain itu perkiraan lama | Tanggal asli lebih akurat; tanpa key tetap jalan |
+| 2026-12-15 | Elo dicatat sebagai snapshot setiap Sync FACEIT | Data API tidak menyediakan Elo historis per match |

@@ -11,7 +11,35 @@ Butuh [uv](https://docs.astral.sh/uv/) dan Python 3.12.
 uv sync
 ```
 
-## Pemakaian
+## Dashboard
+
+```sh
+uv run road-to-donk dashboard
+```
+
+Membuka dashboard web lokal di http://localhost:8501 (hanya bisa dibuka dari komputer ini):
+
+- **Match**: daftar match dengan skor, K/D, metrik kunci, dan penyebab mati utama. Klik baris untuk review.
+- **Review match**: metrik match vs kamu biasanya vs donk, timeline ronde, kematian bertag dengan
+  `demo_gototick` siap salin dan tombol ke radar replay.
+- **Progres**: Elo (bila FACEIT di-sync) dan metrik per match dengan garis donk.
+- **Saya vs donk**: benchmark dengan filter map, senjata, dan cara musuh muncul.
+- **Radar replay**: replay 2D per ronde (posisi, arah pandang, FOV kamu, tembakan, smoke, kill).
+- **Ingest demo**: proses demo baru di `demos/`, unggah demo, dan Sync FACEIT, tanpa terminal.
+
+### FACEIT (opsional)
+
+Buat server-side API key di developers.faceit.com, lalu tulis di file `.env` di root proyek:
+
+```
+FACEIT_API_KEY=...
+```
+
+Tombol **Sync FACEIT** di halaman Ingest lalu mengambil tanggal dan skor asli tiap match,
+mencatat snapshot Elo, dan menampilkan match 30 hari terakhir yang demonya belum diunduh.
+Data API tidak menyediakan Elo per match, jadi grafik Elo terbentuk dari snapshot setiap sync.
+
+## Pemakaian (CLI)
 
 Taruh demo di `demos/`. Demo FACEIT boleh tetap `.dem.zst`; demo turnamen (HLTV) taruh di
 `demos/pro/` supaya rapi (sumber demo dideteksi dari header: server FACEIT atau bukan).
@@ -63,6 +91,7 @@ data/engagements.parquet   semua engagement, satu baris per engagement
 data/metrics.parquet       metrik, baris yang sama dengan engagements (join: engagement_id)
 data/deaths.parquet        satu baris per kematian, dengan tag death review
 data/matches.parquet       satu baris per (demo, pemain): skor, urutan match
+data/faceit/               cache FACEIT API: tanggal/skor match, snapshot Elo, riwayat
 ```
 
 `demos/` dan `data/` tidak masuk git; `data/` bisa dibuat ulang dari demo.
