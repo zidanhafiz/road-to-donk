@@ -15,10 +15,22 @@ from pathlib import Path
 # Demo dengan versi lebih lama di data/ diproses ulang oleh `ingest`.
 PIPELINE_VERSION = 6  # 5: tabel economy dan bomb; 6: granat yang dibawa di ticks (konteks ghost)
 
-DEMOS_DIR = Path("demos")
-DATA_DIR = Path("data")
+
+def _project_root() -> Path:
+    """The clone's root (holds pyproject.toml) for the usual editable install; else the working directory.
+
+    Paths below are absolute, so `road-to-donk serve` and the CLI find data/ wherever they start.
+    """
+    root = Path(__file__).resolve().parents[2]  # src/road_to_donk/config.py -> repo root
+    return root if (root / "pyproject.toml").exists() else Path.cwd()
+
+
+ROOT = _project_root()
+DEMOS_DIR = ROOT / "demos"
+DATA_DIR = ROOT / "data"
 PARSED_DIR = DATA_DIR / "parsed"
-OUTPUT_DIR = Path("output")
+OUTPUT_DIR = ROOT / "output"
+ENV_FILE = ROOT / ".env"
 
 
 @dataclass(frozen=True)
@@ -127,8 +139,8 @@ COACH_DIR = DATA_DIR / "coach"  # cache review JSON (berbayar, jangan dibuat ula
 COACH_OUTPUT_DIR = OUTPUT_DIR / "coach"
 
 
-def env_value(name: str, env_file: Path = Path(".env")) -> str | None:
-    """Nilai variabel dari environment, atau dari baris `NAME=value` di .env."""
+def env_value(name: str, env_file: Path = ENV_FILE) -> str | None:
+    """A variable from the environment, or from a `NAME=value` line in .env."""
     if os.environ.get(name, "").strip():
         return os.environ[name].strip()
     if env_file.exists():

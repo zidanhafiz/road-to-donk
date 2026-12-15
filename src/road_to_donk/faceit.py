@@ -22,7 +22,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-from road_to_donk.config import DATA_DIR, env_value
+from road_to_donk.config import DATA_DIR, ENV_FILE, env_value
 
 API = "https://open.faceit.com/data/v4"
 CACHE = DATA_DIR / "faceit"
@@ -36,7 +36,7 @@ def faceit_match_id(demo_path: str | Path) -> str | None:
     return m.group(1) if m else None
 
 
-def api_key(env_file: Path = Path(".env")) -> str | None:
+def api_key(env_file: Path = ENV_FILE) -> str | None:
     return env_value("FACEIT_API_KEY", env_file)
 
 

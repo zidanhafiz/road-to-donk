@@ -1,4 +1,4 @@
-"""Entry point: `road-to-donk import|ingest|report|list|coach|ghost|dashboard`."""
+"""Entry point: `road-to-donk import|ingest|report|list|coach|ghost|dashboard|serve`."""
 
 from __future__ import annotations
 
@@ -129,6 +129,17 @@ def _dashboard(args) -> int:
     return subprocess.call(cmd)
 
 
+def _serve(args) -> int:
+    import uvicorn
+
+    from road_to_donk.api.app import create_app
+
+    print(f"road-to-donk: http://127.0.0.1:{args.port}  (API docs: /api/docs, Ctrl+C to stop)", flush=True)
+    # Always 127.0.0.1: reachable from this computer only, never from the local network
+    uvicorn.run(create_app(), host="127.0.0.1", port=args.port, log_level="warning")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     # Konsol Windows default cp1252 tidak bisa mencetak tabel polars / nama pemain unicode
     for stream in (sys.stdout, sys.stderr):
@@ -172,6 +183,9 @@ def main(argv: list[str] | None = None) -> int:
     pd.add_argument("--port", type=int, default=8501)
     pd.add_argument("--no-browser", action="store_true", help="jangan buka browser otomatis")
     pd.set_defaults(fn=_dashboard)
+    ps = sub.add_parser("serve", help="jalankan API web lokal (FastAPI, Phase 6; menggantikan dashboard di 6.7)")
+    ps.add_argument("--port", type=int, default=8502)
+    ps.set_defaults(fn=_serve)
 
     args = ap.parse_args(argv)
     return args.fn(args)

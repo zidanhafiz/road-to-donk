@@ -24,10 +24,10 @@ Opsi yang ditolak:
 - **Pipeline analisis tidak diubah.** `parse`, `visibility`, `engagement`, `metrics`, `deaths`, `ghost`, `coach`, dan definisi datanya tetap. Phase 6 hanya mengganti lapisan tampilan dan cara menjalankan ingest. Perubahan definisi tetap mengikuti aturan lama (log keputusan + `PIPELINE_VERSION`).
 - **Penyimpanan tetap Parquet** + `meta.json` per demo. DuckDB hanya ditambahkan bila API butuh SQL. Tidak ada server database.
 - **Streamlit tetap jalan** sampai React setara (tahap 6.7). Tool harus bisa dipakai setiap habis main selama migrasi.
-- **Hanya listen di localhost** (keputusan lama tetap berlaku). CORS hanya untuk mode dev.
+- **Hanya listen di localhost** (keputusan lama tetap berlaku). Tanpa CORS sama sekali, juga di mode dev: Vite mem-proxy `/api`, jadi browser hanya melihat satu origin.
 - **Localhost saja tidak cukup untuk endpoint yang mengubah sesuatu.** Halaman web lain yang terbuka di browser yang sama bisa mengirim request ke `127.0.0.1:<port>`: form POST biasa tidak kena preflight CORS, dan DNS rebinding bisa membaca endpoint GET. Padahal `POST /coach` berbayar dan `POST /ingest` menjalankan proses. Maka:
   - tolak request yang header `Host`-nya bukan `127.0.0.1` atau `localhost` (mis. `TrustedHostMiddleware`);
-  - semua POST wajib `Content-Type: application/json` (memaksa preflight, yang ditolak karena CORS mati di mode biasa);
+  - semua POST/PUT/PATCH/DELETE wajib `Content-Type: application/json`, atau header `X-Requested-With` untuk upload multipart. Keduanya memaksa preflight CORS, yang tidak pernah diizinkan app ini. Request tidak aman dengan `Origin` di luar localhost juga ditolak;
   - `POST /ingest` menerima `demo_id` dari daftar `GET /api/demos/pending`, bukan path bebas. Upload hanya menulis ke `demos/` atau `demos/pro/` dengan nama file yang sudah dibersihkan.
 - **Pengguna tidak butuh Node.js.** Node hanya untuk pengembangan frontend. Hasil build React disajikan oleh FastAPI.
 - **UI dua bahasa: Inggris (default) dan Indonesia** (keputusan Zidan, 15 Des 2026). API mengirim kunci stabil berbahasa Inggris (mis. tag `moving_shot`, nama kolom), bukan label terjemahan; frontend yang menerjemahkan. Pilihan bahasa disimpan di browser; tampilan OBS menerima `?lang=id|en`.

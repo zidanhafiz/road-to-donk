@@ -1,0 +1,91 @@
+"""FastAPI app: JSON under /api, the built React frontend (api/static/) under /.
+
+Local only: `road-to-donk serve` listens on 127.0.0.1. Any web page open in the same browser
+can still send requests to 127.0.0.1, so the app also guards itself (docs/plans/migration-plan.md,
+section 2):
+- a Host header other than 127.0.0.1/localhost is refused (stops DNS rebinding);
+- unsafe methods (POST, PUT, PATCH, DELETE) are accepted only in a form a browser sends
+  cross-site just after a CORS preflight, which this app never grants: Content-Type
+  application/json, or the X-Requested-With header (for multipart uploads). A plain form post
+  or no-cors fetch from another site is refused;
+- unsafe requests whose Origin is not on localhost are refused.
+There is no CORS middleware: in development the Vite dev server proxies /api, so the browser
+sees a single origin.
+"""
+
+from __future__ import annotations
+
+from importlib.metadata import version
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from road_to_donk import views
+from road_to_donk.api.schemas import Health
+from road_to_donk.config import PIPELINE_VERSION
+
+LOCAL_HOSTS = ("127.0.0.1", "localhost")
+DEFAULT_PORT = 8502  # next to Streamlit's 8501 while both run (until Phase 6.7)
+STATIC_DIR = Path(__file__).with_name("static")
+UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+NO_FRONTEND = """<!doctype html><meta charset="utf-8"><title>road-to-donk</title>
+<p>The road-to-donk API is running. The frontend is not built yet (<code>web/</code>, Phase 6.2).
+<p><a href="/api/docs">API docs</a>"""
+
+
+def preflighted(request: Request) -> bool:
+    """True if a browser could only have sent this cross-site after a CORS preflight."""
+    ctype = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    return ctype == "application/json" or "x-requested-with" in request.headers
+
+
+def local_origin(origin: str | None) -> bool:
+    """No Origin (curl, scripts, tests) or an Origin on this machine. "null" (sandboxed pages) is not local."""
+    return origin is None or urlsplit(origin).hostname in LOCAL_HOSTS
+
+
+def create_app(static_dir: Path = STATIC_DIR) -> FastAPI:
+    app = FastAPI(title="road-to-donk", version=version("road-to-donk"),
+                  docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
+
+    @app.middleware("http")
+    async def guard_unsafe_methods(request: Request, call_next):
+        if request.method in UNSAFE_METHODS:
+            if not local_origin(request.headers.get("origin")):
+                return JSONResponse({"detail": "cross-site request refused"}, status_code=403)
+            if not preflighted(request):
+                return JSONResponse({"detail": "send Content-Type: application/json (or X-Requested-With for uploads)"},
+                                    status_code=415)
+        return await call_next(request)
+
+    # Added last, so it runs first: an unknown Host never reaches the routes
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(LOCAL_HOSTS))
+
+    @app.get("/api/health", response_model=Health)
+    def health() -> Health:
+        return Health(status="ok", version=app.version, pipeline_version=PIPELINE_VERSION, has_data=views.has_data())
+
+    # The frontend catch-all must stay the last route
+    _mount_frontend(app, static_dir)
+    return app
+
+
+def _mount_frontend(app: FastAPI, static_dir: Path) -> None:
+    """Serve the React build; unknown non-API paths get index.html so client routes (/obs/...) work."""
+    root = static_dir.resolve()
+    index = root / "index.html"
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def frontend(path: str):
+        if path == "api" or path.startswith("api/"):
+            raise HTTPException(status_code=404)
+        if not index.exists():
+            return HTMLResponse(NO_FRONTEND)
+        f = (root / path).resolve()
+        if path and f.is_file() and f.is_relative_to(root):
+            return FileResponse(f)
+        return FileResponse(index)
