@@ -2,8 +2,9 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { useTranslation } from "react-i18next";
 import { translated } from "../i18n/deathNote";
 import { useFormat } from "../i18n/useFormat";
-import { type CanvasText, type Radars, canvasSize, drawFrame } from "./draw";
-import { type Mark, type Replay, clampTick, clock, jumpBefore, radarUrl, timelineMarks } from "./engine";
+import { canvasSize, drawFrame } from "./draw";
+import { type Mark, type Replay, clampTick, clock, jumpBefore, timelineMarks } from "./engine";
+import { useCanvasText, useRadarImages } from "./hooks";
 import styles from "./RadarPlayer.module.css";
 
 const SPEEDS = [0.25, 0.5, 1, 2, 4];
@@ -94,28 +95,19 @@ export function RadarPlayer({ replay: P }: { replay: Replay }) {
   const fmt = useFormat();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cur = useRef(P.start);
-  const radars = useRef<Radars>({ upper: null, lower: null });
+  const { radars, loaded } = useRadarImages(P.map, P.has_lower);
   const [tick, setTick] = useState(P.start);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [copied, setCopied] = useState(false);
   useFitToWindow(canvasRef);
 
-  const text: CanvasText = useMemo(
-    () => ({
-      upper: t("replay.upper"),
-      lower: t("replay.lower"),
-      world: t("replay.world"),
-      donkEnemy: t("replay.donkEnemy"),
-      donkGhost: t("replay.donkGhost"),
-    }),
-    [t],
-  );
+  const text = useCanvasText();
 
   const redraw = useCallback(() => {
     const ctx = canvasRef.current?.getContext("2d");
     if (ctx) drawFrame(ctx, P, cur.current, radars.current, text);
-  }, [P, text]);
+  }, [P, radars, text]);
 
   const seek = useCallback(
     (to: number) => {
@@ -133,22 +125,8 @@ export function RadarPlayer({ replay: P }: { replay: Replay }) {
     setPlaying(false);
   }, [P]);
 
-  // Radar images (served and cached by the API); redraw once loaded
-  useEffect(() => {
-    radars.current = { upper: null, lower: null };
-    const load = (lower: boolean) => {
-      const img = new Image();
-      img.onload = () => {
-        radars.current = { ...radars.current, [lower ? "lower" : "upper"]: img };
-        redraw();
-      };
-      img.src = radarUrl(P.map, lower);
-    };
-    load(false);
-    if (P.has_lower) load(true);
-  }, [P.map, P.has_lower, redraw]);
-
-  useEffect(redraw, [redraw]);
+  // Redraw on a new round and whenever a radar image (served and cached by the API) has loaded
+  useEffect(redraw, [redraw, loaded]);
 
   // Animation loop, only while playing
   useEffect(() => {
