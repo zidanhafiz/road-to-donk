@@ -53,8 +53,9 @@ Spike berhasil dan sudah di-commit (`0049c12`).
 | 2. Analisis | Benchmark vs donk + death review, output report | 1–2 minggu | ✅ Selesai (cek manual tag oleh Zidan menyusul) |
 | 3. Dashboard | Web lokal: match list, detail, progress, radar replay 2D | ±2 minggu | ✅ Selesai (tanpa Elo; FACEIT API ditunda) |
 | 4. Fitur AI | AI coach (LLM) + ghost donk | 2–3 minggu | ✅ Selesai (ghost donk tanpa Inferno: belum ada data donk) |
-| 5. Opsional | Auto-download demo, model win probability | nanti | |
+| 5. Opsional | Auto-download demo (win probability pindah ke Phase 7, A3) | nanti | |
 | 6. Aplikasi web lokal | FastAPI + React menggantikan Streamlit, tampilan OBS, siap open source (self-hosted) | beberapa minggu | Direncanakan (`claude/migration-plan.md`) |
+| 7. Fitur pembeda | Peek vs hold + prefire, peta pre-aim donk, win probability per kematian, loop latihan, Donk Gap Index, klip ghost | beberapa minggu | Direncanakan (`claude/improvement-plan.md`) |
 
 Tool dianggap **berguna** di akhir Phase 2 dan **jadi** di akhir Phase 3.
 
@@ -170,12 +171,16 @@ Kriteria selesai: alur upload/ingest demo → buka dashboard → lihat review ma
 ### Phase 5: Opsional
 
 - Auto-download demo FACEIT lewat ekstensi browser sendiri (Downloads API resmi kemungkinan tidak terjangkau).
-- Model win probability per ronde untuk menilai keputusan. Baru masuk akal setelah ratusan demo.
+- ~~Model win probability per ronde~~: pindah ke Phase 7 (A3). Model logistik sederhana dengan sedikit fitur cukup untuk ±1.300 ronde yang ada.
 - Deploy ke VPS (Contabo) + arsip Parquet di Cloudflare R2. _Catatan 15 Des 2026: aplikasi diputuskan self-hosted lokal (Phase 6), jadi VPS tidak dibutuhkan untuk menjalankan aplikasi. R2 tetap opsi untuk cadangan data._
 
 ### Phase 6: Aplikasi web lokal (FastAPI + React)
 
 Rencana lengkap, alasan, arsitektur target, dan tahapan 6.0–6.8 ada di **`claude/migration-plan.md`**. Ringkasnya: lapisan API FastAPI di atas modul yang sudah ada, frontend React + TypeScript (Vite) dibangun halaman per halaman mulai dari radar replay + ghost donk, tampilan OBS 1920×1080, lalu Streamlit dihapus setelah setara. Pipeline analisis dan Parquet tidak berubah. Persiapan rilis publik (konfigurasi pengguna, lisensi, README) di tahap terakhir dan boleh ditunda.
+
+### Phase 7: Fitur pembeda
+
+Rencana lengkap ada di **`claude/improvement-plan.md`**. Ringkasnya: analisis yang tidak ada di tool lain, memakai visibility ray-cast dua arah dan data donk. Track A (inti): validasi tag kematian, peek vs hold + prefire, peta pre-aim "mata donk", win probability + biaya kematian, loop latihan drill → metrik. Track B (konten): Donk Gap Index, klip replay ghost lewat route OBS. Track C (lanjutan): tanya demo, coach antar ronde lewat GSI, spray, suara langkah. Bagian inti tiap item tidak bergantung pada UI; bagian UI hanya dibangun di React (Phase 6), tidak di Streamlit.
 
 ## 5. Cara kerja dengan Claude Code
 
@@ -220,3 +225,4 @@ Rencana lengkap, alasan, arsitektur target, dan tahapan 6.0–6.8 ada di **`clau
 | 2026-12-15 | Ingest di Phase 6 dijalankan sebagai proses anak, satu demo per proses, tidak paralel | Puncak RAM parse ±3,1 GB pada demo terkecil (166 MB); proses API tetap kecil dan memori kembali ke OS setelah tiap demo |
 | 2026-12-15 | Streamlit tetap dipakai sampai frontend React setara, baru dihapus | Tool harus tetap bisa dipakai setiap habis main selama migrasi |
 | 2026-12-15 | UI Phase 6 dua bahasa: Inggris default, Indonesia opsi. API mengirim kunci stabil berbahasa Inggris; terjemahan di frontend. Review AI coach mengikuti bahasa UI | Keputusan Zidan. Inggris untuk pengguna publik nanti, Indonesia untuk Zidan dan kontennya |
+| 2026-12-15 | Docstring dan komentar kode hanya bahasa Inggris (tidak dua bahasa). Kode baru atau yang diubah langsung Inggris; sisanya diterjemahkan paling lambat tahap 6.8. Dokumen internal (`claude/`, `CLAUDE.md`) tetap Bahasa Indonesia untuk sekarang. README pengguna dua bahasa (`README.md` Inggris, `README.id.md` Indonesia) | Keputusan Zidan. Dua salinan di kode akan berbeda seiring waktu, padahal docstring memuat definisi data; Inggris adalah norma open source dan identifier/commit sudah Inggris. Dokumen internal adalah catatan kerja Zidan dan Claude |
