@@ -10,7 +10,7 @@ Tool analisis demo CS2 pribadi untuk Zidan (FACEIT `jkowi`): membandingkan perma
 - `docs/plans/improvement-plan.md`: rencana Phase 7, Game Review di replay 2D (eval bar, momen berlabel, teks coaching per ronde, saran dari situasi serupa donk/pro) dan death summary.
 
 ## Stack
-- Python 3.12 + uv, pytest. Entry point CLI: `road-to-donk import|ingest|list|report|coach|ghost|dashboard` (`cli.py`); `dashboard` menjalankan aplikasi web.
+- Python 3.12 + uv, pytest. Entry point CLI: `road-to-donk import|ingest|list|report|coach|ghost|winprob|snapshots|dashboard` (`cli.py`); `dashboard` menjalankan aplikasi web.
 - awpy 3.7 (parser demo, ray-cast visibility), zstandard (demo `.dem.zst`), Polars + NumPy.
 - Penyimpanan: Parquet + `meta.json` per demo di `data/` (tanpa database).
 - Output: matplotlib (grafik 16:9) dan aplikasi web lokal: API FastAPI (`api/`, 127.0.0.1:8502) yang juga menyajikan frontend React (`web/`: Vite, React, TypeScript strict, TanStack Query, react-i18next, Recharts, lucide-react, font Inter + Rajdhani self-hosted, radar replay canvas sendiri, tampilan OBS `/obs/*`). Halaman memakai komponen dan token bersama (`web/src/ui/`, `web/src/styles/tokens.css`). Build frontend ke `src/road_to_donk/api/static/` (tidak di-commit).
@@ -18,8 +18,8 @@ Tool analisis demo CS2 pribadi untuk Zidan (FACEIT `jkowi`): membandingkan perma
 
 ## Arsitektur
 Pipeline batch, semua pembaca memakai file hasilnya:
-`pipeline.ingest`: dekompresi → `parse` → `visibility` → `engagement` → `metrics`/`deaths` → `store` (Parquet).
-Pembaca: `report`/`match_report`/`benchmark`/`charts` (→ `output/`), `views`/`replay` → `api/` → `web/`, `coach`.
+`pipeline.ingest`: dekompresi → `parse` (+ `snapshots`, state semua pemain 2 Hz) → `visibility` → `engagement` → `metrics`/`deaths` → `store` (Parquet).
+Pembaca: `report`/`match_report`/`benchmark`/`charts` (→ `output/`), `views`/`replay` → `api/` → `web/`, `coach`, `winprob` (tabel peluang menang, `data/models/`). Label manual (G0) di `labels/` (di-commit, `labels.py`).
 Job berat (ingest, import, sync FACEIT) lewat antrean `jobs.py`; ingest satu proses anak per demo.
 Tipe TypeScript dibuat dari spec OpenAPI (`web/src/api/openapi.json`); test gagal bila spec atau tipe tertinggal.
 Konstanta definisi ada di `config.py`. Bila definisi berubah, naikkan `PIPELINE_VERSION` supaya demo lama diproses ulang.
