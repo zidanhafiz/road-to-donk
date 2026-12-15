@@ -26,7 +26,7 @@ def round_replay(demo_id: str, round_num: int, player: PlayerParam = DEFAULT_PLA
     ghost = ghost_row(demo_id, player, ghost_query, ghost_rank) if ghost_query else None
     if ghost is not None and ghost["round_num"] != round_num:
         raise not_found(f"ghost {ghost_query!r} in round {round_num}")
-    payload = replay.build_payload(demo_id, round_num, player, start, ghost=ghost, embed_radar=False)
+    payload = replay.build_payload(demo_id, round_num, player, start, ghost=ghost)
     # Tens of thousands of points: returned as is instead of being validated per request.
     # The Replay model still documents the shape (OpenAPI, TypeScript) and is checked in the tests.
     return JSONResponse(payload)

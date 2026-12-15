@@ -19,7 +19,7 @@ PIPELINE_VERSION = 6  # 5: tabel economy dan bomb; 6: granat yang dibawa di tick
 def _project_root() -> Path:
     """The clone's root (holds pyproject.toml) for the usual editable install; else the working directory.
 
-    Paths below are absolute, so `road-to-donk serve` and the CLI find data/ wherever they start.
+    Paths below are absolute, so `road-to-donk dashboard` and the CLI find data/ wherever they start.
     """
     root = Path(__file__).resolve().parents[2]  # src/road_to_donk/config.py -> repo root
     return root if (root / "pyproject.toml").exists() else Path.cwd()

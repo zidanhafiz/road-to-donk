@@ -1,6 +1,5 @@
 import polars as pl
 
-from road_to_donk.dashboard.replay import render_html
 from road_to_donk.replay import _px, ghost_to_replay_tick
 
 MAP = {"pos_x": -3230.0, "pos_y": 1713.0, "scale": 5.0, "lower_max": None}
@@ -17,13 +16,6 @@ def test_world_to_radar_pixels():
 def test_lower_level_split():
     df = _px(pl.DataFrame({"x": [0.0, 0.0], "y": [0.0, 0.0], "z": [-400.0, -600.0]}), NUKE)
     assert df["lvl"].to_list() == [0, 1]
-
-
-def test_player_names_cannot_close_script_tag():
-    html = render_html({"players": [{"name": "</script><script>alert(1)</script>"}]})
-    payload = html.split("const P = ", 1)[1].split(";\n", 1)[0]
-    assert "</script>" not in payload and "<script>" not in payload
-    assert "\\u003c/script>" in payload
 
 
 def test_ghost_time_alignment():

@@ -5,11 +5,16 @@ memberi review per match. Konteks dan rencana kerja ada di `docs/roadmap.md`.
 
 ## Setup
 
-Butuh [uv](https://docs.astral.sh/uv/) dan Python 3.12.
+Butuh [uv](https://docs.astral.sh/uv/) dan Python 3.12, serta [Node.js](https://nodejs.org/) (npm) untuk
+membangun tampilan web.
 
 ```sh
 uv sync
+cd web && npm ci && npm run build && cd ..   # tampilan React -> src/road_to_donk/api/static/
 ```
+
+Ulangi `npm run build` setelah mengubah kode di `web/`. RAM: memproses satu demo memakai ±7–8 GB
+(demo FACEIT) sampai ±13 GB (demo turnamen besar) sesaat; disarankan 16 GB, lebih aman 32 GB.
 
 ## Dashboard
 
@@ -17,17 +22,36 @@ uv sync
 uv run road-to-donk dashboard
 ```
 
-Membuka dashboard web lokal di http://localhost:8501 (hanya bisa dibuka dari komputer ini):
+Membuka aplikasi web lokal di http://127.0.0.1:8502 (FastAPI + React, hanya bisa dibuka dari komputer
+ini; `--port` untuk port lain, `--no-browser` agar browser tidak dibuka otomatis). Tampilan dua bahasa:
+Inggris (default) dan Indonesia, pilih di kanan atas atau dengan `?lang=id`.
 
 - **Match**: daftar match dengan skor, K/D, metrik kunci, dan penyebab mati utama. Klik baris untuk review.
-- **Review match**: metrik match vs kamu biasanya vs donk, timeline ronde, kematian bertag dengan
-  `demo_gototick` siap salin dan tombol ke radar replay. Bagian **Review AI coach** menampilkan
-  review Claude untuk match itu, atau tombol untuk membuatnya (berbayar, lihat AI coach di bawah).
-- **Progres**: Elo (bila FACEIT di-sync) dan metrik per match dengan garis donk.
+- **Review match**: metrik match vs kamu biasanya vs donk, strip ronde (klik ronde untuk radar replay),
+  kematian bertag dengan `demo_gototick` siap salin dan tautan Radar ke tick-nya. Bagian
+  **Review AI coach** menampilkan review Claude dalam bahasa tampilan, atau tombol untuk membuatnya
+  (berbayar, dengan konfirmasi biaya; lihat AI coach di bawah).
+- **Progres**: Elo (bila FACEIT di-sync), metrik dan penyebab kematian per match dengan garis donk.
 - **Saya vs donk**: benchmark dengan filter map, senjata, dan cara musuh muncul.
 - **Radar replay**: replay 2D per ronde (posisi, arah pandang, FOV kamu, tembakan, smoke, kill).
   Pilih salah satu engagement kamu di ronde itu untuk memutar **ghost donk** (lihat di bawah).
-- **Ingest demo**: proses demo baru di `demos/`, unggah demo, dan Sync FACEIT, tanpa terminal.
+  Semua pilihan ada di URL, jadi tautannya bisa disimpan atau dibagikan.
+- **Ingest demo**: proses demo baru di `demos/`, unggah demo, import arsip `.rar`, dan Sync FACEIT,
+  dengan progres job langsung, tanpa terminal.
+
+API-nya terdokumentasi di http://127.0.0.1:8502/api/docs.
+
+### Tampilan OBS
+
+Halaman `/obs/...` berukuran tetap 1920×1080 tanpa navigasi, untuk Browser Source di OBS (lebar 1920,
+tinggi 1080; nyalakan "Refresh browser when scene becomes active"). Semua menerima `?lang=en|id` dan
+`?transparent=1` (latar tembus pandang).
+
+- `/obs/replay/<demo_id>/<ronde>`: radar replay; parameter sama dengan halaman Radar replay
+  (`player`, `ghost`, `rank`, `t`) plus `autoplay=1`, `speed=`, `loop=1`, `from=`/`to=` (tick, untuk klip).
+- `/obs/match-card/<demo_id>`: kartu satu match (skor, mekanik vs biasanya vs donk, penyebab kematian).
+- `/obs/progress` dan `/obs/vs-donk`: atur dulu di halaman Progres atau Saya vs donk, lalu salin URL-nya
+  dan tambahkan `/obs` di depan path.
 
 ### FACEIT (opsional)
 
@@ -49,13 +73,15 @@ Isi API key Anthropic di `.env`:
 LLM_API_KEY=sk-ant-...
 ```
 
-`road-to-donk coach` mengirim ringkasan match (angka hasil kode, tanpa nickname pemain lain)
+Di dashboard, review mengikuti bahasa tampilan (Inggris dan Indonesia adalah review terpisah, masing-masing
+dibayar sekali). `road-to-donk coach` mengirim ringkasan match (angka hasil kode, tanpa nickname pemain lain)
 ke Claude dan menulis review: 3 kesalahan terbesar, momen tonton ulang dengan `demo_gototick`,
 dan latihan minggu ini. Setiap angka di review dicek otomatis terhadap data match; review yang
 tidak lolos diulang sekali, lalu ditandai bila tetap gagal. Model default `claude-sonnet-5-5`
 (±$0,03 per match), diatur di `config.py`; `--model claude-haiku-5-5` lebih murah (±$0,003)
 tapi reviewnya lebih dangkal. Review disimpan di `data/coach/` per model dan tidak dibuat ulang
 tanpa `--force`. Review model non-default ditulis ke `output/coach/<demo_id>.<model>.md`.
+CLI menulis review Indonesia; `--lang en` untuk Inggris (`output/coach/<demo_id>.en.md`).
 
 ### Ghost donk
 
@@ -152,5 +178,10 @@ definisi dicatat di log keputusan `docs/roadmap.md` dan menaikkan `PIPELINE_VERS
 ## Test
 
 ```sh
-uv run pytest
+uv run pytest                       # Python: pipeline, metrik, API, kontrak data dengan frontend
+cd web && npm test && npm run lint  # frontend (vitest, oxlint); `npx tsc -b` untuk cek tipe
 ```
+
+Mengembangkan tampilan: jalankan `uv run road-to-donk dashboard --no-browser`, lalu `npm run dev` di
+`web/` (http://localhost:5173, permintaan `/api` diteruskan ke port 8502). Setelah mengubah API:
+`uv run python -m road_to_donk.api.openapi`, lalu `npm run gen:api` di `web/` (test gagal bila lupa).

@@ -1,6 +1,6 @@
 """FastAPI app: JSON under /api, the built React frontend (api/static/) under /.
 
-Local only: `road-to-donk serve` listens on 127.0.0.1. Any web page open in the same browser
+Local only: `road-to-donk dashboard` listens on 127.0.0.1. Any web page open in the same browser
 can still send requests to 127.0.0.1, so the app also guards itself (docs/plans/migration-plan.md,
 section 2):
 - a Host header other than 127.0.0.1/localhost is refused (stops DNS rebinding);

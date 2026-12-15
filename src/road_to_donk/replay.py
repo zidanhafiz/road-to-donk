@@ -1,4 +1,4 @@
-"""2D radar replay data per round (no UI: used by the Streamlit player and the API).
+"""2D radar replay data per round (no UI: served by the API to the React radar player).
 
 World coordinates -> radar pixels (1024 px) use the awpy-data transform:
   px = (x - pos_x) / scale,  py = (pos_y - y) / scale
@@ -17,8 +17,6 @@ GHOST DONK (optional, see ghost.py)
 
 from __future__ import annotations
 
-import base64
-
 import awpy.data
 import polars as pl
 
@@ -31,17 +29,12 @@ GHOST_PRE_S = 5.0
 GHOST_POST_S = 3.0
 
 
-def _map(map_name: str, embed_radar: bool = True) -> dict:
-    """Radar transform for a map; with embed_radar, the radar PNGs as base64 (Streamlit player)."""
+def _map(map_name: str) -> dict:
+    """Radar transform for a map (the radar images themselves are served by /api/maps/...)."""
     md = awpy.data.map_data()[map_name]
     lower = (md.get("verticalsections") or {}).get("lower")
-    out = {"pos_x": md["pos_x"], "pos_y": md["pos_y"], "scale": md["scale"],
-           "lower_max": float(lower["AltitudeMax"]) if lower else None}
-    if embed_radar:
-        out["radar"] = base64.b64encode(awpy.data.radar_path(map_name).read_bytes()).decode()
-        out["radar_lower"] = (base64.b64encode(awpy.data.radar_path(map_name, lower=True).read_bytes()).decode()
-                              if lower else None)
-    return out
+    return {"pos_x": md["pos_x"], "pos_y": md["pos_y"], "scale": md["scale"],
+            "lower_max": float(lower["AltitudeMax"]) if lower else None}
 
 
 def radar_file(map_name: str, lower: bool = False):
@@ -117,21 +110,18 @@ def build_ghost(ghost: dict, query_seen_tick: int, tick_rate: float, m: dict) ->
         "frames": frames, "step": STEP * tick_rate / gtr, "seen": query_seen_tick,
         "donk": tracks[donk], "enemy": tracks[opp],
         "kills": kills.to_dicts(), "shots": shots["t"].to_list(),
-        # where the ghost comes from and how close the situation is (see GHOST_FIELDS)
+        # where the ghost comes from and how close the situation is
         "source": ghost["ghost_source"], "demo_id": gdemo, "round": g_round,
         "outcome": ghost["ghost_outcome"], "distance": ghost["distance"],
     }
 
 
-GHOST_FIELDS = ("source", "demo_id", "round", "outcome", "distance")
-
-
 def build_payload(demo_id: str, round_num: int, player: str, start_tick: int | None = None,
-                  ghost: dict | None = None, embed_radar: bool = True) -> dict:
-    """One round for the radar player. Without embed_radar (API) the radar images are left out and
-    `has_lower` says whether the map has a lower-level radar (fetched from /api/maps/...)."""
+                  ghost: dict | None = None) -> dict:
+    """One round for the radar player. `has_lower` says whether the map has a lower-level radar
+    (both images are fetched from /api/maps/...)."""
     meta = store.read_meta(demo_id)
-    m = _map(meta["map_name"], embed_radar)
+    m = _map(meta["map_name"])
     roster = {int(k): v for k, v in meta["roster"].items()}
     target = PLAYERS[player].steamid
     d = store.demo_dir(demo_id)
@@ -181,8 +171,7 @@ def build_payload(demo_id: str, round_num: int, player: str, start_tick: int | N
         "frames": frame_ticks, "players": players,
         "kills": kills.to_dicts(), "shots": shots.to_dicts(), "smokes": smokes.to_dicts(),
         "target_deaths": tags, "target_name": roster.get(target, player),
-        **({"radar": m["radar"], "radar_lower": m["radar_lower"]} if embed_radar
-           else {"has_lower": m["lower_max"] is not None}),
+        "has_lower": m["lower_max"] is not None,
         "smoke_r": 144.0 / m["scale"],
         "ghost": build_ghost(ghost, ghost["first_seen_tick"], meta["tick_rate"], m) if ghost else None,
     }

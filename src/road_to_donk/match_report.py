@@ -171,10 +171,6 @@ def note_text(f: dict, kill_type: str | None) -> str:
     return "; ".join(n for n in notes if n)
 
 
-def death_note(r: dict, tr: float) -> str:
-    return note_text(death_facts(r, tr), r.get("kill_type"))
-
-
 def summary_text(s: dict) -> dict:
     """match_summary with Indonesian labels and death notes: the shape the Markdown report and the
     AI coach input use (kept identical so cached coach reviews stay valid)."""

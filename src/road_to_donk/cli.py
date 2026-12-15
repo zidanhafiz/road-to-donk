@@ -1,4 +1,4 @@
-"""Entry point: `road-to-donk import|ingest|report|list|coach|ghost|dashboard|serve`."""
+"""Entry point: `road-to-donk import|ingest|report|list|coach|ghost|dashboard`."""
 
 from __future__ import annotations
 
@@ -117,24 +117,18 @@ def _ghost(args) -> int:
 
 
 def _dashboard(args) -> int:
-    import subprocess
+    """The local web app: FastAPI serving the API and the React frontend (built into api/static)."""
+    import threading
+    import webbrowser
 
-    app = Path(__file__).parent / "dashboard" / "app.py"
-    cmd = [sys.executable, "-m", "streamlit", "run", str(app), "--server.maxUploadSize", "1024",
-           "--theme.base", "light", "--server.port", str(args.port), "--browser.gatherUsageStats", "false",
-           # hanya bisa dibuka dari komputer ini (bukan dari jaringan lokal/internet)
-           "--server.address", "localhost"]
-    if args.no_browser:
-        cmd += ["--server.headless", "true"]
-    return subprocess.call(cmd)
-
-
-def _serve(args) -> int:
     import uvicorn
 
     from road_to_donk.api.app import create_app
 
-    print(f"road-to-donk: http://127.0.0.1:{args.port}  (API docs: /api/docs, Ctrl+C to stop)", flush=True)
+    url = f"http://127.0.0.1:{args.port}"
+    print(f"road-to-donk: {url}  (API docs: /api/docs, Ctrl+C to stop)", flush=True)
+    if not args.no_browser:
+        threading.Timer(1.5, webbrowser.open, args=[url]).start()  # once the server is listening
     # Always 127.0.0.1: reachable from this computer only, never from the local network
     uvicorn.run(create_app(), host="127.0.0.1", port=args.port, log_level="warning")
     return 0
@@ -180,13 +174,10 @@ def main(argv: list[str] | None = None) -> int:
     pg.add_argument("--k", type=int, default=3, help="jumlah engagement donk per engagement (default 3)")
     pg.set_defaults(fn=_ghost)
     sub.add_parser("list", help="daftar demo yang sudah diproses").set_defaults(fn=_list)
-    pd = sub.add_parser("dashboard", help="buka dashboard web lokal (Streamlit)")
-    pd.add_argument("--port", type=int, default=8501)
+    pd = sub.add_parser("dashboard", help="buka aplikasi web lokal (FastAPI + React) di http://127.0.0.1:8502")
+    pd.add_argument("--port", type=int, default=8502)
     pd.add_argument("--no-browser", action="store_true", help="jangan buka browser otomatis")
     pd.set_defaults(fn=_dashboard)
-    ps = sub.add_parser("serve", help="jalankan API web lokal (FastAPI, Phase 6; menggantikan dashboard di 6.7)")
-    ps.add_argument("--port", type=int, default=8502)
-    ps.set_defaults(fn=_serve)
 
     args = ap.parse_args(argv)
     return args.fn(args)

@@ -228,6 +228,22 @@ Diukur di iframe 1920×1080: semua muat tanpa scrollbar dalam dua bahasa (match 
 
 Selesai bila: Streamlit hilang dari kode dan dependency, test lulus, Zidan sudah memakai versi React untuk minimal satu sesi main.
 
+**Hasil 6.7 (15 Des 2026).** Streamlit dihapus atas keputusan Zidan (log keputusan): `dashboard/` (termasuk `render_html`, `replay_player.html`), test escape-nya, mode radar base64 di `replay.py`, fungsi `death_note` yang hanya dipakai halaman Streamlit, dan dependency `streamlit`. `road-to-donk dashboard` kini menjalankan FastAPI + React di 127.0.0.1:8502 (membuka browser, `--no-browser`, `--port`); `serve` dihapus. README dan CLAUDE.md diperbarui (build frontend, Node, RAM, OBS, bahasa review, cara test dan dev).
+
+Checklist paritas (fitur Streamlit → React):
+
+| Halaman | Fitur Streamlit | React | Catatan |
+|---|---|---|---|
+| Match | KPI (jumlah match, Elo, TTD dan akurasi 5 match terakhir vs donk), daftar match, peringatan demo FACEIT belum diunduh, tanggal perkiraan `~`, klik baris ke review | ✅ | angka KPI dicek sama dengan rumus Streamlit; pembulatan setengah ke genap seperti Python |
+| Review match | pemilih match, KPI + tautan FACEIT, tabel mekanik 4 baris, timeline ronde, tombol radar per ronde, tabel penyebab kematian, kematian urut prioritas dengan catatan, `demo_gototick`, tombol Radar, `playdemo` | ✅ | tiap ronde di strip langsung tautan ke replay (ganti selectbox + tombol) |
+| AI coach | review tersimpan, 3 kesalahan, momen + radar, latihan, info model/token, catatan usang, peringatan gagal cek, info tanpa key, buat (biaya) dan buat ulang (konfirmasi) | ✅ | review mengikuti bahasa UI; konfirmasi biaya di halaman |
+| Progres | Elo (grafik/angka/info tanpa key), match FACEIT tanpa demo, 5 metrik per match + garis donk, penyebab kematian per match | ✅ | pilihan metrik dan tag di URL |
+| Saya vs donk | filter map/senjata/appear, 4 panel mekanik, tabel lengkap, "tidak ada duel", penyebab kematian (filter map saja) | ✅ | filter di URL; penyebab kematian jadi grafik kecil per tag |
+| Radar replay | pemilih pemain/match/ronde, caption kematian, ghost donk (engagement, 3 situasi, catatan kurang mirip, mulai 3 dtk sebelum sinkron), player lengkap | ✅ | data dibuktikan identik di 6.3; semua pilihan di URL |
+| Ingest demo | daftar demo baru, proses semua, ringkasan dan error per demo, tautan review, upload ke `demos/`/`demos/pro/`, Sync FACEIT | ✅ | tambahan: proses terpilih, import `.rar`, daftar job live |
+
+Sisa kecil untuk nanti (tidak menghalangi): hasil job ingest masih teks CLI berbahasa Indonesia; catatan kematian Inggris "1 teammates alive" (belum sadar jamak); panel crosshair kosong dengan filter "dari samping"; `cost_hint` coach berupa teks berformat Indonesia (frontend mengubahnya); `ChartBox` OBS bergantung pada nama class Recharts.
+
 ### 6.8 Siap publik (±3–5 hari, ditunda sampai Zidan mau open source)
 - **Identitas tidak di-hardcode.** `config.PLAYERS` (steamid jkowi) dan `faceit.NICKNAME` pindah ke file konfigurasi pengguna (mis. `road-to-donk.toml`, tidak di-commit) dengan contoh `road-to-donk.example.toml`. donk tetap pembanding default.
 - **Frontend siap pakai tanpa Node.** CI (GitHub Actions) mem-build `web/` dan melampirkannya di release, atau `serve` mengunduhnya sekali. Pilih di tahap ini.

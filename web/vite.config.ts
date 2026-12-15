@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// API server started with `uv run road-to-donk serve` (127.0.0.1:8502).
+// API server started with `uv run road-to-donk dashboard` (127.0.0.1:8502).
 const API = "http://127.0.0.1:8502";
 
 export default defineConfig({
