@@ -9,3 +9,9 @@ export const CHART = {
 } as const;
 
 export const axisTick = { fill: CHART.ink2, fontSize: CHART.fontSize };
+
+/** Axis tick in the UI locale with only the decimals it needs (0.5 steps must not print as "0 1 1 2"). */
+export function tickNumber(fmt: { number: (v: number, digits?: number) => string }, v: number): string {
+  const digits = Number.isInteger(v) ? 0 : Number.isInteger(Math.round(v * 1e6) / 1e5) ? 1 : 2;
+  return fmt.number(v, digits);
+}
