@@ -11,7 +11,8 @@ FREEZE, END = 100, 260
 STEP = int(RATE / SNAPSHOT_HZ)
 MEM = int(RADAR_MEMORY_SECONDS * RATE)
 # steamid -> (team_num, spotted_mask bit)
-CT1, CT2, T1, T2 = 11, 12, 21, 22
+BASE = 76561190000000000  # realistic steamids (small ids are bot pseudo ids)
+CT1, CT2, T1, T2 = BASE + 11, BASE + 12, BASE + 21, BASE + 22
 PLAYERS = {CT1: (3, 0), CT2: (3, 1), T1: (2, 2), T2: (2, 3)}
 META = {"demo_id": "synthetic", "source": "pro", "map_name": "de_mirage", "tick_rate": RATE,
         "slots": {str(s): b for s, (_, b) in PLAYERS.items()}}
@@ -150,3 +151,13 @@ def test_nearest_snapshots_filters_group_and_dedupes():
     assert nn.select("demo_id", "round_num", "steamid").is_duplicated().sum() == 0
     top = nn.row(0, named=True)
     assert top["steamid"] == CT1 and top["tick"] == q["tick"] and top["distance"] == pytest.approx(0.0)
+
+
+def test_bot_counts_as_alive_and_known_but_has_no_rows():
+    plan = {T2: lambda t: {"steamid": 0, "x": 1200.0, "spotted_mask": _bit(CT1) if t == FREEZE else 0}}
+    df = _build(plan)
+    assert df.filter(pl.col("steamid") == 0).is_empty()
+    r = _row(df, CT1, FREEZE + STEP)
+    assert r["alive_enemy"] == 2 and r["enemies_known"] == 1
+    assert r["known_enemy_dist"] == pytest.approx(1200.0)
+    assert _row(df, T1, FREEZE)["alive_own"] == 2

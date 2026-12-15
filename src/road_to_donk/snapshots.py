@@ -9,6 +9,7 @@ SAMPLING
   the last live tick of the round (end_tick). Each target maps to the latest stored tick at or
   before it, so every `tick` exists in ticks.parquet.
   Dead players: no rows from the first sample where health is 0 (dead players make no decisions).
+  Bots (steamid 0) get no rows but count as alive players and as enemies that can be spotted.
 
 COLUMNS
   demo_id, round_num, tick, steamid, side ("CT"/"T" from team_num), source, map (without "de_")
@@ -60,6 +61,8 @@ from road_to_donk.config import (
 UTIL = ["util_he", "util_flash", "util_smoke", "util_fire"]
 TICK_COLS = ["tick", "steamid", "round_num", "x", "y", "z", "vx", "vy", "health", "team_num", "spotted_mask", *UTIL]
 FILE = "snapshots.parquet"
+BOT_ID_STRIDE = 10  # bot pseudo id = team_num * stride + order within the tick + 1 (21, 22, 31, ...)
+BOT_ID_LIMIT = 100  # ids below this are bots; real steamids are ~7.6e16
 
 
 def _pivot(ticks: pl.DataFrame, players: np.ndarray):
@@ -100,7 +103,19 @@ def build_snapshots(ticks: pl.DataFrame, rounds: pl.DataFrame, bomb: pl.DataFram
     """Snapshot table of one demo (definitions in the module docstring)."""
     rate = float(meta["tick_rate"])
     slots = {int(k): int(v) for k, v in meta["slots"].items()}
-    ticks = ticks.select(TICK_COLS).filter(pl.col("steamid") > 0).sort("tick")
+    ticks = ticks.select(TICK_COLS)
+    if not ticks["tick"].is_sorted():  # stored ticks are already sorted; avoid a copy
+        ticks = ticks.sort("tick")
+    if (ticks["steamid"] == 0).any():
+        # Bots (steamid 0, e.g. replacing a disconnected FACEIT player) have no unique identity:
+        # give each a pseudo id per (tick, team, order) so it counts as alive and can be spotted,
+        # but it gets no rows and no spotter bit (its controller slot is unknown).
+        ticks = ticks.with_columns(
+            pl.when(pl.col("steamid") == 0)
+            .then((pl.col("team_num") * BOT_ID_STRIDE + pl.int_range(pl.len()).over("tick", "steamid", "team_num") + 1)
+                  .cast(pl.UInt64))
+            .otherwise(pl.col("steamid")).alias("steamid")
+        )
     if ticks.is_empty():
         return _empty()
     players = np.unique(ticks["steamid"].to_numpy())
@@ -165,7 +180,7 @@ def build_snapshots(ticks: pl.DataFrame, rounds: pl.DataFrame, bomb: pl.DataFram
     known_dist = d_known.min(axis=2)
     since_contact = np.where(last_contact >= 0, (tki[:, None] - tk[np.maximum(last_contact, 0)]) / rate, np.nan)
 
-    n_i, p_i = np.nonzero(A)  # rows: alive players at sample ticks
+    n_i, p_i = np.nonzero(A & (players >= BOT_ID_LIMIT)[None, :])  # rows: alive players (no bots) at sample ticks
     ii = I[n_i]
     df = pl.DataFrame({
         "round_num": rnd[ii], "tick": tk[ii], "steamid": players[p_i].astype(np.uint64),
