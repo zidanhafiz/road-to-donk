@@ -10,6 +10,7 @@ import streamlit as st
 
 from road_to_donk import store
 from road_to_donk.config import PLAYERS
+from road_to_donk.dashboard import coach_section
 from road_to_donk.dashboard import common as c
 from road_to_donk.deaths import assign_round
 from road_to_donk.match_report import compare, death_note, tag_compare
@@ -91,6 +92,8 @@ def render() -> None:
     k4.metric("Time-to-damage", f"{M['ttd_ms']:.0f} ms" if M["ttd_ms"] is not None else "-")
     if M.get("faceit_url"):
         st.markdown(f"[Buka match room FACEIT]({M['faceit_url']})")
+
+    coach_section.render(demo_id, player)
 
     st.subheader("Mekanik: match ini vs kamu biasanya vs donk")
     cmp = compare(A, demo_id, player, M["map"]).rename({

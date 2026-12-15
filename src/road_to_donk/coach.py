@@ -257,14 +257,31 @@ def cache_path(demo_id: str, model: str = COACH_MODEL):
     return COACH_DIR / f"{demo_id}.{model}.json"
 
 
+def load_cached(demo_id: str, model: str = COACH_MODEL) -> dict | None:
+    """Review tersimpan untuk demo_id lengkap, atau None."""
+    path = cache_path(demo_id, model)
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8")) | {"cached": True}
+
+
+def is_stale(out: dict) -> bool:
+    """Review dibuat dengan input atau prompt versi lama."""
+    return out["input_version"] < COACH_INPUT_VERSION or out["prompt_version"] < COACH_PROMPT_VERSION
+
+
+def has_key() -> bool:
+    return bool(env_value(COACH_KEY_ENV))
+
+
 def review(demo_id: str, player: str = "jkowi", *, force: bool = False,
            model: str = COACH_MODEL, effort: str = COACH_EFFORT) -> dict:
     """Review match oleh Claude. Dari cache bila sudah ada (kecuali force)."""
     inp = coach_input(demo_id, player)
     demo_id = inp["match"]["demo_id"]
     path = cache_path(demo_id, model)
-    if path.exists() and not force:
-        return json.loads(path.read_text(encoding="utf-8")) | {"cached": True}
+    if not force and (cached := load_cached(demo_id, model)):
+        return cached
 
     inp_json = json.dumps(inp, ensure_ascii=False, allow_nan=False)
     client = _client()

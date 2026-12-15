@@ -104,6 +104,7 @@ COACH_MODEL = "claude-sonnet-5-5"
 COACH_EFFORT = "medium"  # low | medium | high | xhigh | max
 # Model yang mendukung server-side fallback bila model menolak (refusal). Haiku 5.5 tidak.
 COACH_FALLBACK_MODELS = ("claude-sonnet-5-5", "claude-opus-5-5")
+COACH_COST_HINT = {"claude-sonnet-5-5": "±$0,03", "claude-haiku-5-5": "±$0,003"}  # per match, untuk label tombol
 COACH_KEY_ENV = "LLM_API_KEY"  # nama variabel API key Anthropic di .env
 COACH_DIR = DATA_DIR / "coach"  # cache review JSON (berbayar, jangan dibuat ulang tanpa --force)
 COACH_OUTPUT_DIR = OUTPUT_DIR / "coach"

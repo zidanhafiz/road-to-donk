@@ -21,7 +21,8 @@ Membuka dashboard web lokal di http://localhost:8501 (hanya bisa dibuka dari kom
 
 - **Match**: daftar match dengan skor, K/D, metrik kunci, dan penyebab mati utama. Klik baris untuk review.
 - **Review match**: metrik match vs kamu biasanya vs donk, timeline ronde, kematian bertag dengan
-  `demo_gototick` siap salin dan tombol ke radar replay.
+  `demo_gototick` siap salin dan tombol ke radar replay. Bagian **Review AI coach** menampilkan
+  review Claude untuk match itu, atau tombol untuk membuatnya (berbayar, lihat AI coach di bawah).
 - **Progres**: Elo (bila FACEIT di-sync) dan metrik per match dengan garis donk.
 - **Saya vs donk**: benchmark dengan filter map, senjata, dan cara musuh muncul.
 - **Radar replay**: replay 2D per ronde (posisi, arah pandang, FOV kamu, tembakan, smoke, kill).
