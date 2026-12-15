@@ -6,7 +6,7 @@ Tool analisis demo CS2 pribadi untuk Zidan (FACEIT `jkowi`): membandingkan perma
 - `docs/roadmap.md`: konteks, phase, rencana kerja, dan log keputusan. **Sumber utama untuk tahu apa yang sedang dikerjakan.**
 - `docs/research-brief.md`: riset sumber data, biaya, risiko visibility, dan hasil spike.
 - `docs/plans/migration-plan.md`: rencana Phase 6, migrasi dashboard Streamlit ke aplikasi web lokal FastAPI + React.
-- `docs/plans/improvement-plan.md`: rencana Phase 7, fitur pembeda (pre-aim donk, peek/prefire, win probability, loop latihan, konten).
+- `docs/plans/improvement-plan.md`: rencana Phase 7, Game Review di replay 2D (eval bar, momen berlabel, teks coaching per ronde, saran dari situasi serupa donk/pro) dan death summary.
 
 ## Stack
 - Python 3.12 + uv, pytest. Entry point CLI: `road-to-donk import|ingest|list|report|coach|ghost|dashboard` (`cli.py`).

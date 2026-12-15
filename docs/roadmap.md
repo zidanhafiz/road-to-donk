@@ -53,9 +53,9 @@ Spike berhasil dan sudah di-commit (`0049c12`).
 | 2. Analisis | Benchmark vs donk + death review, output report | 1–2 minggu | ✅ Selesai (cek manual tag oleh Zidan menyusul) |
 | 3. Dashboard | Web lokal: match list, detail, progress, radar replay 2D | ±2 minggu | ✅ Selesai (tanpa Elo; FACEIT API ditunda) |
 | 4. Fitur AI | AI coach (LLM) + ghost donk | 2–3 minggu | ✅ Selesai (ghost donk tanpa Inferno: belum ada data donk) |
-| 5. Opsional | Auto-download demo (win probability pindah ke Phase 7, A3) | nanti | |
+| 5. Opsional | Auto-download demo (win probability pindah ke Phase 7, G2) | nanti | |
 | 6. Aplikasi web lokal | FastAPI + React menggantikan Streamlit, tampilan OBS, siap open source (self-hosted) | beberapa minggu | Berjalan: 6.0, 6.1 (lapisan API), 6.2 (kerangka frontend), dan 6.3 (radar replay + ghost donk) selesai 15 Des 2026; berikutnya 6.4 review match + AI coach (`docs/plans/migration-plan.md`) |
-| 7. Fitur pembeda | Peek vs hold + prefire, peta pre-aim donk, win probability per kematian, loop latihan, Donk Gap Index, klip ghost | beberapa minggu | Direncanakan (`docs/plans/improvement-plan.md`) |
+| 7. Game Review | Replay 2D ala chess.com: eval bar peluang menang, momen berlabel, teks coaching setiap ronde, saran dari situasi serupa donk/pro, death summary | ±23–33 hari efektif | Direncanakan (`docs/plans/improvement-plan.md`) |
 
 Tool dianggap **berguna** di akhir Phase 2 dan **jadi** di akhir Phase 3.
 
@@ -171,16 +171,16 @@ Kriteria selesai: alur upload/ingest demo → buka dashboard → lihat review ma
 ### Phase 5: Opsional
 
 - Auto-download demo FACEIT lewat ekstensi browser sendiri (Downloads API resmi kemungkinan tidak terjangkau).
-- ~~Model win probability per ronde~~: pindah ke Phase 7 (A3). Model logistik sederhana dengan sedikit fitur cukup untuk ±1.300 ronde yang ada.
+- ~~Model win probability per ronde~~: pindah ke Phase 7 (G2), sebagai tabel lookup empiris dengan backoff, tanpa ML.
 - Deploy ke VPS (Contabo) + arsip Parquet di Cloudflare R2. _Catatan 15 Des 2026: aplikasi diputuskan self-hosted lokal (Phase 6), jadi VPS tidak dibutuhkan untuk menjalankan aplikasi. R2 tetap opsi untuk cadangan data._
 
 ### Phase 6: Aplikasi web lokal (FastAPI + React)
 
 Rencana lengkap, alasan, arsitektur target, dan tahapan 6.0–6.8 ada di **`docs/plans/migration-plan.md`**. Ringkasnya: lapisan API FastAPI di atas modul yang sudah ada, frontend React + TypeScript (Vite) dibangun halaman per halaman mulai dari radar replay + ghost donk, tampilan OBS 1920×1080, lalu Streamlit dihapus setelah setara. Pipeline analisis dan Parquet tidak berubah. Persiapan rilis publik (konfigurasi pengguna, lisensi, README) di tahap terakhir dan boleh ditunda.
 
-### Phase 7: Fitur pembeda
+### Phase 7: Game Review (replay 2D) dan death summary
 
-Rencana lengkap ada di **`docs/plans/improvement-plan.md`**. Ringkasnya: analisis yang tidak ada di tool lain, memakai visibility ray-cast dua arah dan data donk. Track A (inti): validasi tag kematian, peek vs hold + prefire, peta pre-aim "mata donk", win probability + biaya kematian, loop latihan drill → metrik. Track B (konten): Donk Gap Index, klip replay ghost lewat route OBS. Track C (lanjutan): tanya demo, coach antar ronde lewat GSI, spray, suara langkah. Bagian inti tiap item tidak bergantung pada UI; bagian UI hanya dibangun di React (Phase 6), tidak di Streamlit.
+Rencana lengkap ada di **`docs/plans/improvement-plan.md`** (direvisi 15 Des 2026, menggantikan versi track A/B/C). Ringkasnya: replay 2D React (6.3) mendapat mode Game Review ala chess.com. Setiap ronde, menang atau kalah, punya eval bar peluang menang, momen berlabel (`great` … `blunder`), dan teks coaching. Untuk kesalahan, review mencari situasi serupa di demo donk dan pro lain dari titik keputusan, membandingkan semua pilihan yang mereka ambil (hold, solo peek, peek bersama rekan, granat dulu, mundur) beserta hasilnya, lalu menyarankan pilihan yang paling sering berhasil dengan n dan contoh ghost. Death summary per match diurutkan menurut peluang menang yang hilang. Tanpa ML dan tanpa biaya: tabel lookup, nearest neighbor NumPy, aturan; LLM opsional. Klip video, overlay di CS2, dan coach GSI tidak dikerjakan untuk sekarang.
 
 ## 5. Cara kerja dengan Claude Code
 
@@ -227,3 +227,7 @@ Rencana lengkap ada di **`docs/plans/improvement-plan.md`**. Ringkasnya: analisi
 | 2026-12-15 | UI Phase 6 dua bahasa: Inggris default, Indonesia opsi. API mengirim kunci stabil berbahasa Inggris; terjemahan di frontend. Review AI coach mengikuti bahasa UI | Keputusan Zidan. Inggris untuk pengguna publik nanti, Indonesia untuk Zidan dan kontennya |
 | 2026-12-15 | Docstring dan komentar kode hanya bahasa Inggris (tidak dua bahasa). Kode baru atau yang diubah langsung Inggris; sisanya diterjemahkan paling lambat tahap 6.8. Dokumen internal (`docs/`, `CLAUDE.md`) tetap Bahasa Indonesia untuk sekarang. README pengguna dua bahasa (`README.md` Inggris, `README.id.md` Indonesia) | Keputusan Zidan. Dua salinan di kode akan berbeda seiring waktu, padahal docstring memuat definisi data; Inggris adalah norma open source dan identifier/commit sudah Inggris. Dokumen internal adalah catatan kerja Zidan dan Claude |
 | 2026-12-15 | Library grafik Phase 6: Recharts, bukan ECharts | Keputusan Zidan setelah perbandingan: grafik progres yang sama (time-to-damage per match + garis donk) dibuat dengan keduanya di data asli. Tampilan setara setelah dua opsi Recharts; Recharts berupa komponen React seperti UI lainnya dan lebih kecil (118 vs 177 KB gzip). Kelebihan ECharts (heatmap, zoom) tidak dibutuhkan; radar replay tetap canvas sendiri |
+| 2026-12-15 | Phase 7 difokuskan ke Game Review di replay 2D (eval bar, momen berlabel, teks coaching setiap ronde, saran dari situasi serupa) dan death summary. Klip MP4/GIF, klip in-game beranotasi, overlay di CS2 saat memutar demo, dan coach GSI tidak dikerjakan untuk sekarang. Rencana di `docs/plans/improvement-plan.md` | Keputusan Zidan. Klip dan overlay butuh CS2 sebagai renderer (HLAE atau OBS + netcon), sinkronisasi tick yang belum terbukti, waktu render, dan risiko anti-cheat; replay 2D sudah ada (6.3) dan murah |
+| 2026-12-15 | Tanpa machine learning untuk sekarang. Peluang menang = tabel lookup empiris dari semua ronde dengan backoff bila sel sedikit; situasi serupa = nearest neighbor brute force NumPy; pilihan pro = aturan; saran = hitungan per pilihan. LLM opsional (mati / ringkasan match / per ronde bila diminta) | Keputusan Zidan: aplikasi harus efisien dan murah. Deterministik dan bisa dicek (prinsip "angka dulu"); data ±1.300 ronde cukup untuk tabel dan hitungan, belum untuk model |
+| 2026-12-15 | Rujukan "seharusnya apa" membandingkan semua pilihan di situasi serupa (porsi, n, perubahan peluang menang), bukan hanya contoh yang berhasil. Contoh yang berhasil hanya ditampilkan untuk pilihan yang disarankan. Kasus serupa < ±15: tidak memberi saran | Hanya melihat contoh yang berhasil membuat pilihan yang biasanya gagal terlihat bagus (survivorship bias) |
+| 2026-12-15 | Rujukan pro memakai snapshot state semua pemain dari `ticks` (posisi, radar/flag spotted tim, jam, jumlah hidup, granat, ekonomi tim), tanpa ray-cast untuk pemain pro selain donk. Situasi ditentukan di titik keputusan sebelum kontak, hanya dengan info yang diketahui pemain | Info yang diketahui pemain di titik keputusan adalah radar, bukan ray-cast; ray-cast untuk 10 pemain per demo memperlambat ingest beberapa kali lipat |

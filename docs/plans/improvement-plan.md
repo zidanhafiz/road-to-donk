@@ -1,18 +1,38 @@
-# Phase 7: fitur pembeda
+# Phase 7: Game Review (replay 2D ala chess.com) dan death summary
 
-_Disusun 15 Des 2026. Dokumen kerja untuk Claude Code, lanjutan `docs/roadmap.md`. Dikerjakan bersama/setelah Phase 6 (`docs/plans/migration-plan.md`, migrasi ke FastAPI + React). Prinsip di roadmap bagian 1 tetap berlaku._
+_Disusun 15 Des 2026, direvisi di hari yang sama setelah diskusi dengan Zidan. Dokumen kerja untuk Claude Code, lanjutan `docs/roadmap.md`. UI dibangun di atas radar replay React Phase 6.3 (`docs/plans/migration-plan.md`). Prinsip di roadmap bagian 1 tetap berlaku._
+
+_Revisi ini menggantikan versi awal (track A/B/C). Klip video, anotasi in-game, overlay di CS2, dan coach GSI **tidak dikerjakan untuk sekarang** (lihat bagian 9). Item versi awal yang tetap ada dipetakan ulang ke ID G di bagian 6._
 
 ## 1. Tujuan
 
-Phase 0–4 menghasilkan tool yang jalan: pipeline demo → engagement → metrik → death review → dashboard → AI coach → ghost donk. Phase ini menambah analisis yang **tidak ada di tool lain** (Leetify, Scope.gg, CS Demo Manager, Refrag), memakai keunggulan yang sudah dimiliki:
+Zidan me-replay match-nya seperti **Game Review di chess.com**:
 
-1. **Visibility ray-cast per tick**, dua arah (`pairs_<player>` dan `seen_by_<player>`), bukan flag spotted.
-2. **Data donk** sebagai pembanding per situasi (ghost), bukan rata-rata populasi.
-3. **AI coach yang angkanya dicek kode** (`check_review`).
+- Setiap ronde, menang atau kalah, punya **review**: grafik peluang menang ("eval bar"), daftar momen penting berlabel (great … blunder), dan teks coaching.
+- Untuk momen yang salah, review menjawab **"seharusnya apa?"** dengan rujukan: apa yang dilakukan donk dan pro lain di situasi serupa, dan pilihan mana yang paling sering berhasil.
+- Setiap match punya **death summary**: kematian diurutkan menurut biayanya (turunnya peluang menang), dengan penyebab dan saran.
 
-Setiap item harus tetap melayani grinding (prinsip 1) dan sebisa mungkin menghasilkan sesuatu yang bisa ditampilkan di konten.
+| chess.com | road-to-donk |
+|---|---|
+| Eval bar | Peluang menang tim sepanjang ronde (G2) |
+| Daftar langkah | Momen per ronde: duel, kill, kematian, trade, plant, granat (G3) |
+| Klasifikasi langkah | `great` / `good` / `inaccuracy` / `mistake` / `blunder` / `neutral` dari perubahan peluang menang + kualitas eksekusi (G3) |
+| "Best move" | Pilihan yang paling sering berhasil di situasi serupa (donk dan pro lain), dengan contoh ghost (G5) |
+| Penjelasan coach | Teks per ronde dan per momen dari template; AI opsional (G7, G8) |
+| Ringkasan game | Death summary + jumlah tiap label per match (G9) |
 
-## 2. Data yang tersedia (dicek 15 Des 2026)
+**Bedanya dengan chess:** CS tidak punya engine yang menghitung langkah terbaik. "Best move" di sini adalah **rujukan empiris** (apa yang dilakukan pro dan seberapa sering berhasil), bukan jawaban pasti, dan teksnya harus mengatakan itu.
+
+## 2. Prinsip hemat dan efektif (keputusan)
+
+1. **Tanpa machine learning untuk sekarang.** Peluang menang = tabel lookup empiris. Situasi serupa = nearest neighbor brute force NumPy (seperti ghost donk). Pilihan yang dibuat pro = aturan. Rekomendasi = hitungan dan rata-rata per pilihan. Semua deterministik, bisa dicek, gratis. Model ML baru dipertimbangkan bila data sudah ratusan demo dan cara sederhana terbukti gagal.
+2. **LLM opsional.** Semua teks review bisa dibuat dari template tanpa LLM ($0). LLM hanya untuk ringkasan match atau penjelasan per ronde bila diminta (G8), dengan aturan angka `check_review`.
+3. **Hitung sekali, cache, baca malas.** Tabel turunan dibuat saat ingest (atau dari cache dengan versi sendiri), disimpan Parquet, dibaca per ronde oleh API.
+4. **Tidak ada ray-cast tambahan untuk pemain pro.** Rujukan pro memakai info yang diketahui pemain: posisi, radar (flag spotted tim), jam, jumlah hidup, granat, ekonomi tim. Semua sudah ada di `ticks` untuk semua pemain. Ray-cast tetap hanya untuk pemain target (Zidan, donk).
+5. **Hanya info yang diketahui pemain** untuk menentukan situasi (titik keputusan). Hasil dan hindsight (posisi musuh yang tidak terlihat) boleh dipakai untuk evaluasi, tapi teks memisahkannya secara eksplisit.
+6. **Jujur soal bukti.** Setiap rujukan menampilkan n dan tingkat kemiripan. Bila kasus serupa terlalu sedikit, review mengatakan "kasus serupa belum cukup" alih-alih menebak.
+
+## 3. Data yang tersedia (15 Des 2026)
 
 | Sumber | Demo | Ronde |
 |---|---|---|
@@ -20,216 +40,249 @@ Setiap item harus tetap melayani grinding (prinsip 1) dan sebisa mungkin menghas
 | donk FACEIT | 12 | 248 |
 | donk pro (HLTV) | 39 | 838 |
 
-Per map (demo jkowi / donk): Mirage 3/13, Nuke 2/8, Anubis 2/8, Ancient 1/8, Dust 2 1/8, Inferno 1/0, Cache 0/6.
+Total 1.301 ronde. Per map (demo jkowi / donk): Mirage 3/13, Nuke 2/8, Anubis 2/8, Ancient 1/8, Dust 2 1/8, Inferno 1/0, Cache 0/6.
 
-Yang sudah ada dan relevan:
-- `ticks`: semua pemain, **setiap tick** (64 Hz) selama ronde live: posisi, kecepatan, pitch/yaw, flash, granat yang dibawa.
-- `pairs_<player>`: per tick × musuh hidup: `los`, `in_fov`, `ray_vis`, jarak, posisi dan kecepatan pemain, posisi musuh.
-- `seen_by_<player>`: arah sebaliknya (musuh melihat pemain).
-- `shots`: tick, pitch/yaw, senjata, `inaccuracy`, sisa peluru.
-- `rounds`: `winner`, `winner_side`, `reason`. `economy`: equipment saat freeze end. `bomb`: plant selesai.
-- `engagements`/`metrics`: `first_seen_tick`, `speed_at_seen`, `first_shot_tick`, `xh_err`, `appear_type`, `outcome`, dll.
+- `ticks`: **semua pemain, setiap tick (64 Hz)** selama ronde live: posisi, kecepatan, pitch/yaw, HP, flash, `spotted_mask` (siapa yang sudah melihat pemain ini = info radar), granat yang dibawa.
+- `pairs_<player>` / `seen_by_<player>`: visibility ray-cast per tick, **hanya untuk pemain target** (jkowi, donk).
+- `rounds` (`winner`, `winner_side`), `kills`, `damages`, `shots`, `economy` (equipment per pemain saat freeze end), `bomb` (plant; awpy 3.7 tanpa defuse/meledak).
+- `engagements`/`metrics`/`deaths`: first-seen, kecepatan saat tembak, crosshair error, `appear_type`, `outcome`, 6 tag kematian.
+- Pemain lain di demo pro adalah pemain pro juga: **10 pro per demo** bisa dipakai sebagai rujukan, bukan hanya donk.
 
-## 3. Hubungan dengan Phase 6 (migrasi ke FastAPI + React)
+## 4. Hubungan dengan Phase 6
 
-Migrasi sudah diputuskan (`docs/plans/migration-plan.md`). Phase 6 tidak mengubah pipeline analisis, jadi setiap item di sini dipecah menjadi dua bagian:
+- **Bagian inti** (modul Python, Parquet, CLI, report Markdown) tidak bergantung pada UI dan boleh dikerjakan kapan saja.
+- **Bagian UI** hanya di React: halaman Replay (6.3, sudah jadi) mendapat mode Game Review (G10); halaman Review match (6.4) mendapat death summary (G9). Tidak ada UI baru di Streamlit.
+- API mengirim **kunci stabil berbahasa Inggris** + parameter angka (mis. `label: "blunder"`, `template: "solo_peek_outnumbered"`, `params: {...}`); teks en/id ada di `web/src/locales/`. Kode, docstring, dan komentar berbahasa Inggris (aturan `CLAUDE.md`).
+- Identitas pemain dibaca dari `config.PLAYERS`, tidak di-hardcode (persiapan 6.8).
+- Bila 6.4 belum dikerjakan saat G9 siap, urutan prioritas kematian di 6.4 langsung memakai `wp_lost` (G2) alih-alih `DEATH_TAG_WEIGHTS`.
 
-- **Bagian inti** (modul Python, Parquet, CLI, report Markdown, input coach): tidak bergantung pada UI. Boleh dikerjakan sebelum, di sela, atau sesudah Phase 6.
-- **Bagian UI**: **hanya dibangun di React** (endpoint FastAPI + halaman/komponen), tidak di Streamlit, supaya tidak dikerjakan dua kali. Streamlit hanya dipakai sampai paritas 6.7.
+## 5. Arsitektur
 
-Aturan Phase 6 yang ikut berlaku untuk semua item:
-- **Kunci stabil berbahasa Inggris** di data dan API (mis. tag `missed_common_angle`, metrik `prefire_rate`). Label dan penjelasannya masuk `web/src/locales/en.json` dan `id.json`, bukan teks Indonesia di kode.
-- **Identitas tidak di-hardcode** (persiapan 6.8): modul baru membaca pemain dari `config.PLAYERS`, bukan string `"jkowi"`/`"donk"`.
-- **Prompt coach** ikut parameter bahasa dari 6.4. Perubahan input coach di sini (A1, A3, A4, B1) digabung dengan perubahan itu bila waktunya berdekatan, supaya `COACH_INPUT_VERSION` tidak naik berkali-kali.
-- Penyimpanan tetap Parquet. DuckDB (C1) membaca Parquet langsung; tidak ada server database.
+```
+ingest (sudah ada) ─► ticks, kills, rounds, economy, bomb, engagements, deaths
+        │
+        ├─► G1 snapshots       state tiap pemain, 2 Hz, semua demo (info yang diketahui pemain)
+        ├─► G2 winprob         tabel lookup peluang menang + backoff  ─► wp per momen, eval bar
+        ├─► G4 duel facts      peek/hold, saw_first, prefire (pemain target)
+        ├─► G3 moments         momen per ronde + label (wp + eksekusi)
+        ├─► G5 references      titik keputusan → NN atas snapshot pro → pilihan → hasil → saran
+        └─► G7 review          kunci template + parameter per ronde/momen   (G8: AI opsional)
+                │
+API: /api/review/{demo_id}[/{round}]  ─►  React: Replay (G10), Review match (G9)
+```
 
-## 4. Ringkasan item dan urutan
+Semua tabel turunan punya versi sendiri (`SNAPSHOT_VERSION`, `WINPROB_VERSION`, `REVIEW_VERSION`) seperti `GHOST_CONTEXT_VERSION`, supaya bisa dibuat ulang tanpa parse ulang demo. `PIPELINE_VERSION` hanya naik bila tabel hasil parse/engagement berubah (G4).
 
-| ID | Item | Track | Perkiraan | `PIPELINE_VERSION` naik | Bagian UI butuh (Phase 6) |
-|---|---|---|---|---|---|
-| A0 | Validasi tag kematian | Fondasi | 0,5–1 hari | Tidak | 6.4 Review match |
-| A1 | Peek vs hold + prefire | Analisis | 2–3 hari | Ya (kolom engagement baru) | 6.4, 6.5 Saya vs donk |
-| A2 | Peta pre-aim "mata donk" | Analisis | 4–6 hari | Tidak (tabel turunan + cache) | 6.3 Radar replay |
-| A3 | Win probability + biaya kematian | Analisis | 3–4 hari | Tidak (model + kolom turunan) | 6.4 |
-| A4 | Loop latihan: drill → metrik → hasil | Analisis | 2–3 hari | Tidak | Halaman baru "Latihan" |
-| B1 | Donk Gap Index | Konten | 1–2 hari | Tidak | 6.5 Progres, 6.6 OBS |
-| B2 | Klip replay ghost untuk video | Konten | 1–2 hari | Tidak | 6.6 OBS replay |
-| C1 | Tanya demo (bahasa natural → kueri) | Lanjutan | 3–4 hari | Tidak | Halaman baru (chat) |
-| C2 | Coach antar ronde lewat GSI | Lanjutan | 1–2 minggu | Tidak | Server FastAPI + tampilan OBS |
-| C3 | Analisis spray | Lanjutan | 1 minggu | Mungkin | 6.4 |
-| C4 | Disiplin suara langkah | Lanjutan | 2–3 hari | Tidak | 6.4 (tag baru) |
+## 6. Item
 
-**Urutan kerja.** Bagian inti: A0 → A1 → A2 → A3 → B1 → A4. Bagian UI tiap item menyusul saat halaman React-nya sudah ada di Phase 6. Setelah Phase 6 selesai (6.7): B2 → C1 → C2/C3/C4.
+Ringkasan dan urutan ada di bagian 7. Pemetaan dari versi awal: A0 → G0, A1 → G4, A2 → G6, A3 → G2, A4 dan B1 → bagian 8 (nanti).
 
-Alasannya: A0 kecil dan membuat tag (dipakai A3, A4, B1) bisa dipercaya. A1 kecil dan kolomnya dipakai B1 dan coach. A2 adalah pembeda terbesar. A3 memperbaiki urutan prioritas death review dan coach. B1 dikerjakan setelah A1 supaya definisi indeksnya tidak cepat berubah. A4 butuh beberapa match baru untuk diuji, jadi sengaja di tengah. B2 dan C1–C2 paling banyak menyentuh UI, jadi menunggu React.
+### G0. Validasi tag kematian dan label
 
-**Pilihan yang masih terbuka untuk Zidan:** bagian inti Phase 7 dikerjakan **sebelum** Phase 6 (dapat insight baru lebih cepat, tapi hasilnya hanya tampil di report Markdown/CLI sampai React jadi), atau **sesudah** (tampil langsung di UI baru, insight menunggu beberapa minggu). Keduanya bisa; yang tidak boleh adalah membangun UI-nya dua kali.
+**Kenapa dulu.** Label momen (G3) dan death summary (G9) bergantung pada tag. Cek manual ±20 kematian (kriteria Phase 2) belum dikerjakan.
 
-Setiap item: satu commit per tugas, catat perubahan definisi di log keputusan roadmap, perbarui input coach bila metriknya masuk ke review (naikkan `COACH_INPUT_VERSION`).
+- `labels/death_tags.csv` (`demo_id`, `round_num`, `death_tick`, `tag`, `verdict`, `note`, `labeled_at`). Di luar `data/` karena tidak bisa dibuat ulang; tanpa nickname, jadi di-commit sebagai backup.
+- Nanti diperluas ke label momen (G3) dan rujukan (G5): `labels/moments.csv` dengan kolom yang sama ditambah `label`/`choice`.
+- Modul `labels.py` + endpoint `GET/PUT /api/matches/{demo_id}/labels`. UI ✓/✗ di halaman Review match React (6.4). Sebelum itu CSV bisa diisi langsung dari daftar kematian di match report.
+- Presisi per tag di `summary.md`.
 
----
+**Selesai bila:** ≥20 kematian dilabeli; tag dengan presisi < 70% dicatat untuk diperbaiki.
 
-## 5. Track A: analisis inti
+### G1. Snapshot state semua pemain
 
-### A0. Validasi tag kematian di dashboard
+Tabel `snapshots.parquet` per demo, **semua pemain**, diturunkan ke `SNAPSHOT_HZ` (2 Hz) dari `ticks`. Kolom (semuanya info yang diketahui pemain itu):
 
-**Masalah.** Kriteria selesai Phase 2 (cek manual ±20 kematian bertag) belum dikerjakan. A3, A4, dan B1 memakai tag, jadi akurasinya perlu diketahui dulu.
+- identitas: `demo_id`, `round_num`, `tick`, `steamid`, `side`, `source`, `map`
+- posisi `x, y, z`, kecepatan horizontal, HP
+- `clock`: detik sejak freeze end; `bomb_planted` dan detik sejak plant
+- `alive_own`, `alive_enemy`
+- `team_equip` (rata-rata tim sendiri saat freeze end)
+- granat yang dibawa (`util_he`, `util_flash`, `util_smoke`, `util_fire`)
+- `mates_near`: rekan hidup dalam `MATE_NEAR_UNITS`
+- `enemies_known`: musuh yang sedang/baru terlihat di radar tim (dari `spotted_mask`, jendela `RADAR_MEMORY_SECONDS`), plus jarak ke yang terdekat
 
-**Tugas**
-1. Inti: modul `labels.py` (baca/tulis + ringkasan presisi) dan endpoint `GET/PUT /api/matches/{demo_id}/labels`. UI: di halaman Review match React (6.4), setiap kematian × tag diberi tombol ✓ / ✗ dan catatan opsional. Bila Zidan ingin mulai melabeli sebelum 6.4 selesai, cukup isi CSV-nya langsung dari daftar kematian di match report (tanpa UI Streamlit).
-2. Label disimpan di **`labels/death_tags.csv`** (`demo_id`, `round_num`, `death_tick`, `tag`, `verdict`, `note`, `labeled_at`). Bukan di `data/`, karena label tidak bisa dibuat ulang dari demo. Isinya tanpa nickname, jadi boleh di-commit sebagai backup.
-3. Ringkasan presisi per tag (benar / dilabeli) di `summary.md` dan halaman Progres React.
-4. Label tetap berlaku setelah ingest ulang, karena kuncinya `demo_id` + `death_tick` + `tag`, bukan `engagement_id`.
+Ukuran: ±44 ribu baris per demo (±22 ronde × ±100 dtk × 2 Hz × 10 pemain), ±1,7 juta untuk 39 demo pro, ±250 ribu per (map, side). Pencarian NumPy brute force di ukuran ini: milidetik.
 
-**Selesai bila:** ≥20 kematian dilabeli Zidan. Tag dengan presisi < 70% dicatat aturannya untuk diperbaiki.
+**Tugas:** modul `snapshots.py`, cache dengan `SNAPSHOT_VERSION`, unit test dengan data sintetis, ukur waktu dan RAM tambahan per demo saat ingest.
 
-### A1. Peek vs hold + prefire
-
-**Kenapa beda.** Tool lain memberi win rate duel secara umum. Di sini duel dipecah menurut siapa yang bergerak masuk ke pandangan siapa, dan prefire diukur dengan visibility sungguhan. Duel menang jkowi 41% vs donk 60%, dan pemisahan ini kemungkinan menunjukkan di mana gap-nya.
-
-**Definisi awal** (ambang di `config.py`, dikalibrasi dengan melihat distribusinya dulu):
-- `peek_type` per engagement di `first_seen_tick`, memakai kecepatan horizontal rata-rata pemain dan musuh dalam `PEEK_WINDOW_SECONDS` (±0,25 detik) sebelumnya:
-  - `peek`: pemain ≥ `PEEK_MIN_SPEED`, musuh < `HOLD_MAX_SPEED`
-  - `hold`: pemain < `HOLD_MAX_SPEED`, musuh ≥ `PEEK_MIN_SPEED`
-  - `both_moving`, `both_still`
-- `saw_first`: pemain melihat musuh (`ray_vis`, `pairs`) lebih dulu daripada musuh melihat pemain (`seen_by`), dengan selisih tick. Karena FOV tidak simetris, ini bisa berbeda dari "siapa yang peek".
-- `prefire`: ada tembakan pemain di `[first_seen_tick − PREFIRE_SECONDS, first_seen_tick)` yang arahnya ≤ `PREFIRE_MAX_DEG` dari titik dada musuh (posisi musuh dari `ticks`, saat itu belum terlihat). Ditambah `wallbang_before_seen`: damage ke musuh itu sebelum first-seen.
-
-**Catatan.** Analisis kesalahan setelah match boleh memakai posisi musuh yang belum terlihat. Aturan "hanya info yang diketahui pemain" berlaku untuk fitur konteks (ghost/ML), bukan untuk evaluasi. Peeker's advantage karena jaringan tidak terlihat di demo (prinsip 4), jadi yang diukur hanya geometri dan gerak.
-
-**Tugas**
-1. Hitung kolom di `engagement.py` (atau modul baru `duel.py`), unit test dengan data sintetis.
-2. `PIPELINE_VERSION` 7, ingest ulang semua demo.
-3. Benchmark: win rate per `peek_type` dan `saw_first`, prefire rate (dari engagement `engaged`), jkowi vs donk FACEIT vs donk pro. Filter per map/side.
-4. Masuk ke match report Markdown dan input coach. UI: endpoint benchmark + halaman Saya vs donk dan Review match di React.
-5. Catat definisi di log keputusan. Kunci baru (`peek`, `hold`, `prefire`, …) masuk file terjemahan en/id.
-
-**Selesai bila:** n per kategori ditampilkan di semua tabel. Sampel 10 engagement `prefire` dicek di replay dan masuk akal.
-
-### A2. Peta pre-aim "mata donk"
-
-**Kenapa beda.** Crosshair error mengukur seberapa jauh crosshair dari musuh. A2 menjawab pertanyaan yang lebih berguna: **dari posisi ini, sudut mana yang seharusnya dijaga?** Jawabannya diambil dari ke mana donk melihat di tempat yang sama. Hanya memakai arah pandang pemain sendiri, jadi aman terhadap aturan informasi.
+### G2. Peluang menang (tabel lookup) dan biaya momen
 
 **Definisi awal**
-- Sel: grid `PREAIM_CELL_UNITS` (±150 unit) per (map, side). Tinggi dipisah per lantai di Nuke (pakai batas z, seperti radar dua lantai). Sel dengan sampel donk < `PREAIM_MIN_SAMPLES` digabung ke tetangga atau ditandai "data kurang".
-- Sampel donk: tick saat donk hidup, tidak ter-flash, **tidak sedang melihat musuh** (pre-contact), diturunkan ke 4 Hz. Simpan (sel, yaw, pitch).
-- Distribusi: histogram yaw per sel (bin 10°) → sudut utama (puncak) dan porsi waktu per sudut.
-- Untuk setiap engagement jkowi: arah kemunculan musuh = bearing pemain → musuh di `first_seen_tick`. `donk_cover` = porsi waktu pre-contact donk di sel itu yang yaw-nya dalam ±`PREAIM_MATCH_DEG` (15°) dari bearing tersebut.
-- Tag/flag baru `missed_common_angle`: musuh muncul dari sudut yang dijaga donk ≥ `PREAIM_COMMON_FRAC` dari waktunya, sementara engagement jkowi `appear_type = edge`.
-- Skor per map: kemiripan distribusi sudut jkowi vs donk di sel yang sama-sama dikunjungi (mis. overlap histogram).
+- Kunci state: `alive_ct`, `alive_t` (0–5), `bomb_planted`, kelas buy tiap tim dari equipment saat freeze end (`eco` / `force` / `full`, ambang di `config.py`).
+- Nilai: persentase ronde yang dimenangkan CT dari semua snapshot dengan kunci itu, dari **semua 1.301 ronde** (state tim tidak bergantung pada pemain target). Snapshot diambil di freeze end dan setelah setiap kill/plant.
+- **Backoff** bila n sel < `WP_MIN_CELL`: buang kelas buy, lalu buang status bom, sampai sel cukup. Simpan n dan tingkat backoff.
+- `wp_before`/`wp_after` setiap kill, kematian, dan plant untuk tim pemain; `wp_lost` per kematian, `wp_added` per kill.
+- Eval bar per ronde: deret bertingkat yang berubah di setiap kill/plant.
 
-**Output**
-- Gambar radar per (map, side): kerucut sudut utama donk per sel (matplotlib, 16:9 untuk konten) di `output/konten/preaim_<map>_<side>.png`.
-- Layer opsional di radar replay React (6.3): kerucut donk di sel tempat pemain berada saat itu. Data lewat endpoint terpisah per (map, side), tidak ditambahkan ke payload replay per ronde.
-- Match report: daftar engagement `missed_common_angle` dengan `demo_gototick`.
+**Catatan.** Tabel ini memakai ekonomi musuh dan jumlah musuh hidup. Tidak melanggar aturan informasi, karena ini evaluasi, bukan konteks keputusan. Dicatat di log keputusan.
 
-**Batasan.** Data cukup untuk Mirage (13 demo donk), Nuke/Anubis/Ancient/Dust 2 (8). Inferno tidak ada. Peran donk di pro (entry/rifler) bisa berbeda dari posisi jkowi; tampilkan filter `source` dan jumlah sampel per sel.
+**Validasi:** leave-one-demo-out, Brier score dibandingkan baseline (selisih jumlah hidup saja), plot kalibrasi; FACEIT dan pro dicek terpisah. Tampilan dibulatkan ke 5% dan menampilkan n sel di tooltip.
 
-**Tugas**
-1. Spike: bangun distribusi untuk Mirage CT, lihat gambarnya, pilih ukuran sel.
-2. Modul `preaim.py` + cache per demo (`preaim_<player>.parquet`) dengan versi sendiri (`PREAIM_VERSION`).
-3. `donk_cover` dan `missed_common_angle` per engagement, gambar radar, CLI `road-to-donk preaim [--map]`.
-4. Bagian match report, input coach. UI: layer di komponen replay React.
+**Tugas:** `winprob.py` (bangun tabel, simpan `data/models/winprob.parquet` dengan `WINPROB_VERSION`), laporan `output/winprob.md`, kolom `wp_lost`/`wp_added`.
 
-**Selesai bila:** gambar Mirage dan Nuke masuk akal saat dicek Zidan (sudut yang ditandai memang sudut umum), dan `missed_common_angle` dicek di ±10 engagement.
+### G3. Momen dan klasifikasi per ronde
 
-### A3. Win probability dan biaya kematian
+**Momen** per ronde untuk pemain target: duel (`engaged`), kill, kematian, trade (memberi/menerima), plant, lempar granat (jumlah granat turun), dan "ronde tanpa kontak".
 
-**Kenapa.** Prioritas kematian sekarang memakai bobot tag manual (`DEATH_TAG_WEIGHTS`). Mati 1v1 post-plant dengan rifle berbeda jauh dari mati di ronde eco yang memang kalah. Biaya kematian = turunnya peluang menang tim.
+Setiap momen membawa: tick, `wp_before`, `wp_after`, fakta eksekusi (kecepatan saat tembak, akurat atau tidak, crosshair error, `appear_type`, `peek_type`/`prefire` dari G4), tag kematian.
 
-**Definisi awal**
-- Model: regresi logistik per side (CT/T). Fitur: jumlah hidup per tim, rata-rata equipment per tim saat freeze end, bom sudah ditanam, sisa waktu ronde (atau sisa waktu bom setelah plant), opsional total HP.
-- Data latih: semua ronde dari 61 demo (±1.300 ronde). Model memakai keadaan tim, jadi semua ronde bisa dipakai, bukan hanya yang ada pemain target. Snapshot di setiap kill + freeze end.
-- Validasi: leave-one-demo-out. Brier score dibandingkan baseline (selisih jumlah hidup saja), plus plot kalibrasi. Model FACEIT dan pro dicek terpisah karena cara mainnya berbeda.
-- `wp_lost` per kematian = WP tim sebelum kematian − WP sesudahnya. Simetris: `wp_added` per kill.
+**Label awal** (ambang di `config.py`, dikalibrasi di match Zidan, divalidasi lewat G0):
 
-**Catatan.** Model ini memakai ekonomi musuh. Tidak melanggar aturan, karena ini evaluasi, bukan fitur konteks yang diketahui pemain. Tetap dicatat di log keputusan.
+| Label | Aturan awal |
+|---|---|
+| `great` | `wp_added` ≥ 0,20 dan eksekusi bersih |
+| `good` | hasil positif/netral, tanpa kesalahan eksekusi |
+| `inaccuracy` | ada kesalahan eksekusi (tembak sambil bergerak, musuh dari tepi, tembakan pertama lambat) tapi hasilnya tidak buruk, atau `wp_lost` < 0,10 |
+| `mistake` | `wp_lost` 0,10–0,25 dengan ≥1 penyebab yang bisa dihindari |
+| `blunder` | `wp_lost` ≥ 0,25 dengan ≥1 penyebab yang bisa dihindari |
+| `neutral` | kematian/duel kalah tanpa penyebab yang terdeteksi ("tidak terlihat kesalahan jelas") |
 
-**Tugas**
-1. `winprob.py`: bangun snapshot, latih, simpan koefisien (`data/models/winprob.json`) dengan versi.
-2. Laporan validasi (Brier, kalibrasi) di `output/winprob.md`.
-3. Kolom `wp_lost` di `deaths`. Urutan prioritas di match report = `wp_lost` × faktor tag (definisi ditulis di log keputusan).
-4. Input coach: `wp_lost` per kematian, supaya "3 kesalahan terbesar" memilih kematian yang mahal.
+"Penyebab yang bisa dihindari" = tag `lost_first_sight`, `moving_shot`, `seen_from_edge`, `crossfire`, atau (setelah G5) pilihan yang jelas lebih buruk dari rujukan. `not_traded` dan `flashed` tidak cukup sendirian.
 
-**Selesai bila:** model lebih baik dari baseline di validasi silang, dan urutan kematian baru dicek Zidan di 2 match (lebih masuk akal atau tidak).
+**Catatan.** Peluang menang mengukur hasil, bukan kualitas keputusan. Karena itu label menggabungkan hasil dan eksekusi: kill sambil bergerak tetap `inaccuracy` meski menang duel.
 
-### A4. Loop latihan: drill → metrik → hasil
+**Tugas:** `moments.py` dengan `REVIEW_VERSION`, bagian baru di match report Markdown (daftar momen per ronde), unit test.
 
-**Kenapa beda.** Coach memberi latihan, tapi tidak ada yang mengecek apakah latihannya berhasil. Loop ini menutupnya.
+### G4. Fakta duel: peek vs hold, saw_first, prefire
 
-**Definisi awal**
-- `Drill` di output coach ditambah `target_metric` dari daftar tetap (mis. `accurate_speed`, `ttd_ms`, `xh_err_crosshair`, `edge_rate`, `prefire_rate`, `moving_shot_rate`). Prompt coach versi baru.
-- Zidan menandai drill aktif dan, bila mau, mencatat sesi latihan (tanggal, menit). Disimpan di `labels/training_log.csv` (tidak bisa dibuat ulang, jadi di luar `data/`).
-- Evaluasi: baseline = N match terakhir sebelum drill mulai (default 5), hasil = match sesudahnya. Tampilkan selisih **dengan interval bootstrap** dan n engagement. Bila interval melewati nol, tampilkan "belum bisa disimpulkan", bukan "membaik".
+Definisi sama dengan versi awal (dulu A1), untuk pemain target:
+- `peek_type` di `first_seen_tick` dari kecepatan pemain dan musuh dalam `PEEK_WINDOW_SECONDS`: `peek`, `hold`, `both_moving`, `both_still`.
+- `saw_first`: pemain melihat musuh (`pairs`) sebelum musuh melihat pemain (`seen_by`), plus selisih tick.
+- `prefire`: tembakan dalam `[first_seen − PREFIRE_SECONDS, first_seen)` yang arahnya ≤ `PREFIRE_MAX_DEG` dari dada musuh; `wallbang_before_seen` dari damage.
 
-**Tugas**
-1. Skema `target_metric` + perubahan prompt coach (digabung dengan parameter bahasa 6.4 bila berdekatan) + test `check_review`.
-2. Inti: `training.py` (evaluasi sebelum/sesudah + bootstrap) dan CLI `road-to-donk training`. UI: halaman React "Latihan" (drill aktif, catatan sesi, grafik metrik sebelum/sesudah).
-3. Input coach berikutnya menyertakan status drill sebelumnya, supaya review baru bisa bilang "latihan X belum terlihat hasilnya".
+`PIPELINE_VERSION` 7, ingest ulang, catat di log keputusan. Benchmark win rate per `peek_type` jkowi vs donk. Fakta ini dipakai G3 (eksekusi) dan G7 (teks).
 
-**Selesai bila:** satu drill berjalan ≥5 match dan hasilnya tampil dengan intervalnya.
+### G5. Titik keputusan dan rujukan pro ("seharusnya apa?")
 
----
+Inti Phase 7, dan bagian yang belum ada di tool lain. Berlaku untuk kematian dan duel kalah berlabel `mistake`/`blunder` (nanti juga momen lain).
 
-## 6. Track B: konten
+**1. Titik keputusan.** Saat terakhir pemain masih aman sebelum berkomitmen. Definisi awal: tick terakhir dalam `DECISION_LOOKBACK_SECONDS` (4 dtk) sebelum `first_seen_tick` di mana kecepatan pemain < `HOLD_MAX_SPEED` (sebelum mulai bergerak ke kontak); bila tidak ada, `first_seen_tick − 2 dtk`. Dicek manual di ±20 kasus.
 
-### B1. Donk Gap Index
+**2. Situasi.** Snapshot G1 pemain di titik keputusan: hanya info yang diketahui saat itu. Crossfire di balik sudut yang belum terlihat **tidak** termasuk situasi; itu hindsight dan ditulis terpisah.
 
-**Tujuan.** Satu angka per match, "seberapa dekat ke donk", yang bisa dilacak sepanjang challenge level 3 → 10.
+**3. Kandidat.** Snapshot G1 semua pemain di demo pro (dan donk FACEIT), map + side + status bom sama. Jarak berbobot gaya ghost: posisi /300 (z ×2), jam /20 dtk, jumlah hidup /1,5, kelas buy, granat, `mates_near`, `enemies_known`. Ambil `REF_K` terdekat di bawah `REF_MAX_DISTANCE`. Satu kandidat per (demo, ronde, pemain) supaya satu momen panjang tidak mendominasi.
 
-**Definisi awal**
-- Komponen: median TTD, % tembakan pertama akurat, win rate duel, median crosshair error (`crosshair`), % engagement `edge`, prefire rate (setelah A1).
-- Pembanding: donk FACEIT (bukan pro). Per komponen: posisi jkowi antara "baseline" (nilai jkowi di 3 match pertama) dan donk, diskalakan 0–100, lalu rata-rata berbobot. 100 = setara donk.
-- n per match kecil, jadi tampilkan juga rata-rata bergulir 3 match.
-- **Definisi dikunci dengan `GAP_INDEX_VERSION`.** Bila berubah, seluruh riwayat dihitung ulang dan dicatat di log keputusan, supaya grafik di konten tetap bisa dibandingkan.
+**4. Pilihan kandidat** dalam `CHOICE_HORIZON_SECONDS` (±4 dtk) berikutnya, dengan aturan:
 
-**Output:** inti: kolom di `matches`/report, grafik 16:9 di `output/konten/gap_index.png`, angka di match report dan input coach. UI: grafik di halaman Progres React dan di tampilan OBS `/obs/progress` (6.6).
+| Pilihan | Aturan awal |
+|---|---|
+| `solo_peek` | kontak dengan musuh (bit kandidat muncul di `spotted_mask` musuh) sambil bergerak, tanpa rekan yang kontak dalam ±1 dtk |
+| `team_peek` | kontak dan ada rekan yang kontak dalam ±1 dtk atau berada dalam jarak trade |
+| `utility_first` | melempar granat (jumlah granat turun) sebelum kontak |
+| `hold` | perpindahan < `HOLD_RADIUS` |
+| `fall_back` | bergerak ≥ `FALL_BACK_UNITS` menjauh dari titik kontak pemain |
 
-### B2. Klip replay ghost untuk video
+Flag spotted telat ±170–300 ms dibanding ray-cast. Untuk klasifikasi pilihan dalam jendela 4 detik keterlambatan ini cukup kecil; dicatat di log keputusan. Pilihan pemain sendiri dihitung dengan aturan yang sama supaya sebanding.
 
-**Tujuan.** Klip "saya vs ghost donk" siap pakai di video.
+**5. Hasil per kandidat:** perubahan peluang menang tim (G2) dari titik keputusan sampai `OUTCOME_HORIZON_SECONDS` (±10 dtk), selamat atau tidak, dapat kill/damage, ronde menang.
 
-**Pendekatan.** Phase 6.6 sudah membuat route OBS `/obs/replay/:demo_id/:round` (1920×1080, dengan parameter ghost). Merekam route itu di OBS sudah menghasilkan video, jadi B2 cukup menambah preset konten di route tersebut, bukan membuat renderer video sendiri.
+**6. Agregasi dan saran**
+- Kelompokkan kandidat menurut pilihan: porsi, n, rata-rata perubahan peluang menang, tingkat selamat.
+- **Bandingkan semua pilihan, bukan hanya contoh yang berhasil** (menghindari survivorship bias). Saran = pilihan dengan hasil terbaik bila n-nya ≥ `REF_MIN_PER_CHOICE` dan selisihnya jelas (interval bootstrap tidak tumpang tindih banyak); selain itu "tidak ada pilihan yang jelas lebih baik".
+- **Pelebaran bertahap** bila kasus kurang: L1 map + side + radius posisi kecil → L2 radius lebih besar → L3 lintas map dengan situasi abstrak (selisih jumlah hidup, sendirian atau tidak, granat, musuh yang diketahui) tanpa posisi. Teks menyebut level yang dipakai.
+- Total kasus < `REF_MIN_CASES` (±15): "kasus serupa belum cukup", tanpa saran.
+- **Contoh:** 2–3 kandidat yang berhasil dari pilihan yang disarankan, donk lebih dulu bila ada. Diputar sebagai ghost di replay, disinkronkan di titik keputusan (perluasan `replay.ghost_to_replay_tick`, yang sekarang menyinkronkan di first-seen).
 
-**Tugas**
-1. Parameter preset di route OBS replay: mulai/selesai otomatis di sekitar engagement, slow motion di sekitar first-seen, judul (map, ronde, situasi), label "donk (pro, <event>)" / "donk (FACEIT)".
-2. Opsional, bila rekam OBS terlalu repot: tombol "Ekspor klip" di replay React yang merekam canvas (`canvas.captureStream()` + `MediaRecorder` → WebM).
+**Contoh hasil** (ilustrasi, bukan data asli):
 
----
+> **Yang kamu lakukan:** solo peek short (3 musuh hidup, posisi tidak diketahui). Peluang menang 46% → 18%. **Blunder.**
+> **Situasi serupa:** 47 (12 di antaranya donk), Mirage CT, mid, level L1.
+> Hold 51% → +4% · Granat dulu 21% → +2% · Mundur 11% → −1% · **Solo peek 17% → −19%**
+> **Saran:** tahan short bersama rekan, atau flash dulu sebelum peek.
+> **Hindsight:** dua musuh menunggu di posisi crossfire yang belum terlihat dari tempatmu.
 
-## 7. Track C: lanjutan
+**Batasan yang ditulis di UI:** pro punya komunikasi dan suara yang tidak ada di demo; saran berarti "yang biasanya berhasil", bukan jawaban pasti.
 
-### C1. Tanya demo (bahasa natural → kueri)
+**Tugas:** spike titik keputusan + aturan pilihan di Mirage (cek ±20 kasus di replay) → `references.py` (NN, pilihan, hasil, agregasi, pelebaran) → cache per match → bagian di match report.
 
-- Contoh: "berapa kali saya mati di B apps sebagai CT setelah 1:00?"
-- LLM menulis SQL DuckDB atas Parquet (koneksi read-only, daftar tabel dan kolom di prompt). Kode menjalankan kuerinya. Jawaban menampilkan tabel hasil + SQL-nya.
-- Aturan angka yang sama dengan coach: setiap angka di jawaban teks harus ada di hasil kueri (pakai ulang pendekatan `check_review`).
-- UI: halaman chat di React, endpoint `POST /api/ask` (berbayar, konfirmasi seperti coach).
+### G6. Peta pre-aim "mata donk" (lebih belakangan)
 
-### C2. Coach antar ronde lewat GSI
+Definisi sama dengan versi awal (dulu A2): distribusi arah pandang donk per sel grid saat belum kontak, `donk_cover` dan flag `missed_common_angle` per engagement. Di Game Review menambah kalimat seperti "donk menjaga sudut ini 70% waktunya dari sini" dan lapisan kerucut di replay. Dikerjakan setelah G10 karena G5 sudah memberi saran yang lebih langsung.
 
-- CS2 Game State Integration: file cfg di folder game, CS2 mengirim JSON ke server lokal (state pemain sendiri, fase ronde, statistik match).
-- Batasan: GSI tidak memberi kecepatan saat menembak atau visibility, jadi "deteksi kesalahan live" tidak mungkin. Yang realistis: saat freezetime, tampilkan pengingat dari review coach terakhir dan drill aktif (A4), plus statistik ringan (K/D ronde, uang).
-- Tampil di jendela terpisah / layar kedua; tidak menyuntik apa pun ke game. **Cek dulu aturan FACEIT Anti-Cheat** soal aplikasi pihak ketiga yang berjalan saat match.
-- Server FastAPI dari Phase 6 menerima POST GSI (`/api/gsi`, hanya dari localhost). Tampilan berupa route OBS atau jendela browser kecil yang update live (SSE/WebSocket). Karena itu C2 menunggu Phase 6 selesai.
+### G7. Teks review per ronde dan per momen (template)
 
-### C3. Analisis spray
+- **Setiap ronde punya teks**, menang atau kalah:
+  - kartu ronde: side, kelas buy, hasil, momen penentu (perubahan peluang menang terbesar);
+  - ronde menang dengan kesalahan: `inaccuracy` tetap disebut ("berhasil kali ini, tapi…");
+  - ronde tanpa kontak: teks singkat soal posisi dan waktu (hipotesis, bukan vonis).
+- **Setiap momen berlabel** punya teks dari template + parameter (angka dari kode), termasuk hasil G5 dan baris hindsight.
+- API mengirim kunci template + parameter; frontend menerjemahkan (en/id). Template diuji: setiap kunci ada di kedua bahasa, setiap parameter terisi.
 
-- Dari `shots` (pitch/yaw per tembakan, `inaccuracy`) dan `ticks`: perubahan sudut pandang selama spray dibanding kompensasi recoil.
-- Pola "ideal" diturunkan dari spray donk sendiri (rata-rata kompensasinya per peluru per senjata), bukan tabel recoil dari luar yang belum dicek.
-- Metrik: deviasi per peluru ke-N untuk AK dan M4, jkowi vs donk; contoh spray terburuk dengan `demo_gototick`.
+### G8. AI opsional
 
-### C4. Disiplin suara langkah
+Tiga tingkat, dipilih di pengaturan:
+- **Mati** (bisa jadi default): hanya teks template, $0.
+- **Ringkasan match:** satu panggilan per match dari JSON review (G3, G5, G9). Haiku ±$0,003, Sonnet ±$0,03. Batch API (hemat 50%) bila tidak perlu instan; prompt caching untuk definisi yang tetap.
+- **Penjelasan ronde sesuai permintaan:** tombol "jelaskan ronde ini", satu panggilan hanya saat diklik.
 
-- Tag kematian `loud_before_death`: pemain berlari (kecepatan di atas ambang langkah berbunyi) dalam jangkauan dengar musuh yang belum terlihat, dalam beberapa detik sebelum mati.
-- Ambang kecepatan langkah berbunyi dan jangkauan dengar CS2 **harus diverifikasi** dulu (belum ada sumber yang dicek).
-- Hanya untuk evaluasi setelah match, tidak dipakai sebagai konteks ghost.
+Aturan lama tetap: semua angka harus ada di input (`check_review`), bahasa mengikuti UI (6.4), review di-cache per model dan bahasa. Input AI memisahkan fakta yang diketahui pemain dari hindsight.
 
----
+### G9. Death summary per match
 
-## 8. Risiko umum
+- Semua kematian diurutkan menurut `wp_lost` (G2), menggantikan bobot tag manual `DEATH_TAG_WEIGHTS`.
+- Per kematian: label (G3), tag, penyebab, saran rujukan singkat (G5) atau "kasus serupa belum cukup", tautan ke replay di titik keputusan, `demo_gototick`.
+- Ringkasan match: jumlah tiap label, total peluang menang yang hilang dari kematian bisa-dihindari, 3 kematian termahal.
+- Inti: bagian di match report Markdown + endpoint. UI: halaman Review match React (6.4).
 
-- **Sampel kecil.** jkowi baru 10 demo, Inferno tanpa data donk. Semua tabel menampilkan n, dan perbandingan dengan n kecil diberi catatan.
-- **Definisi bergeser.** Setiap metrik baru masuk log keputusan. B1 memakai versi supaya grafik konten konsisten.
-- **Pro vs FACEIT.** Pembanding utama tetap donk FACEIT. Data pro dipakai bila FACEIT terlalu tipis (A2, A3), dengan filter `source` tetap tersedia.
-- **Label manual** (`labels/`) tidak bisa dibuat ulang: di-commit, tidak ditaruh di `data/`.
+### G10. Mode Game Review di replay React
+
+Dibangun di halaman Replay (6.3):
+- **Eval bar**: peluang menang tim sepanjang ronde, sinkron dengan timeline.
+- **Panel momen**: daftar momen ronde dengan ikon label, klik untuk loncat.
+- **Mode coaching**: replay melambat dan berhenti sendiri di momen penting; kartu coaching (yang kamu lakukan, situasi serupa, saran, hindsight). Tombol lanjut / momen berikutnya / ronde berikutnya.
+- **Contoh rujukan**: putar kandidat G5 sebagai ghost (memakai mekanisme ghost yang ada).
+- **Kabut perang** ("pandanganmu" vs "kenyataan"):
+  - terlihat olehmu (ray-cast `pairs`, pemain target),
+  - diketahui lewat radar (flag spotted tim), ditampilkan di posisi terakhir yang diketahui,
+  - tidak diketahui: hanya tampil di mode "kenyataan", ditandai sebagai hindsight.
+- **Kartu ronde** di awal ronde.
+- Endpoint: `GET /api/review/{demo_id}` (ringkasan match, momen semua ronde, death summary) dan `GET /api/review/{demo_id}/{round}` (momen, rujukan, kunci teks). Data kabut perang ditambahkan ke payload replay sebagai bitmask per sampel 16 Hz.
+- Tampilan tetap bisa dibuka lewat URL (seperti 6.3), jadi bisa dipakai sebagai browser source OBS.
+
+## 7. Urutan dan perkiraan
+
+| Urutan | Item | Perkiraan | Butuh |
+|---|---|---|---|
+| 1 | G0 validasi tag | 0,5–1 hari | – (UI di 6.4) |
+| 2 | G1 snapshot | 1–2 hari | – |
+| 3 | G2 peluang menang | 2–3 hari | G1 |
+| 4 | G4 fakta duel | 2–3 hari | – |
+| 5 | G3 momen + label | 2–3 hari | G2, G4 |
+| 6 | G9 death summary (inti + report) | 1 hari | G2, G3 |
+| 7 | G5 rujukan pro | 6–9 hari (spike 3–4, modul 2–3, validasi 1–2) | G1, G2, G3 |
+| 8 | G7 teks template | 2 hari | G3, G5 |
+| 9 | G10 UI Game Review + G9 UI | 5–7 hari | G7, Phase 6.4 untuk G9 UI |
+| 10 | G8 AI opsional | 1–2 hari | G7 |
+| 11 | G6 pre-aim | 4–6 hari | – |
+
+Total G0–G10 ±23–33 hari efektif. Langkah 1–8 adalah inti Python dan bisa dikerjakan sebelum, di sela, atau setelah sisa Phase 6 (6.4–6.8). Setiap item: satu commit per tugas, tunjukkan hasil, catat definisi di log keputusan.
+
+**Selesai (Game Review v1) bila:**
+- Untuk match baru, setiap ronde punya eval bar, momen berlabel, dan teks; kematian `mistake`/`blunder` punya saran rujukan atau "kasus serupa belum cukup".
+- Semua jalan **tanpa LLM** dengan biaya $0 per match; tambahan waktu ingest per demo diukur dan dicatat.
+- Zidan sudah memvalidasi ≥20 label momen dan ≥10 saran rujukan sebagai masuk akal.
+
+## 8. Nanti (tidak dijadwalkan)
+
+- **Data pro tambahan (disarankan, keputusan Zidan):** demo HLTV dari tim top lain, bukan hanya match donk, diunduh manual per match lewat browser seperti sebelumnya. Membuat rujukan G5 lebih padat dan satu-satunya cara menutup Inferno. Nama file mengikuti aturan demo pro yang ada.
+- Loop latihan drill → metrik → hasil (dulu A4).
+- Donk Gap Index (dulu B1).
+- Tanya demo dengan bahasa natural (dulu C1), analisis spray (C3), disiplin suara langkah (C4).
+
+## 9. Tidak dikerjakan untuk sekarang
+
+Keputusan Zidan, 15 Des 2026: fokus ke replay 2D dan death summary.
+- Klip MP4/GIF dari replay dan klip in-game dengan anotasi (dulu B2, dan rencana B5).
+- Overlay di atas CS2 saat memutar demo (netcon + GSI).
+- Coach antar ronde lewat GSI saat match (dulu C2).
+
+Alasannya: butuh CS2 sebagai renderer (HLAE atau OBS + netcon), sinkronisasi tick yang belum terbukti, waktu render per klip, dan risiko anti-cheat. Replay 2D sudah ada (6.3), murah, dan bisa menampilkan hampir semua isi review. Bila dibuka lagi nanti, daftar skenario (G3/G5) bisa dipakai ulang sebagai sumbernya.
+
+## 10. Risiko
+
+- **Sampel kecil.** Kasus serupa per (map, side, posisi) bisa sedikit; mitigasi: pelebaran bertahap, ambang `REF_MIN_CASES`, n selalu tampil, data pro tambahan (bagian 8).
+- **Hasil ≠ keputusan.** Peluang menang mengukur hasil. Mitigasi: label menggabungkan eksekusi; teks menyebut saran sebagai rujukan, bukan jawaban.
+- **Informasi tersembunyi.** Komunikasi dan suara tidak ada di demo; pro mungkin tahu sesuatu yang tidak terlihat. Mitigasi: ditulis di UI; keputusan non-duel (rotasi, timing) diberi bahasa hipotesis.
+- **Aturan pilihan salah.** Mitigasi: spike dan cek manual sebelum modul penuh; label `choice` di `labels/moments.csv`.
+- **Definisi bergeser.** Mitigasi: versi per tabel turunan, log keputusan.
+- **Waktu dan RAM ingest.** Snapshot semua pemain menambah kerja per demo. Mitigasi: dihitung per ronde dari `ticks` yang sudah ada, diukur di G1.
