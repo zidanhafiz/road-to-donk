@@ -9,7 +9,7 @@ wheels/
 # Virtual environments
 .venv
 
-# Demo CS2 (besar, retensi FACEIT 30 hari; simpan di luar git)
+# Demo CS2 (besar, retensi FACEIT ±60 hari; simpan di luar git)
 demos/*
 !demos/.gitkeep
 *.dem
@@ -28,6 +28,9 @@ output/match/
 
 # Review AI coach (cache JSON ada di data/coach/)
 output/coach/
+
+# Ghost donk per match, bisa dibuat ulang (ghost --match <id>)
+output/ghost/
 
 # Secrets (mis. FACEIT Data API key)
 .env

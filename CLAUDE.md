@@ -7,7 +7,7 @@ Tool analisis demo CS2 pribadi untuk Zidan (FACEIT `jkowi`): membandingkan perma
 - `claude/research-brief.md`: riset sumber data, biaya, risiko visibility, dan hasil spike.
 
 ## Stack
-- Python 3.12 + uv, pytest. Entry point CLI: `road-to-donk import|ingest|list|report|coach|dashboard` (`cli.py`).
+- Python 3.12 + uv, pytest. Entry point CLI: `road-to-donk import|ingest|list|report|coach|ghost|dashboard` (`cli.py`).
 - awpy 3.7 (parser demo, ray-cast visibility), zstandard (demo `.dem.zst`), Polars + NumPy.
 - Penyimpanan: Parquet + `meta.json` per demo di `data/` (tanpa database).
 - Output: matplotlib (grafik 16:9), dashboard Streamlit lokal (`dashboard/`) dengan radar replay canvas HTML sendiri.

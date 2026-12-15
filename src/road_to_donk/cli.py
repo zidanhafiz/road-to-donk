@@ -1,4 +1,4 @@
-"""Entry point: `road-to-donk import|ingest|report|list|coach|dashboard`."""
+"""Entry point: `road-to-donk import|ingest|report|list|coach|ghost|dashboard`."""
 
 from __future__ import annotations
 
@@ -103,6 +103,19 @@ def _coach(args) -> int:
     return 1 if failed else 0
 
 
+def _ghost(args) -> int:
+    from road_to_donk import ghost
+    from road_to_donk.match_report import resolve_demo
+
+    pl.Config.set_tbl_rows(50)
+    if args.match == "all":
+        print(ghost.summary_by_map(ghost.ghost_table(args.player, k=args.k)))
+        return 0
+    demo_id = resolve_demo(args.match, args.player)
+    print(f"{ghost.write_report(demo_id, player=args.player, k=args.k)} dibuat")
+    return 0
+
+
 def _dashboard(args) -> int:
     import subprocess
 
@@ -149,6 +162,11 @@ def main(argv: list[str] | None = None) -> int:
     pc.add_argument("--model", help="ganti model untuk run ini, mis. claude-sonnet-5-5")
     pc.add_argument("--show-input", action="store_true", help="cetak JSON input tanpa memanggil API")
     pc.set_defaults(fn=_coach)
+    pg = sub.add_parser("ghost", help="engagement donk paling mirip untuk tiap engagement: output/ghost/<demo_id>.md")
+    pg.add_argument("--match", default="latest", help="demo_id (boleh awalannya), 'latest' (default), atau 'all' (ringkasan per map)")
+    pg.add_argument("--player", default="jkowi", choices=sorted(PLAYERS))
+    pg.add_argument("--k", type=int, default=3, help="jumlah engagement donk per engagement (default 3)")
+    pg.set_defaults(fn=_ghost)
     sub.add_parser("list", help="daftar demo yang sudah diproses").set_defaults(fn=_list)
     pd = sub.add_parser("dashboard", help="buka dashboard web lokal (Streamlit)")
     pd.add_argument("--port", type=int, default=8501)

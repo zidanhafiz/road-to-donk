@@ -97,6 +97,18 @@ DEATH_TAG_WEIGHTS = {
     "not_traded": 1,
 }
 
+# --- Ghost donk (lihat ghost.py untuk definisi konteks dan jarak) ---
+# Naikkan bila fitur konteks atau cara hitungnya berubah: cache context_<player>.parquet dibuat ulang.
+GHOST_CONTEXT_VERSION = 1
+# Skala jarak: selisih sebesar skala = 1 satuan jarak.
+GHOST_POS_SCALE = 300.0  # Hammer units, posisi pemain dan posisi musuh (3D)
+GHOST_Z_WEIGHT = 2.0  # selisih tinggi dikali ini (lantai berbeda di Nuke)
+GHOST_TIME_SCALE = 20.0  # detik jam ronde
+GHOST_ALIVE_SCALE = 1.5  # jumlah pemain hidup (per tim)
+GHOST_WEAPON_PENALTY = 1.0  # ditambahkan (dikuadratkan) bila kelas senjata berbeda
+GHOST_PISTOL_PENALTY = 2.0  # menggantikan di atas bila salah satunya pistol (ronde pistol/eco vs ronde beli)
+GHOST_K = 3  # jumlah engagement donk yang ditampilkan per engagement
+
 # --- AI coach (lihat coach.py) ---
 # Sonnet 5.5: review lebih jujur soal bukti dan latihan lebih konkret daripada Haiku 5.5
 # (perbandingan 15 Des 2026, ±$0,03 vs ±$0,003 per match). Haiku tetap bisa dipakai via --model.
