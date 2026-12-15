@@ -1,0 +1,326 @@
+/* Game Review in the radar replay: eval bar under the timeline, moments panel beside the radar. */
+
+.evalBar {
+  margin: 0 0 var(--space-2);
+}
+
+.evalChart {
+  position: relative;
+  height: 56px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: crosshair;
+}
+
+.evalSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.areaAhead {
+  fill: var(--c-good);
+  opacity: 0.22;
+}
+
+.areaBehind {
+  fill: var(--c-critical);
+  opacity: 0.22;
+}
+
+.midline {
+  stroke: var(--line-2);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.evalLine {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.stepDot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--surface);
+  pointer-events: none;
+}
+
+.ev_plant {
+  background: var(--c-warn);
+  width: 9px;
+  height: 9px;
+}
+
+.ev_round_end {
+  background: var(--ink-2);
+}
+
+.cursor {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  transform: translateX(-1px);
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 5px 9px;
+  font-size: 12px;
+  color: var(--ink);
+  background: var(--surface-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.momentTrack {
+  position: relative;
+  height: 22px;
+  margin-top: 3px;
+}
+
+.momentMark {
+  position: absolute;
+  top: 0;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  transform: translateX(-50%);
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 18px;
+  color: var(--ink-2);
+  background: var(--surface-2);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.momentMark.quiet {
+  min-width: 10px;
+  height: 10px;
+  top: 5px;
+  padding: 0;
+  line-height: 6px;
+  color: var(--ink-3);
+  background: var(--ink-3);
+}
+
+.momentMark:hover {
+  background: var(--surface-3);
+}
+
+.momentMark:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* radar + moments side by side; the panel takes the radar's height and scrolls */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--space-3);
+  align-items: stretch;
+}
+
+.panel {
+  position: relative;
+  min-height: 240px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.panelInner {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: var(--space-3);
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.count {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.empty {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  padding: 8px 10px;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font: inherit;
+}
+
+.item:hover {
+  background: var(--surface-3);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.item.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+
+.item.quiet {
+  background: transparent;
+  color: var(--ink-2);
+}
+
+.itemTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.itemTop svg {
+  flex: none;
+  color: var(--ink-2);
+}
+
+.vs {
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.clock {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.itemSub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid;
+  border-radius: 999px;
+}
+
+.badgeQuiet {
+  color: var(--ink-3);
+  border-color: var(--line-2);
+  font-weight: 500;
+}
+
+.wp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.decisive {
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chip {
+  padding: 1px 7px;
+  font-size: 11.5px;
+  color: var(--ink-2);
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+}
+
+.chipReason {
+  color: var(--ink);
+  border-color: var(--ink-3);
+}
+
+@media (max-width: 1100px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panelInner {
+    position: static;
+    max-height: 420px;
+  }
+}

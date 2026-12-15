@@ -28,6 +28,12 @@ export function speedParam(v: string | null | undefined): number {
 /** ?transparent=1: no page background, for an overlay on top of the game or camera. */
 export const isTransparent = (search: URLSearchParams) => flag(search.get("transparent"));
 
+/** ?fog=: "reality" or "view" (any case); anything else is off. */
+export function fogParam(v: string | null | undefined): "reality" | "view" | undefined {
+  const f = v?.trim().toLowerCase();
+  return f === "reality" || f === "view" ? f : undefined;
+}
+
 export interface ReplayOptions {
   /** whose replay; undefined = the API's default player */
   player?: Player;
@@ -42,11 +48,13 @@ export interface ReplayOptions {
   /** clip: first and last tick to play (clamped to the round later) */
   from?: number;
   to?: number;
+  /** fog of war: "reality" (hindsight marked) or "view" (only what the player knew); off when missing */
+  fog?: "reality" | "view";
 }
 
 /**
  * Options of /obs/replay/:demo/:round. The same picks as /replay (?player=&ghost=&rank=&t=) plus
- * ?autoplay=1, ?speed=, ?loop=1, ?from=, ?to= (ticks).
+ * ?autoplay=1, ?speed=, ?loop=1, ?from=, ?to= (ticks), ?fog=reality|view.
  */
 export function parseReplayOptions(search: URLSearchParams): ReplayOptions {
   const player = search.get("player");
@@ -61,6 +69,7 @@ export function parseReplayOptions(search: URLSearchParams): ReplayOptions {
     loop: flag(search.get("loop")),
     from: intParam(search.get("from")),
     to: intParam(search.get("to")),
+    fog: fogParam(search.get("fog")),
   };
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BODY, PAGE, REPLAY_RADAR_BOX, STAGE, VS_PANEL, VS_TABLE_PX, fitSize, innerSize, panelChart, progressPanels } from "./layout";
-import { flag, intParam, isTransparent, parsePlayer, parseReplayOptions, speedParam } from "./params";
+import { flag, fogParam, intParam, isTransparent, parsePlayer, parseReplayOptions, speedParam } from "./params";
 
 const q = (s: string) => new URLSearchParams(s);
 
@@ -22,6 +22,13 @@ describe("OBS query parameters", () => {
     expect(speedParam("100")).toBe(8);
     expect(speedParam("0.01")).toBe(0.1);
     for (const bad of [null, "", "0", "-1", "fast", "NaN", "Infinity"]) expect(speedParam(bad)).toBe(1);
+  });
+
+  it("reads the fog of war mode", () => {
+    expect(fogParam("view")).toBe("view");
+    expect(fogParam(" Reality ")).toBe("reality");
+    for (const off of [null, "", "1", "fog"]) expect(fogParam(off)).toBeUndefined();
+    expect(parseReplayOptions(q("fog=view")).fog).toBe("view");
   });
 
   it("parses a full replay URL", () => {

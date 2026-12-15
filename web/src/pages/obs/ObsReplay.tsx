@@ -98,6 +98,7 @@ function Stage({
   autoplay,
   speed,
   loop,
+  fog,
   ghostLoose,
   ghostMissing,
   transparent,
@@ -108,6 +109,7 @@ function Stage({
   autoplay: boolean;
   speed: number;
   loop: boolean;
+  fog?: "reality" | "view";
   ghostLoose?: boolean;
   ghostMissing: boolean;
   transparent: boolean;
@@ -135,6 +137,7 @@ function Stage({
           autoplay={autoplay}
           speed={speed}
           loop={loop}
+          fog={fog}
           width={size.width}
           height={size.height}
           onTick={onTick}
@@ -146,7 +149,8 @@ function Stage({
 
 /**
  * /obs/replay/:demoId/:round — the radar replay for an OBS browser source. Same picks as /replay
- * (?player=&ghost=&rank=&t=) plus ?autoplay=1 ?speed= ?loop=1 ?from= ?to= (ticks), ?transparent=1, ?lang=.
+ * (?player=&ghost=&rank=&t=) plus ?autoplay=1 ?speed= ?loop=1 ?from= ?to= (ticks), ?fog=reality|view,
+ * ?transparent=1, ?lang=.
  */
 export function ObsReplay() {
   const { t } = useTranslation();
@@ -191,6 +195,7 @@ export function ObsReplay() {
           autoplay={o.autoplay}
           speed={o.speed}
           loop={o.loop}
+          fog={o.fog}
           ghostLoose={!!ghost?.loose}
           ghostMissing={ghostMissing}
           transparent={transparent}

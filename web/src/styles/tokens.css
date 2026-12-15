@@ -18,6 +18,9 @@
   --c-critical: #ff5d5d;
   --c-warn: #f2b134;
   --c-info: #5aa2f2;
+  /* moment labels of the Game Review (with good, warn, critical): always shown with a glyph and the label's name */
+  --c-review-great: #4fd1e8;
+  --c-review-mistake: #ff8a3d;
 
   /* brand accent: buttons, active navigation, focus. Never a chart series. */
   --accent: #f2b134;

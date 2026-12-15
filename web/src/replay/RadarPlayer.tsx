@@ -1,8 +1,13 @@
-import { Check, Copy, Pause, Play, Rewind, FastForward } from "lucide-react";
+import { Activity, Check, Copy, Eye, EyeOff, FastForward, ListChecks, Pause, Play, Rewind } from "lucide-react";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { translated } from "../i18n/deathNote";
 import { useFormat } from "../i18n/useFormat";
+import { EvalBar } from "../review/EvalBar";
+import { type ReviewOptions, type RoundReview, activeMoment, displayPct, stepIndex } from "../review/model";
+import { MomentsPanel } from "../review/MomentsPanel";
+import reviewStyles from "../review/review.module.css";
+import { cx } from "../ui/helpers";
 import { canvasSize, drawFrame } from "./draw";
 import { type Mark, type Replay, clampTick, clock, jumpBefore, timelineMarks } from "./engine";
 import { useCanvasText, useRadarImages } from "./hooks";
@@ -90,8 +95,68 @@ const Timeline = memo(function Timeline({
   );
 });
 
-/** Radar replay of one round: canvas, controls, timeline. Names from demos are only ever text. */
-export function RadarPlayer({ replay: P }: { replay: Replay }) {
+/** Game Review toggles in the toolbar: eval bar, moments panel, fog of war (all URL options of the page). */
+function ReviewToggles({ options, hasFog, onOptions }: { options: ReviewOptions; hasFog: boolean; onOptions: (p: Partial<ReviewOptions>) => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.toggle}
+        aria-pressed={options.evalBar}
+        title={t("gameReview.evalBarTitle")}
+        onClick={() => onOptions({ evalBar: !options.evalBar })}
+      >
+        <Activity size={15} aria-hidden />
+        {t("gameReview.evalBar")}
+      </button>
+      <button
+        type="button"
+        className={styles.toggle}
+        aria-pressed={options.moments}
+        title={t("gameReview.momentsTitle")}
+        onClick={() => onOptions({ moments: !options.moments })}
+      >
+        <ListChecks size={15} aria-hidden />
+        {t("gameReview.moments")}
+      </button>
+      <span className={styles.pair} role="radiogroup" aria-label={t("gameReview.fog")} title={hasFog ? undefined : t("gameReview.fogUnavailable")}>
+        {(["reality", "view"] as const).map((f) => (
+          <button
+            key={f}
+            type="button"
+            role="radio"
+            className={styles.toggle}
+            aria-checked={hasFog && options.fog === f}
+            disabled={!hasFog}
+            title={hasFog ? t(f === "view" ? "gameReview.fogViewTitle" : "gameReview.fogRealityTitle") : t("gameReview.fogUnavailable")}
+            onClick={() => onOptions({ fog: f })}
+          >
+            {f === "view" ? <EyeOff size={15} aria-hidden /> : <Eye size={15} aria-hidden />}
+            {t(f === "view" ? "gameReview.fogView" : "gameReview.fogReality")}
+          </button>
+        ))}
+      </span>
+    </>
+  );
+}
+
+/**
+ * Radar replay of one round: canvas, controls, timeline. Names from demos are only ever text.
+ * With `review` (Phase 7 G10): eval bar under the timeline, moments beside the radar, fog of war;
+ * `options` say what is shown and `onOptions` changes them (the page keeps them in the URL).
+ */
+export function RadarPlayer({
+  replay: P,
+  review,
+  options,
+  onOptions,
+}: {
+  replay: Replay;
+  review?: RoundReview | null;
+  options?: ReviewOptions;
+  onOptions?: (patch: Partial<ReviewOptions>) => void;
+}) {
   const { t } = useTranslation();
   const fmt = useFormat();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -104,11 +169,12 @@ export function RadarPlayer({ replay: P }: { replay: Replay }) {
   useFitToWindow(canvasRef);
 
   const text = useCanvasText();
+  const fog = options && P.fog ? options.fog : undefined;
 
   const redraw = useCallback(() => {
     const ctx = canvasRef.current?.getContext("2d");
-    if (ctx) drawFrame(ctx, P, cur.current, radars.current, text);
-  }, [P, radars, text]);
+    if (ctx) drawFrame(ctx, P, cur.current, radars.current, text, { fog });
+  }, [P, radars, text, fog]);
 
   const seek = useCallback(
     (to: number) => {
@@ -181,6 +247,11 @@ export function RadarPlayer({ replay: P }: { replay: Replay }) {
   const c = clock(P, tick);
   const size = canvasSize(P);
   const G = P.ghost;
+  const steps = review?.steps ?? [];
+  const showEval = !!options?.evalBar && steps.length > 0;
+  const showMoments = !!options?.moments && !!review;
+  const moments = review?.moments ?? [];
+  const active = showMoments ? activeMoment(moments, tick, P.t0, P.tick_rate) : null;
 
   return (
     <div>
@@ -204,10 +275,16 @@ export function RadarPlayer({ replay: P }: { replay: Replay }) {
             </option>
           ))}
         </select>
+        {options && onOptions && <ReviewToggles options={options} hasFog={!!P.fog} onOptions={onOptions} />}
         <div className={styles.hud}>
           <span>
             {t("replay.round")} <b>{P.round}</b>
           </span>
+          {showEval && (
+            <span>
+              {t("gameReview.winChance")} <b>{displayPct(steps[stepIndex(steps, tick)].wp)}%</b>
+            </span>
+          )}
           <span>
             {t("replay.time")} <b>{c.text}</b> {c.ended && t("replay.ended")}
           </span>
@@ -219,7 +296,20 @@ export function RadarPlayer({ replay: P }: { replay: Replay }) {
         </div>
       </div>
       <Timeline P={P} tick={tick} onSeek={seek} />
-      <canvas ref={canvasRef} className={styles.canvas} width={size.width} height={size.height} />
+      {showEval && <EvalBar steps={steps} moments={moments} t0={P.t0} t1={P.t1} tick={tick} tickRate={P.tick_rate} onSeek={seek} />}
+      <div className={cx(showMoments && reviewStyles.stage)}>
+        <canvas ref={canvasRef} className={styles.canvas} width={size.width} height={size.height} />
+        {showMoments && (
+          <MomentsPanel
+            moments={moments}
+            decisiveIdx={review?.decisive_idx ?? null}
+            activeIdx={active}
+            t0={P.t0}
+            tickRate={P.tick_rate}
+            onSeek={seek}
+          />
+        )}
+      </div>
       <div className={styles.legend}>
         <span>
           <span className={styles.dot} style={{ background: "var(--c-ct)" }} />
@@ -240,6 +330,8 @@ export function RadarPlayer({ replay: P }: { replay: Replay }) {
             {t("replay.legendGhost")}
           </span>
         )}
+        {fog === "reality" && <span>{t("gameReview.legendReality")}</span>}
+        {fog === "view" && <span>{t("gameReview.legendView", { s: fmt.number(P.fog?.memory_s ?? 0, 0) })}</span>}
       </div>
       {G && (
         <div className={styles.legend}>

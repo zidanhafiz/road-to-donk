@@ -68,3 +68,49 @@ describe("canvas drawing", () => {
     expect(texts(after.calls)).not.toContain("donk (ghost)");
   });
 });
+
+describe("fog of war on the canvas", () => {
+  // enemy "2": unknown at frame 0, seen at frame 1, radar memory at frame 2 (last known at 300, 310)
+  const fog = { viewer: "1", memory_s: 10, enemies: [{ sid: "2", states: "031", memory: [[2, 300, 310, 0, 1006]] }] };
+  const P = makeReplay({ fog });
+  const R = { upper: null, lower: null };
+  const arcs = (calls: { fn: string; args: unknown[] }[]) => calls.filter((c) => c.fn === "arc").map((c) => [c.args[0], c.args[1]]);
+
+  it("draws everyone as before when the fog is off", () => {
+    const { ctx, calls } = recorder();
+    drawFrame(ctx, P, 1000, R, TEXT);
+    expect(texts(calls)).toContain(`${EVIL} 80`);
+    expect(calls.some((c) => c.fn === "setLineDash" && (c.args[0] as number[]).length)).toBe(false);
+  });
+
+  it("your view: hides an unknown enemy, draws a remembered one at its last known position", () => {
+    const unknown = recorder();
+    drawFrame(unknown.ctx, P, 1000, R, TEXT, { fog: "view" });
+    expect(texts(unknown.calls)).not.toContain(`${EVIL} 80`);
+    expect(texts(unknown.calls).some((s) => String(s).startsWith(EVIL))).toBe(false);
+    expect(texts(unknown.calls)).toContain("jkowi"); // the player is always drawn
+    const memory = recorder();
+    drawFrame(memory.ctx, P, 1008, R, TEXT, { fog: "view" });
+    expect(texts(memory.calls)).toEqual(expect.arrayContaining(["?", EVIL])); // name only: health was not known
+    expect(arcs(memory.calls)).toContainEqual([300, 310]);
+    expect(arcs(memory.calls)).not.toContainEqual([500, 500]); // not at the true position
+    const seen = recorder();
+    drawFrame(seen.ctx, P, 1004, R, TEXT, { fog: "view" });
+    expect(texts(seen.calls)).toContain(EVIL); // seen: true position, no health
+    expect(arcs(seen.calls)).toContainEqual([500, 500]);
+  });
+
+  it("reality: everyone at the true position, the unknown enemy marked as hindsight", () => {
+    const { ctx, calls } = recorder();
+    drawFrame(ctx, P, 1000, R, TEXT, { fog: "reality" });
+    expect(texts(calls)).toContain(`${EVIL} 80`);
+    expect(arcs(calls)).toContainEqual([500, 500]);
+    expect(calls.some((c) => c.fn === "setLineDash" && (c.args[0] as number[]).length)).toBe(true); // dashed ring
+  });
+
+  it("is off for a replay without fog data, whatever the option", () => {
+    const { ctx, calls } = recorder();
+    drawFrame(ctx, makeReplay({ fog: null }), 1000, R, TEXT, { fog: "view" });
+    expect(texts(calls)).toContain(`${EVIL} 80`);
+  });
+});
