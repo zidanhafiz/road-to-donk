@@ -153,3 +153,11 @@ def env_value(name: str, env_file: Path = ENV_FILE) -> str | None:
 
 def player_by_steamid(steamid: int) -> Player | None:
     return next((p for p in PLAYERS.values() if p.steamid == steamid), None)
+
+
+# --- Phase 7 G0: labels ---
+# Hand labels cannot be rebuilt from the demos, so they live outside data/ and are committed
+# (no player nicknames in them). See labels.py.
+LABELS_DIR = ROOT / "labels"
+# A death tag whose labelled precision (correct / labelled) is below this is flagged for fixing.
+TAG_PRECISION_MIN = 0.70

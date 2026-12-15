@@ -16,7 +16,7 @@ import numpy as np  # noqa: E402
 import polars as pl  # noqa: E402
 
 from road_to_donk import benchmark as bm  # noqa: E402
-from road_to_donk import store  # noqa: E402
+from road_to_donk import labels, store  # noqa: E402
 from road_to_donk.benchmark import Filters  # noqa: E402
 from road_to_donk.config import APPEAR_EDGE_DEG, OUTPUT_DIR  # noqa: E402
 
@@ -130,6 +130,8 @@ def build_report(out: Path = OUTPUT_DIR, filters: Filters = Filters()) -> dict[s
         for name, df in tabs.items():
             df.write_csv(out / f"{name}.csv")
     target = out / ("summary_filter.md" if filtered else "summary.md")
+    # Hand-label check of the death tags (G0): all labels, so only in the unfiltered summary
+    label_md = None if filtered else labels.precision_md(labels.read(), D)
     target.write_text(
         f"# jkowi vs donk ({filters.describe()})\n\n" + DEFINITIONS +
         "\n## Ringkasan\n\n" + bm.md(tabs["overview"]) +
@@ -144,7 +146,8 @@ def build_report(out: Path = OUTPUT_DIR, filters: Filters = Filters()) -> dict[s
         "\n\n## Mekanik per appear_type (set engaged)\n\n" + bm.md(tabs["mechanics_per_appear"]) +
         "\n\n## Mekanik per map (set engaged)\n\n" + bm.md(tabs["mechanics_per_map"]) +
         "\n\n## Flag spotted vs ray-cast (semua engagement yang punya flag spotted)\n\n"
-        "spotted - first_seen (ms); positif = flag spotted lebih telat.\n\n" + bm.md(tabs["spotted_vs_raycast"]) + "\n",
+        "spotted - first_seen (ms); positif = flag spotted lebih telat.\n\n" + bm.md(tabs["spotted_vs_raycast"]) + "\n"
+        + ("\n" + label_md if label_md else ""),
         encoding="utf-8",
     )
     if not filtered:
