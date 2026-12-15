@@ -117,7 +117,7 @@
       "pctUsual": "% you usually",
       "pctDonk": "% donk FACEIT"
     },
-    "deathsTitle": "Deaths, in priority order",
+    "deathsTitle": "Deaths, costliest first",
     "deathsCaptionBefore": "In CS2:",
     "deathsCaptionAfter": ", then copy a demo_gototick command (5 seconds before the death).",
     "deathHead": "#{{rank}} · Round {{round}} · {{time}}",
@@ -127,6 +127,17 @@
     "radarTitle": "Watch this moment in the radar replay",
     "copyTitle": "Click to copy, then paste into the CS2 console while the demo plays",
     "copied": "copied"
+  },
+  "deathCost": {
+    "total": "Win probability lost",
+    "rounds": "≈ {{n}} rounds",
+    "totalSub": "over {{n}} deaths (sum of the drops; 1 round = 100%)",
+    "totalNone": "no death has a win probability",
+    "beforeAfter": "{{before}} → {{after}}",
+    "tip": "Your team's win probability: {{before}} before this death, {{after}} after (from {{n}} similar game states in all demos)",
+    "tipLast": "Your team's win probability: {{before}} before this death, {{after}} after: you were the last one alive, the round is lost",
+    "none": "no win probability (the round was already decided)",
+    "caption": "Win probability = how often teams in the same situation (players alive, bomb, buy, time) won the round, over all demos; rounded to 5%. Deaths are ordered by how much they cost."
   },
   "labels": {
     "correct": "{{tag}}: correct",

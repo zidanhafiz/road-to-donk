@@ -1,9 +1,9 @@
 import i18n from "i18next";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ApiError } from "../api/client";
+import { ApiError, type Schemas } from "../api/client";
 import { makeFormat } from "../i18n/format";
 import { resources } from "../i18n/resources";
-import { coachError, dateTime, isPlayer, killerText, localizeCost, matchHref, paragraphs, replayHref } from "./helpers";
+import { coachError, dateTime, deathNumber, isPlayer, killerText, localizeCost, matchHref, paragraphs, replayHref, wpPct } from "./helpers";
 
 const t = i18n.t.bind(i18n);
 
@@ -84,5 +84,18 @@ describe("paragraphs", () => {
   it("splits on blank lines and drops empty ones", () => {
     expect(paragraphs("a\nb\n\n  c  \n\n\n")).toEqual(["a\nb", "c"]);
     expect(paragraphs("")).toEqual([]);
+  });
+});
+
+describe("win probability", () => {
+  it("rounds to 5% like the report (halves up)", () => {
+    expect([0, 0.024, 0.026, 0.474, 0.99, 1].map(wpPct)).toEqual([0, 0, 5, 45, 100, 100]);
+    expect(wpPct(null)).toBeNull();
+  });
+
+  it("maps the coach's death number to the page's cost number", () => {
+    const d = (rank: number, cost_rank: number) => ({ rank, cost_rank }) as Schemas["Death"];
+    const deaths = [d(3, 1), d(1, 2), d(2, 3)];
+    expect([1, 2, 3, 9].map((n) => deathNumber(deaths, n))).toEqual([2, 3, 1, 9]);
   });
 });

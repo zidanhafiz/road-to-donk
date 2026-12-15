@@ -117,7 +117,7 @@
       "pctUsual": "% kamu biasanya",
       "pctDonk": "% donk FACEIT"
     },
-    "deathsTitle": "Kematian, urut prioritas",
+    "deathsTitle": "Kematian, termahal dulu",
     "deathsCaptionBefore": "Di CS2:",
     "deathsCaptionAfter": ", lalu salin perintah demo_gototick (5 detik sebelum mati).",
     "deathHead": "#{{rank}} · Ronde {{round}} · {{time}}",
@@ -127,6 +127,17 @@
     "radarTitle": "Tonton momen ini di radar replay",
     "copyTitle": "Klik untuk menyalin, lalu tempel di konsol CS2 saat demo diputar",
     "copied": "tersalin"
+  },
+  "deathCost": {
+    "total": "Peluang menang hilang",
+    "rounds": "≈ {{n}} ronde",
+    "totalSub": "dari {{n}} kematian (jumlah penurunan; 1 ronde = 100%)",
+    "totalNone": "tidak ada kematian yang punya peluang menang",
+    "beforeAfter": "{{before}} → {{after}}",
+    "tip": "Peluang menang tim kamu: {{before}} sebelum mati, {{after}} sesudahnya (dari {{n}} situasi serupa di semua demo)",
+    "tipLast": "Peluang menang tim kamu: {{before}} sebelum mati, {{after}} sesudahnya: kamu pemain terakhir yang hidup, ronde kalah",
+    "none": "tanpa peluang menang (ronde sudah selesai)",
+    "caption": "Peluang menang = seberapa sering tim dalam situasi yang sama (jumlah hidup, bom, buy, waktu) memenangkan ronde, dari semua demo; dibulatkan ke 5%. Kematian diurutkan dari yang paling mahal."
   },
   "labels": {
     "correct": "{{tag}}: benar",

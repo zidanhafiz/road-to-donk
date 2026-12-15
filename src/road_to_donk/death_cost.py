@@ -30,6 +30,8 @@ MATCH SUMMARY
 
 from __future__ import annotations
 
+import math
+
 import polars as pl
 
 from road_to_donk import winprob
@@ -81,8 +83,9 @@ def summarize(deaths: list[dict], top: int = DEATH_SUMMARY_TOP) -> dict:
 
 
 def pct_step(p: float | None, step: int = WP_DISPLAY_STEP) -> int | None:
-    """A probability (0-1) as whole percent rounded to `step` points, as the UI and report show it."""
-    return None if p is None else int(round(p * 100 / step) * step)
+    """A probability (0-1) as whole percent rounded to `step` points, halves up (the same formula as
+    wpPct in web/src/match/helpers.ts, so the report and the UI show the same numbers)."""
+    return None if p is None else int(math.floor(p * 100 / step + 0.5) * step)
 
 
 def before_after(d: dict) -> str:

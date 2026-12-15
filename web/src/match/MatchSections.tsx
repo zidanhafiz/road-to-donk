@@ -9,7 +9,8 @@ import { useFormat } from "../i18n/useFormat";
 import { Meter, Notice } from "../ui";
 import { compare, cx, toneClass, ui } from "../ui/helpers";
 import { CopyGoto } from "./CopyGoto";
-import { type Player, killerText, labelProgress, replayHref } from "./helpers";
+import { WpDrop } from "./DeathCost";
+import { type Player, deathAnchor, killerText, labelProgress, replayHref } from "./helpers";
 import styles from "./match.module.css";
 import { TagLabels } from "./TagLabels";
 
@@ -173,7 +174,7 @@ export function RoundStrip({ rounds, ctx }: { rounds: Round[]; ctx: LinkCtx }) {
   );
 }
 
-/** Deaths ranked by priority (the API order): what killed you, the tags, the numbers, and where to rewatch. */
+/** Deaths, costliest first (the API order, by win probability lost): what killed you, what it cost, the tags, the numbers, and where to rewatch. */
 export function DeathList({ deaths, ctx }: { deaths: Death[]; ctx: LinkCtx }) {
   const { t } = useTranslation();
   const fmt = useFormat();
@@ -185,14 +186,15 @@ export function DeathList({ deaths, ctx }: { deaths: Death[]; ctx: LinkCtx }) {
     <>
       <ol className={styles.cards}>
         {deaths.map((d) => (
-          <li key={`${d.round}-${d.goto_tick}`} className={styles.card}>
-            <span className={styles.rank}>{d.rank}</span>
+          <li key={`${d.round}-${d.goto_tick}`} id={deathAnchor(d.cost_rank)} className={styles.card}>
+            <span className={styles.rank}>{d.cost_rank}</span>
             <div className={styles.cardBody}>
               <div className={styles.cardTop}>
-                <p className={styles.head}>{t("matchReview.deathHead", { rank: d.rank, round: d.round, time: d.time })}</p>
+                <p className={styles.head}>{t("matchReview.deathHead", { rank: d.cost_rank, round: d.round, time: d.time })}</p>
                 <p className={styles.sub}>
                   <Skull size={13} aria-hidden /> {killerText(d.killer, d.killer_weapon, d.headshot)}
                 </p>
+                <WpDrop d={d} />
               </div>
               <div className={ui.chips} aria-label={tagList(t, d.tags)}>
                 <TagLabels death={d} labels={labels.data} onSet={(l) => setLabel.mutate([l])} />

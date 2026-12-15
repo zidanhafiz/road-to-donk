@@ -8,7 +8,7 @@ import { useFormat } from "../i18n/useFormat";
 import { Loading, Notice } from "../ui";
 import { ui } from "../ui/helpers";
 import { CopyGoto } from "./CopyGoto";
-import { coachError, dateTime, localizeCost, paragraphs, replayHref } from "./helpers";
+import { coachError, dateTime, deathNumber, localizeCost, paragraphs, replayHref } from "./helpers";
 import type { LinkCtx } from "./MatchSections";
 import styles from "./match.module.css";
 
@@ -19,7 +19,9 @@ type Death = Schemas["Death"];
 export function CoachReview({ result, deaths, ctx }: { result: CoachResult; deaths: Death[]; ctx: LinkCtx }) {
   const { t } = useTranslation();
   const fmt = useFormat();
+  // the coach names deaths by its own number (rank); the page numbers them by cost (cost_rank)
   const byRank = new Map(deaths.map((d) => [d.rank, d]));
+  const num = (rank: number) => deathNumber(deaths, rank);
   const r = result.review;
   return (
     <>
@@ -52,7 +54,7 @@ export function CoachReview({ result, deaths, ctx }: { result: CoachResult; deat
         {r.mistakes.map((m, i) => (
           <li key={i}>
             <b>{m.title}</b>
-            {m.death_ranks.length > 0 && ` ${t("coach.deathRefs", { refs: m.death_ranks.map((n) => `#${n}`).join(", ") })}`}.{" "}
+            {m.death_ranks.length > 0 && ` ${t("coach.deathRefs", { refs: m.death_ranks.map((n) => `#${num(n)}`).join(", ") })}`}.{" "}
             {m.explanation}
           </li>
         ))}
@@ -65,10 +67,10 @@ export function CoachReview({ result, deaths, ctx }: { result: CoachResult; deat
       <div className={styles.cards}>
         {r.moments.map((m, i) => (
           <div key={i} className={styles.card}>
-            <span className={styles.rank}>{m.death_rank}</span>
+            <span className={styles.rank}>{num(m.death_rank)}</span>
             <div className={styles.cardBody}>
               <p className={styles.head}>
-                {t("matchReview.deathHead", { rank: m.death_rank, round: m.round, time: byRank.get(m.death_rank)?.time ?? "?" })}
+                {t("matchReview.deathHead", { rank: num(m.death_rank), round: m.round, time: byRank.get(m.death_rank)?.time ?? "?" })}
               </p>
               <p className={styles.note}>{m.what_to_watch}</p>
             </div>
