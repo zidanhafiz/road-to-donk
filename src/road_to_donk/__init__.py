@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from road-to-donk!")
+"""road-to-donk: analisis demo CS2 jkowi vs donk."""

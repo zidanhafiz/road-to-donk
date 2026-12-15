@@ -1,7 +1,7 @@
 [project]
 name = "road-to-donk"
 version = "0.1.0"
-description = "Add your description here"
+description = "Analisis demo CS2 pribadi: jkowi vs donk (visibility ray-cast, engagement, metrik mekanik)"
 readme = "README.md"
 authors = [
     { name = "zidanhafiz", email = "nadizsonata@gmail.com" }
@@ -10,13 +10,19 @@ requires-python = ">=3.12"
 dependencies = [
     "awpy>=3.7.0",
     "matplotlib>=3.11.2",
-    "pandas>=3.1.2",
+    "numpy>=2.5.5",
+    "polars>=2.2.0",
     "zstandard>=0.26.0",
 ]
 
 [project.scripts]
-road-to-donk = "road_to_donk:main"
+road-to-donk = "road_to_donk.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

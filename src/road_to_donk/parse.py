@@ -1,23 +1,28 @@
-"""Langkah 3 spike: parse kills, damages, shots, dan ticks untuk satu pemain target.
+"""Demo -> tabel mentah tingkat demo (semua pemain), tanpa analisis.
 
-Output per demo ke data/parsed/<demo_id>/:
-  kills.parquet, damages.parquet, shots.parquet  -> event yang melibatkan target
-  ticks.parquet                                  -> SEMUA pemain, tick live ronde saja
-                                                    (dibutuhkan untuk visibility musuh)
-  meta.json                                      -> map, tick rate, steamid target, slot pemain
+Hasil (lihat store.py untuk lokasi file):
+  rounds   ronde dari awpy
+  kills    semua kill
+  damages  semua damage
+  shots    semua tembakan
+  smokes   smoke (untuk cek LOS)
+  ticks    SEMUA pemain, hanya tick live ronde (freeze_end..end), kolom round_num
+  meta     map, tick rate, sumber (faceit/pro), slot spotted_mask per steamid, pemain target
 """
 
 from __future__ import annotations
 
-import json
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import polars as pl
 from awpy import Demo
 
+from road_to_donk.config import PLAYERS
+
 # Nama field mentah yang terbukti terisi (alias awpy seperti "pitch"/"spotted" kosong
-# di ticks(), lihat scripts/probe2.py dan probe3.py).
+# di ticks(), lihat scripts/archive/probe2.py dan probe3.py).
 TICK_PROPS = {
     "X": "x",
     "Y": "y",
@@ -38,134 +43,113 @@ TICK_PROPS = {
 
 _NUM = r"(-?[\d.]+(?:e-?\d+)?)"
 _QANGLE = rf"QAngle\({_NUM},\s*{_NUM},\s*{_NUM}\)"
+_FACEIT_NAME = re.compile(r"^\d+-([0-9a-f]{8})-[0-9a-f-]+$")
+
+
+def demo_id_from_path(path: Path) -> str:
+    """ID stabil dari nama file: 8 hex pertama UUID match FACEIT, atau nama file (slug)."""
+    stem = path.name.removesuffix(".zst").removesuffix(".dem")
+    m = _FACEIT_NAME.match(stem)
+    if m:
+        return m.group(1)
+    return re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-")
+
+
+def detect_source(header: dict) -> str:
+    """Server FACEIT menamai dirinya "FACEIT.com ..."; selain itu dianggap demo turnamen."""
+    return "faceit" if "faceit" in str(header.get("server_name", "")).lower() else "pro"
 
 
 @dataclass
-class Parsed:
+class ParsedDemo:
     demo_id: str
+    path: str
+    source: str
     map_name: str
     tick_rate: float
-    target_name: str
-    target_steamid: int
-    slots: dict[int, int]  # steamid -> bit index di spotted_mask
-    slot_agreement: float  # % kill di mana bit pembunuh menyala di mask korban
-    rounds: pl.DataFrame
-    kills: pl.DataFrame
-    damages: pl.DataFrame
-    shots: pl.DataFrame
-    ticks: pl.DataFrame
+    server_name: str
+    slots: dict[int, int]  # steamid -> bit di spotted_mask (= index controller - 1)
+    roster: dict[int, str]  # steamid -> nama in-game (bot tidak termasuk)
+    targets: list[str]  # key pemain di config.PLAYERS yang ada di demo ini
+    tables: dict[str, pl.DataFrame] = field(default_factory=dict)
+
+    def meta(self) -> dict:
+        return {
+            "demo_id": self.demo_id,
+            "path": self.path,
+            "source": self.source,
+            "map_name": self.map_name,
+            "tick_rate": self.tick_rate,
+            "server_name": self.server_name,
+            "slots": {str(k): v for k, v in self.slots.items()},
+            "roster": {str(k): v for k, v in self.roster.items()},
+            "targets": self.targets,
+        }
 
 
-def _live_ticks(ticks: pl.DataFrame, rounds: pl.DataFrame) -> pl.DataFrame:
+def live_ticks(ticks: pl.DataFrame, rounds: pl.DataFrame) -> pl.DataFrame:
     """Simpan hanya tick antara freeze_end dan end tiap ronde, beri kolom round_num."""
     live = rounds.filter(~pl.col("is_knife_round")).select(
         "round_num", pl.col("freeze_end_tick").alias("_s"), pl.col("end_tick").alias("_e")
     )
-    out = ticks.sort("tick").join_asof(
-        live.sort("_s"), left_on="tick", right_on="_s", strategy="backward"
-    )
+    out = ticks.sort("tick").join_asof(live.sort("_s"), left_on="tick", right_on="_s", strategy="backward")
     return out.filter(pl.col("tick") <= pl.col("_e")).drop("_s", "_e")
 
 
-def _infer_slots(ticks: pl.DataFrame, kills: pl.DataFrame) -> tuple[dict[int, int], float]:
-    """Tebak bit slot tiap pemain: modus bit yang menyala di mask korban 1 tick sebelum mati,
-    yang tidak ada di kill lain dengan pembunuh berbeda. Dikembalikan juga tingkat kecocokan."""
-    k = kills.filter(
-        pl.col("attacker_steamid").is_not_null()
-        & (pl.col("attacker_steamid") != pl.col("victim_steamid"))
-    ).select(
-        (pl.col("tick") - 1).alias("tick"),
-        pl.col("victim_steamid").alias("steamid"),
-        "attacker_steamid",
+def controller_slots(demo: Demo) -> dict[int, int]:
+    """Bit spotted_mask tiap pemain = entity index CCSPlayerController - 1.
+
+    Dicek terhadap tebakan empiris spike (modus bit di mask korban saat kill): cocok 60/60
+    pemain di 6 demo spike. Bot (steamid 0) tidak dipetakan.
+    """
+    ents = demo.ticks(["m_steamID"], players_only=False)
+    ctrl = (
+        ents.filter((pl.col("class_name") == "CCSPlayerController") & (pl.col("m_steamID") > 0))
+        .group_by("m_steamID")
+        .agg(pl.col("entity_id").mode().first().alias("ent"), pl.col("entity_id").n_unique().alias("n"))
     )
-    m = k.join(ticks.select("tick", "steamid", "spotted_mask"), on=["tick", "steamid"])
-    votes: dict[int, dict[int, int]] = {}
-    for att, mask in m.select("attacker_steamid", "spotted_mask").iter_rows():
-        if not mask:
-            continue
-        for b in range(64):
-            if mask >> b & 1:
-                votes.setdefault(att, {}).setdefault(b, 0)
-                votes[att][b] += 1
-    # Pilih bit dengan suara terbanyak; selesaikan konflik secara rakus.
-    slots: dict[int, int] = {}
-    taken: set[int] = set()
-    for att, v in sorted(votes.items(), key=lambda kv: -max(kv[1].values())):
-        for b, _ in sorted(v.items(), key=lambda bv: -bv[1]):
-            if b not in taken:
-                slots[att] = b
-                taken.add(b)
-                break
-    ok = [
-        bool(mask >> slots[att] & 1)
-        for att, mask in m.select("attacker_steamid", "spotted_mask").iter_rows()
-        if att in slots
-    ]
-    return slots, (sum(ok) / len(ok) if ok else float("nan"))
+    del ents
+    multi = ctrl.filter(pl.col("n") > 1)
+    if not multi.is_empty():
+        print(f"  peringatan: {multi.height} pemain punya >1 controller; dipakai yang paling sering")
+    return {int(s): int(e) - 1 for s, e in ctrl.select("m_steamID", "ent").iter_rows()}
 
 
-def parse_demo(path: Path, target_name: str) -> Parsed:
+def parse_demo(path: Path, source: str | None = None) -> ParsedDemo:
     demo = Demo(path)
-    demo.load("rounds", "kills", "damages", "shots", "players")
+    demo.load("rounds", "kills", "damages", "shots", "players", "smokes")
+    header = demo.header
 
-    players = demo.players
-    match = players.filter(pl.col("name").str.to_lowercase() == target_name.lower())
-    if match.is_empty():
-        raise ValueError(f"{target_name} tidak ada di {path.name}: {players['name'].to_list()}")
-    sid = int(match["steamid"][0])
+    roster = {
+        int(s): n for s, n in demo.players.select("steamid", "name").iter_rows() if s and int(s) > 0
+    }
+    targets = [p.key for p in PLAYERS.values() if p.steamid in roster]
 
     raw = demo.ticks(list(TICK_PROPS))
     ticks = raw.rename(TICK_PROPS).with_columns(
         pl.col("eye_angles").str.extract(_QANGLE, 1).cast(pl.Float64).alias("pitch"),
         pl.col("eye_angles").str.extract(_QANGLE, 2).cast(pl.Float64).alias("yaw"),
         pl.col("spotted_mask").cast(pl.UInt64),
+        pl.col("steamid").cast(pl.UInt64),
     ).drop("eye_angles")
-    ticks = _live_ticks(ticks, demo.rounds)
+    ticks = live_ticks(ticks, demo.rounds)
 
-    slots, agree = _infer_slots(ticks, demo.kills)
-
-    involves = (pl.col("attacker_steamid") == sid) | (pl.col("victim_steamid") == sid)
-    return Parsed(
-        demo_id=path.stem.split("-")[1] if "-" in path.stem else path.stem,
-        map_name=demo.header.get("map_name", "?"),
-        tick_rate=demo.tick_rate,
-        target_name=target_name,
-        target_steamid=sid,
-        slots=slots,
-        slot_agreement=agree,
-        rounds=demo.rounds,
-        kills=demo.kills.filter(involves),
-        damages=demo.damages.filter(involves),
-        shots=demo.shots.filter(pl.col("steamid") == sid),
-        ticks=ticks,
+    return ParsedDemo(
+        demo_id=demo_id_from_path(path),
+        path=str(path),
+        source=source or detect_source(header),
+        map_name=header.get("map_name", "?"),
+        tick_rate=float(demo.tick_rate),
+        server_name=str(header.get("server_name", "")),
+        slots=controller_slots(demo),
+        roster=roster,
+        targets=targets,
+        tables={
+            "rounds": demo.rounds,
+            "kills": demo.kills,
+            "damages": demo.damages,
+            "shots": demo.shots,
+            "smokes": demo.smokes,
+            "ticks": ticks,
+        },
     )
-
-
-def save(p: Parsed, out_root: Path = Path("data/parsed")) -> Path:
-    out = out_root / f"{p.target_name}_{p.map_name}_{p.demo_id}"
-    out.mkdir(parents=True, exist_ok=True)
-    for name in ("rounds", "kills", "damages", "shots", "ticks"):
-        getattr(p, name).write_parquet(out / f"{name}.parquet")
-    (out / "meta.json").write_text(
-        json.dumps(
-            {
-                "demo_id": p.demo_id,
-                "map_name": p.map_name,
-                "tick_rate": p.tick_rate,
-                "target_name": p.target_name,
-                "target_steamid": str(p.target_steamid),
-                "slots": {str(k): v for k, v in p.slots.items()},
-                "slot_agreement": p.slot_agreement,
-            },
-            indent=2,
-        )
-    )
-    return out
-
-
-def load(dir_: Path) -> dict:
-    meta = json.loads((dir_ / "meta.json").read_text())
-    meta["target_steamid"] = int(meta["target_steamid"])
-    meta["slots"] = {int(k): v for k, v in meta["slots"].items()}
-    frames = {n: pl.read_parquet(dir_ / f"{n}.parquet") for n in ("rounds", "kills", "damages", "shots", "ticks")}
-    return {**meta, **frames}

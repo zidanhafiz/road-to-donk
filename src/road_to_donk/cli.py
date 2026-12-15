@@ -1,0 +1,82 @@
+"""Entry point: `road-to-donk ingest|report|list`."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+import polars as pl
+
+from road_to_donk.config import DEMOS_DIR, PLAYERS, SOURCES
+
+
+def _ingest(args) -> int:
+    from road_to_donk import pipeline, store
+
+    paths = [Path(p) for p in args.demos] or pipeline.discover(DEMOS_DIR)
+    players = [args.player] if args.player else None
+    failed = 0
+    for p in paths:
+        try:
+            print(pipeline.ingest(p, players=players, source=args.source, force=args.force), flush=True)
+        except Exception as e:  # lanjut ke demo lain, laporkan di akhir
+            failed += 1
+            print(f"GAGAL {p}: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+    E, _ = store.rebuild_combined()
+    print(f"data/engagements.parquet: {E.height} engagement dari "
+          f"{E['demo_id'].n_unique() if E.height else 0} demo")
+    return 1 if failed else 0
+
+
+def _report(args) -> int:
+    from road_to_donk.report import build_report
+
+    tabs = build_report()
+    pl.Config.set_tbl_cols(20)
+    pl.Config.set_tbl_width_chars(200)
+    print(tabs["overview"])
+    print(tabs["mechanics_per_group"])
+    print("output/summary.md diperbarui")
+    return 0
+
+
+def _list(args) -> int:
+    from road_to_donk import store
+    from road_to_donk.config import PIPELINE_VERSION
+
+    rows = [
+        {"demo_id": m["demo_id"], "source": m["source"], "map": m["map_name"].removeprefix("de_"),
+         "targets": ",".join(m["targets"]), "done": ",".join(m.get("players_done", [])),
+         "version": m.get("pipeline_version"), "current": m.get("pipeline_version") == PIPELINE_VERSION}
+        for m in store.all_metas()
+    ]
+    pl.Config.set_tbl_rows(100)
+    print(pl.DataFrame(rows) if rows else "belum ada demo yang diproses")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    # Konsol Windows default cp1252 tidak bisa mencetak tabel polars / nama pemain unicode
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    ap =argparse.ArgumentParser(prog="road-to-donk", description="Analisis demo CS2: jkowi vs donk.")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    pi = sub.add_parser("ingest", help="proses demo baru (default: semua di demos/, rekursif)")
+    pi.add_argument("demos", nargs="*", help="file .dem atau .dem.zst")
+    pi.add_argument("--player", choices=sorted(PLAYERS), help="default: semua pemain target di demo")
+    pi.add_argument("--source", choices=SOURCES, help="default: dari header demo (server FACEIT atau bukan)")
+    pi.add_argument("--force", action="store_true", help="proses ulang meski sudah ada")
+    pi.set_defaults(fn=_ingest)
+
+    sub.add_parser("report", help="buat ulang output/ dari data/").set_defaults(fn=_report)
+    sub.add_parser("list", help="daftar demo yang sudah diproses").set_defaults(fn=_list)
+
+    args = ap.parse_args(argv)
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
