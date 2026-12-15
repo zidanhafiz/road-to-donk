@@ -15,7 +15,7 @@ def _rows(enemy, ticks, pos, spotted_from=None, round_num=1):
         dict(
             tick=t, round_num=round_num, t_team=3, tx=0.0, ty=0.0, tz=0.0, t_view=64.0,
             pitch=0.0, yaw=0.0, t_vx=10.0, t_vy=0.0, t_vz=0.0, t_scoped=False, t_flash=0.0,
-            enemy=enemy, e_team=2, ex=pos[0], ey=pos[1], ez=pos[2], e_view=64.0,
+            enemy=enemy, e_team=2, ex=pos[0], ey=pos[1], ez=pos[2], e_view=64.0, e_vx=0.0, e_vy=0.0,
             spotted=spotted_from is not None and t >= spotted_from,
             los=True, in_fov=True, ray_vis=True, dist=1000.0,
         )
@@ -57,7 +57,8 @@ def eng():
          "weapon": ["weapon_ak47", "weapon_ak47", "weapon_ak47"]},
         schema_overrides={"steamid": u},
     )
-    e = build_engagements(pairs, kills, damages, shots, target_steamid=T_SID, tick_rate=TR)
+    seen_by = pl.DataFrame(schema={"tick": pl.Int64, "round_num": pl.Int64, "viewer": pl.UInt64})
+    e = build_engagements(pairs, kills, damages, shots, seen_by=seen_by, target_steamid=T_SID, tick_rate=TR)
     return label(e, demo_id="d1", source="faceit", map_name="de_mirage", player="jkowi",
                  player_steamid=T_SID, roster={A_SID: "alice", B_SID: "bob"})
 

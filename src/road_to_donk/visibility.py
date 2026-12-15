@@ -93,6 +93,7 @@ def build_pairs(
         "tick", pl.col("steamid").alias("enemy"), pl.col("team_num").alias("e_team"),
         pl.col("x").alias("ex"), pl.col("y").alias("ey"), pl.col("z").alias("ez"),
         pl.col("view_z").alias("e_view"), "spotted_mask",
+        pl.col("vx").alias("e_vx"), pl.col("vy").alias("e_vy"),  # enemy velocity for peek_type
     )
     pairs = T.join(E, on="tick").filter(pl.col("t_team") != pl.col("e_team"))
     pairs = pairs.with_columns(

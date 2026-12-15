@@ -13,7 +13,7 @@ from pathlib import Path
 
 # Naikkan setiap kali definisi parse/engagement/metrik berubah.
 # Demo dengan versi lebih lama di data/ diproses ulang oleh `ingest`.
-PIPELINE_VERSION = 6  # 5: tabel economy dan bomb; 6: granat yang dibawa di ticks (konteks ghost)
+PIPELINE_VERSION = 7  # 5: tabel economy dan bomb; 6: granat yang dibawa di ticks (konteks ghost); 7: duel facts (peek_type, saw_first, prefire)
 
 
 def _project_root() -> Path:
@@ -153,3 +153,22 @@ def env_value(name: str, env_file: Path = ENV_FILE) -> str | None:
 
 def player_by_steamid(steamid: int) -> Player | None:
     return next((p for p in PLAYERS.values() if p.steamid == steamid), None)
+
+
+# --- Phase 7 G4: duel facts ---
+# See engagement.py for the definitions. Speeds are horizontal, in u/s.
+# peek_type window: mean speed of player and enemy over [first_seen - window, first_seen].
+# 0.5 s covers a swing plus counter-strafe (a peek ends slow, so the speed exactly at
+# first_seen would miss it) without reaching back into an earlier rotation.
+PEEK_WINDOW_SECONDS = 0.5
+# Mean speed <= this = still (holding). CS2 reference: full accuracy <= 34% of max speed
+# (73-77 u/s for rifles), crouch-walk ~34%, shift-walk 52% (112-125 u/s), run 215-250.
+# 100 sits between accurate/crouch movement and a shift-walk peek, so micro-adjustments
+# while holding stay "still" and any deliberate walk or run into the angle counts as moving.
+HOLD_MAX_SPEED = 100.0
+# prefire: a gun shot in [first_seen - PREFIRE_SECONDS, first_seen) aimed within
+# PREFIRE_MAX_DEG of the (still hidden) enemy's chest. 0.5 s = the shot is part of the peek,
+# not earlier spam. 5 deg ~ the width of a player model (~32 u) at ~370 u; at typical duel
+# distances (500-1500 u) it accepts shots aimed within ~1-3 body widths of the chest.
+PREFIRE_SECONDS = 0.5
+PREFIRE_MAX_DEG = 5.0

@@ -95,12 +95,12 @@ def ingest(path: Path, players: list[str] | None = None, source: str | None = No
         t0 = time.time()
         sid = PLAYERS[key].steamid
         pairs = build_pairs(tables["ticks"], sid, slots[sid], _checker(meta["map_name"]), tables["smokes"])
-        eng = build_engagements(pairs, tables["kills"], tables["damages"], tables["shots"],
+        seen_by = build_seen_by(tables["ticks"], sid, _checker(meta["map_name"]), tables["smokes"])
+        eng = build_engagements(pairs, tables["kills"], tables["damages"], tables["shots"], seen_by=seen_by,
                                 target_steamid=sid, tick_rate=meta["tick_rate"])
         eng = label(eng, demo_id=demo_id, source=meta["source"], map_name=meta["map_name"],
                     player=key, player_steamid=sid, roster=roster)
         met = engagement_metrics(eng, meta["tick_rate"])
-        seen_by = build_seen_by(tables["ticks"], sid, _checker(meta["map_name"]), tables["smokes"])
         dth = deaths_mod.build_deaths(
             player_steamid=sid, kills=tables["kills"], ticks=tables["ticks"], shots=tables["shots"],
             blinds=tables["blinds"], rounds=tables["rounds"], eng=eng, seen_by=seen_by, tick_rate=meta["tick_rate"],
