@@ -8,6 +8,9 @@ import {
   markedSteps,
   mmss,
   momentJump,
+  PANEL_FULL_MAX,
+  REVIEW_PARAMS,
+  panelLines,
   parseReviewOptions,
   stepArea,
   stepIndex,
@@ -62,6 +65,16 @@ describe("moments", () => {
     expect(activeMoment(R.moments, 1700 + 2 * 64 + 1, 1000, 64)).toBe(null);
   });
 
+  it("shows the most specific sentences in the panel: no headline or verdict while others follow", () => {
+    const [grenade, kill, death] = R.moments;
+    expect(panelLines(grenade).map((i) => i.key)).toEqual(["moment.grenade.thrown"]);
+    expect(panelLines(kill).map((i) => i.key)).toEqual(["context.saw_first.lead"]);
+    expect(panelLines(death).map((i) => i.key)).toEqual(["reason.moving_shot.last", "context.not_traded.alive", "hindsight.crossfire.count"]);
+    const good = { ...kill, text: kill.text.slice(0, 2) };
+    expect(panelLines(good).map((i) => i.key)).toEqual(["verdict.great"]);
+    expect(PANEL_FULL_MAX).toBe(2);
+  });
+
   it("writes the change between two rounded values with a sign", () => {
     expect(deltaText(0.537, 0.71)).toBe("+15");
     expect(deltaText(0.42, 0.12)).toBe("−30");
@@ -73,10 +86,20 @@ describe("moments", () => {
 
 describe("review options in the URL", () => {
   const q = (s: string) => new URLSearchParams(s);
-  it("defaults to eval bar and moments on, fog the player's view", () => {
-    expect(parseReviewOptions(q(""))).toEqual({ evalBar: true, moments: true, fog: "view" });
-    expect(parseReviewOptions(q("eval=0&moments=0&fog=reality"))).toEqual({ evalBar: false, moments: false, fog: "reality" });
-    expect(parseReviewOptions(q("fog=nonsense&eval=1"))).toEqual({ evalBar: true, moments: true, fog: "view" });
+  const DEFAULTS = { evalBar: true, moments: true, fog: "view", roundCard: true, coach: false };
+  it("defaults to eval bar, moments and round card on, fog the player's view, coaching off", () => {
+    expect(parseReviewOptions(q(""))).toEqual(DEFAULTS);
+    expect(parseReviewOptions(q("eval=0&moments=0&fog=reality&card=0&coach=1"))).toEqual({
+      evalBar: false, moments: false, fog: "reality", roundCard: false, coach: true,
+    });
+    expect(parseReviewOptions(q("fog=nonsense&eval=1&coach=yes&card=1"))).toEqual(DEFAULTS);
+  });
+
+  it("keeps coaching and the round card option when another option changes", () => {
+    expect(withReviewOptions(q("coach=1&card=0"), { fog: "reality" }).toString()).toBe("coach=1&card=0&fog=reality");
+    expect(withReviewOptions(q(""), { coach: true }).toString()).toBe("coach=1");
+    expect(withReviewOptions(q("coach=1"), { coach: false, roundCard: false }).toString()).toBe("card=0");
+    expect([...REVIEW_PARAMS].sort()).toEqual(["card", "coach", "eval", "fog", "moments"]);
   });
 
   it("changes one option and keeps the other params; defaults are left out of the URL", () => {

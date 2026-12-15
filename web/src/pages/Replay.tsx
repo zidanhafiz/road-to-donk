@@ -6,7 +6,7 @@ import { translated } from "../i18n/deathNote";
 import { useFormat } from "../i18n/useFormat";
 import { engagementLabel, ghostOptionLabel, groupByEngagement } from "../replay/ghostText";
 import { RadarPlayer } from "../replay/RadarPlayer";
-import { BAD_LABELS, parseReviewOptions, withReviewOptions } from "../review/model";
+import { BAD_LABELS, JUMP_BEFORE_S, REVIEW_PARAMS, parseReviewOptions, withReviewOptions } from "../review/model";
 import { Ghost, Skull } from "lucide-react";
 import { Card, ErrorNotice, Loading, Notice, PageHeader, SelectField } from "../ui";
 import { ui } from "../ui/helpers";
@@ -20,7 +20,9 @@ const intOrUndefined = (v: string | null | undefined) => (v != null && /^\d+$/.t
 /**
  * Radar replay page. Everything that picks what is shown lives in the URL, so a link (or an OBS
  * browser source) opens the same view: /replay/<demo>/<round>?player=&ghost=<query>&rank=&t=<tick>
- * plus the Game Review options ?eval=0 (no eval bar), ?moments=0 (no moments panel), ?fog=view.
+ * plus the Game Review options ?eval=0 (no eval bar), ?moments=0 (no moments panel), ?fog=reality
+ * (hindsight), ?card=0 (no round card at the round start), ?coach=1 (coaching mode). The review options
+ * stay when moving to another round or match.
  */
 export function Replay() {
   const { t } = useTranslation();
@@ -39,10 +41,11 @@ export function Replay() {
   const rounds = detail.data?.rounds ?? [];
   const round = intOrUndefined(params.round) ?? rounds[0]?.round_num;
 
-  /** Go to a view; `keep` carries over search params that still apply. */
+  /** Go to a view; the player, language and review options are carried over, `extra` adds params. */
   const go = (demo: string | undefined, rnd: number | undefined, extra: Record<string, string | undefined> = {}) => {
     const q = new URLSearchParams();
-    for (const [k, v] of Object.entries({ player: fromUrl ?? undefined, lang: search.get("lang") ?? undefined, ...extra })) {
+    const keep = Object.fromEntries(REVIEW_PARAMS.map((k) => [k, search.get(k) ?? undefined]));
+    for (const [k, v] of Object.entries({ player: fromUrl ?? undefined, lang: search.get("lang") ?? undefined, ...keep, ...extra })) {
       if (v != null) q.set(k, v);
     }
     const path = ["/replay", demo, demo && rnd != null ? String(rnd) : undefined].filter(Boolean).join("/");
@@ -65,8 +68,8 @@ export function Replay() {
   const ghost = group?.options.find((o) => o.rank === rank) ?? group?.first;
 
   const tickRate = detail.data?.tick_rate ?? 64;
-  // With a ghost: start 3 s before the sync point (you first see your enemy); else ?t= or the round start
-  const start = ghost ? ghost.first_seen_tick - Math.round(3 * tickRate) : intOrUndefined(search.get("t"));
+  // With a ghost: start JUMP_BEFORE_S before the sync point (you first see your enemy); else ?t= or the round start
+  const start = ghost ? ghost.first_seen_tick - Math.round(JUMP_BEFORE_S * tickRate) : intOrUndefined(search.get("t"));
   const waitForGhost = !!ghostQuery && ghostsQ.isPending;
   const replay = useReplay(
     waitForGhost ? undefined : demoId,
@@ -90,6 +93,9 @@ export function Replay() {
     );
     return parts.length ? ` · ${parts.join(", ")}` : "";
   };
+
+  const roundIdx = rounds.findIndex((r) => r.round_num === round);
+  const nextRound = roundIdx >= 0 ? rounds[roundIdx + 1]?.round_num : undefined;
 
   const deaths = (detail.data?.deaths ?? []).filter((d) => d.round === round);
   const error = players.error ?? matches.error ?? detail.error ?? replay.error;
@@ -214,6 +220,7 @@ export function Replay() {
             review={review.data ?? null}
             options={reviewOptions}
             onOptions={setReviewOptions}
+            onNextRound={nextRound != null ? () => go(demoId, nextRound) : undefined}
           />
           {review.error && (
             <Notice tone="warning">

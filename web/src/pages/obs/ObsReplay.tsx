@@ -114,7 +114,7 @@ function Stage({
   ghostMissing: boolean;
   transparent: boolean;
 }) {
-  // the clip starts where /replay would start (ghost: 3 s before the sync point; else ?t=), unless ?from=
+  // the clip starts where /replay would start (ghost: JUMP_BEFORE_S before the sync point; else ?t=), unless ?from=
   const clip = useMemo(() => clipRange(P, from ?? P.start, to), [P, from, to]);
   const [shown, setShown] = useState(() => clock(P, clip.from));
   const onTick = useCallback(
@@ -172,7 +172,7 @@ export function ObsReplay() {
 
   // same start as /replay, so both share the cached round
   const tickRate = detail.data?.tick_rate ?? 64;
-  const start = ghost ? ghost.first_seen_tick - Math.round(3 * tickRate) : o.t;
+  const start = ghost ? ghost.first_seen_tick - Math.round(JUMP_BEFORE_S * tickRate) : o.t;
   const waiting = (!!ghost && detail.isPending) || (!!o.ghost && !ghostMissing && ghostsQ.isPending);
   const replay = useReplay(waiting || round == null ? undefined : demoId, round, {
     player,

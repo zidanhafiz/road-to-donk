@@ -1,6 +1,7 @@
 // Radar replay logic without UI (ported from dashboard/replay_player.html): which sample to show at
 // a tick, interpolation between the 16 Hz samples, timeline markers, kill feed, clock.
 import type { Schemas } from "../api/client";
+import { JUMP_BEFORE_S } from "../review/model";
 
 export type Replay = Schemas["Replay"];
 export type ReplayKill = Schemas["ReplayKill"];
@@ -59,8 +60,8 @@ export const xOf = (px: number, lvl: number) => px + (lvl ? RADAR : 0);
 
 export const clampTick = (P: Replay, t: number) => Math.max(P.t0, Math.min(P.t1, t));
 
-/** Where a marker click jumps: 3 seconds before the event, so the lead-up is visible. */
-export const jumpBefore = (P: Replay, tick: number) => Math.max(P.t0, tick - 3 * P.tick_rate);
+/** Where a marker click jumps: JUMP_BEFORE_S before the event, so the lead-up is visible. */
+export const jumpBefore = (P: Replay, tick: number) => Math.max(P.t0, tick - JUMP_BEFORE_S * P.tick_rate);
 
 export const targetSid = (P: Replay) => P.players.find((p) => p.target)?.sid;
 

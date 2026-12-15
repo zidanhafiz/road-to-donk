@@ -7,7 +7,9 @@ import { EVIL, makeReplay } from "../replay/fixture";
 import { RadarPlayer } from "../replay/RadarPlayer";
 import { EvalBar } from "./EvalBar";
 import { makeReview } from "./fixture";
-import { MomentsPanel } from "./MomentsPanel";
+import { CoachCard } from "./CoachCard";
+import { MomentText, MomentsPanel } from "./MomentsPanel";
+import { RoundCard } from "./RoundCard";
 import { stepTip } from "./text";
 
 beforeAll(async () => {
@@ -16,7 +18,7 @@ beforeAll(async () => {
 
 const R = makeReview();
 const noop = () => {};
-const OPTIONS = { evalBar: true, moments: true, fog: "reality" as const };
+const OPTIONS = { evalBar: true, moments: true, fog: "reality" as const, roundCard: true, coach: false };
 
 const panel = () =>
   renderToString(<MomentsPanel moments={R.moments} decisiveIdx={2} activeIdx={1} t0={1000} tickRate={64} onSeek={noop} />);
@@ -36,15 +38,26 @@ describe("moments panel", () => {
     expect(html).toContain("decisive");
   });
 
-  it("shows reason and context keys as short labels, and grenades quietly", () => {
+  it("shows the moment's sentences, long ones collapsed to their first line, and grenades quietly", () => {
     const html = panel();
-    expect(html).toContain("crossfire");
-    expect(html).toContain("shot while moving");
-    expect(html).toContain("you saw first");
-    expect(html).toContain("not traded");
-    expect(html).toContain("smoke"); // the grenade's type instead of the generic context word
+    expect(html).toContain("You saw them 300 ms first."); // kill: one line, shown in full
+    expect(html).toContain('data-key="reason.moving_shot.last"'); // death: the first line
+    expect(html).not.toContain('data-key="context.not_traded.alive"'); // ... the rest behind "show all"
+    expect(html).not.toContain("Hindsight");
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain("Show all (2 more)");
+    expect(html).toContain("You threw a smoke.");
     expect(html).toContain("not judged");
     expect(html.match(/aria-current="true"/g)).toHaveLength(1);
+    // the text is not inside the jump button (no buttons in buttons)
+    expect(html).not.toMatch(/<button[^>]*itemJump[^>]*>(?:(?!<\/button>).)*<button/);
+  });
+
+  it("shows hindsight in its own box once a moment is expanded", () => {
+    const html = renderToString(<MomentText m={R.moments[2]} open onToggle={noop} />);
+    expect(html).toContain("Show less");
+    expect(html).toContain("Hindsight");
+    expect(html).toContain("2 enemies had you in sight in your last second (crossfire).");
   });
 
   it("keeps a hostile opponent name as text", () => {
@@ -97,10 +110,16 @@ describe("replay with game review", () => {
 
   it("disables the fog toggle without fog data and hides what the options turn off", () => {
     const html = renderToString(
-      <RadarPlayer replay={makeReplay({ fog: null })} review={R} options={{ evalBar: false, moments: false, fog: "view" }} onOptions={noop} />,
+      <RadarPlayer
+        replay={makeReplay({ fog: null })}
+        review={R}
+        options={{ evalBar: false, moments: false, fog: "view", roundCard: false, coach: false }}
+        onOptions={noop}
+      />,
     );
     expect(html).toContain("Fog of war needs visibility data");
     expect((html.match(/disabled=""/g) ?? []).length).toBe(2);
+    expect(html).not.toContain("Biggest swing"); // ?card=0: no round card at the start
     expect(html).not.toContain("Win chance");
     expect(html).not.toContain("No moments");
     expect(html).not.toContain("Your view: ");
@@ -109,5 +128,73 @@ describe("replay with game review", () => {
   it("works without a review (other callers)", () => {
     const html = renderToString(<RadarPlayer replay={makeReplay()} />);
     expect(html).not.toContain("Eval bar");
+  });
+});
+
+describe("round card", () => {
+  it("shows side, buy, result and the decisive moment, with play and watch buttons", () => {
+    const html = renderToString(<RoundCard review={R} onClose={noop} onPlay={noop} onWatchDecisive={noop} />);
+    expect(html).toContain("Round card, round 3");
+    expect(html).toContain('data-key="round.header"');
+    expect(html).toContain("Round 3 · CT · full buy · lost");
+    expect(html).toContain('data-key="round.decisive"');
+    expect(html).toContain("−30");
+    expect(html).toContain("Play the round");
+    expect(html).toContain("Watch the decisive moment");
+    expect(html).toContain('aria-label="Close"');
+  });
+
+  it("leaves out the watch button without a decisive moment", () => {
+    const html = renderToString(<RoundCard review={R} onClose={noop} onPlay={noop} />);
+    expect(html).not.toContain("Watch the decisive moment");
+  });
+
+  it("opens with the replay at the round start, as the toolbar says", () => {
+    const html = renderToString(<RadarPlayer replay={makeReplay()} review={R} options={OPTIONS} onOptions={noop} />);
+    expect(html).toContain("Round 3 · CT · full buy · lost");
+    expect(html).toMatch(/aria-pressed="true"[^>]*title="Show or hide the round card/);
+  });
+
+  it("is not shown for a review of another round (still loading the new one)", () => {
+    const html = renderToString(<RadarPlayer replay={makeReplay({ round: 4 })} review={R} options={OPTIONS} onOptions={noop} />);
+    expect(html).not.toContain("Round 3 · CT");
+    expect(html).not.toContain("Win chance");
+  });
+});
+
+describe("coaching mode", () => {
+  const nav = { onContinue: noop, onPrev: noop, onNext: undefined, onNextRound: noop, onClose: noop };
+
+  it("coaching card: label, what you did, hindsight apart, the empty similar-situations slot, navigation", () => {
+    const html = renderToString(<CoachCard moment={R.moments[2]} n={2} total={2} nav={nav} />);
+    expect(html).toContain("Blunder");
+    expect(html).toContain("Stop 2 of 2");
+    expect(html).toContain("vs enemyB");
+    expect(html).toContain("40% → 10%");
+    expect(html).toContain("What you did");
+    expect(html).toContain("You died: win chance 40% → 10%.");
+    expect(html).toContain("Hindsight");
+    expect(html).toContain('data-slot="references"');
+    expect(html).toContain("Similar situations");
+    expect(html).toContain("Coming later");
+    expect(html).toContain("Continue");
+    expect(html).toContain("(Space)");
+    expect(html).toContain("(P)");
+    expect(html).toContain("(N)");
+    expect(html).toContain("(R)");
+    expect(html.match(/disabled=""/g)).toHaveLength(1); // no next moment
+  });
+
+  it("toolbar toggle documents the keys; a round without stops says so", () => {
+    const html = renderToString(
+      <RadarPlayer replay={makeReplay()} review={R} options={{ ...OPTIONS, coach: true, roundCard: false }} onOptions={noop} />,
+    );
+    expect(html).toMatch(/aria-pressed="true"[^>]*title="Coaching mode: playback slows down to 0.5× [^"]*N next moment · P previous moment · R next round/);
+    expect(html).not.toContain("No moment to stop at");
+    const quiet = makeReview({ moments: R.moments.slice(0, 1) });
+    const none = renderToString(
+      <RadarPlayer replay={makeReplay()} review={quiet} options={{ ...OPTIONS, coach: true, moments: false }} onOptions={noop} />,
+    );
+    expect(none).toContain("No moment to stop at in this round");
   });
 });

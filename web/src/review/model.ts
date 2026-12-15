@@ -63,12 +63,33 @@ export function mmss(sec: number | null | undefined): string {
 /** Steps worth a marker on the bar: kills, the plant, the round end (freeze end is the bar's start). */
 export const markedSteps = (steps: EvalStep[]) => steps.filter((s) => s.event !== "freeze_end");
 
-/** Seconds before a moment that a click jumps to, so its lead-up is visible (as the timeline markers). */
+/**
+ * Seconds before a moment (its first sight of the enemy) that the replay jumps to, so the lead-up is
+ * visible. One value for every jump in the replay: moments panel, eval bar marks, timeline markers
+ * (engine.jumpBefore) and coaching mode. (demo_gototick in the game rewinds REWIND_SECONDS = 5 s: the
+ * game needs the extra time to settle after a seek.)
+ */
 export const JUMP_BEFORE_S = 3;
 
 /** Tick a moment click jumps to: a few seconds before first sight of the enemy (or the moment itself). */
 export function momentJump(m: Moment, t0: number, tickRate: number): number {
   return Math.max(t0, (m.first_seen_tick ?? m.tick) - JUMP_BEFORE_S * tickRate);
+}
+
+/** Lines of a moment's text shown in full in the moments panel; with more, its first line until expanded. */
+export const PANEL_FULL_MAX = 2;
+
+/**
+ * The G7 sentences of a moment for the moments panel, the most specific first: the headline and the
+ * verdict are left out while other sentences follow them (the panel row already shows what happened,
+ * the win chance and the label); the coaching card shows them all.
+ */
+export function panelLines(m: Moment): Moment["text"] {
+  let lines = m.text;
+  for (const prefix of ["moment.", "verdict."]) {
+    if (lines.length > 1 && lines[0].key.startsWith(prefix)) lines = lines.slice(1);
+  }
+  return lines;
 }
 
 /** Seconds a moment stays highlighted after its tick. */
@@ -110,12 +131,17 @@ export function deltaText(before: number, after: number): string {
   return d > 0 ? `+${d}` : d < 0 ? `−${-d}` : "0";
 }
 
-/** Review options in the URL (?eval=0, ?moments=0, ?fog=reality): defaults are eval on, moments on, the
- * player's view (hindsight only when asked for). */
+/** Review options in the URL (?eval=0, ?moments=0, ?fog=reality, ?card=0, ?coach=1): defaults are eval on,
+ * moments on, the player's view (hindsight only when asked for), the round card shown at each round's
+ * start, coaching mode off. */
 export interface ReviewOptions {
   evalBar: boolean;
   moments: boolean;
   fog: FogMode;
+  /** open the round card when a round starts (the toolbar opens it either way) */
+  roundCard: boolean;
+  /** coaching mode: slow down and stop at the moments worth a look */
+  coach: boolean;
 }
 
 export function parseReviewOptions(search: URLSearchParams): ReviewOptions {
@@ -123,8 +149,13 @@ export function parseReviewOptions(search: URLSearchParams): ReviewOptions {
     evalBar: search.get("eval") !== "0",
     moments: search.get("moments") !== "0",
     fog: search.get("fog") === "reality" ? "reality" : "view",
+    roundCard: search.get("card") !== "0",
+    coach: search.get("coach") === "1",
   };
 }
+
+/** URL params of the review options: kept when the page moves to another round or match. */
+export const REVIEW_PARAMS = ["eval", "moments", "fog", "card", "coach"] as const;
 
 /** The search string with some review options changed; defaults are left out, other params are kept. */
 export function withReviewOptions(search: URLSearchParams, patch: Partial<ReviewOptions>): URLSearchParams {
@@ -134,5 +165,7 @@ export function withReviewOptions(search: URLSearchParams, patch: Partial<Review
   set("eval", o.evalBar ? null : "0");
   set("moments", o.moments ? null : "0");
   set("fog", o.fog === "reality" ? "reality" : null);
+  set("card", o.roundCard ? null : "0");
+  set("coach", o.coach ? "1" : null);
   return q;
 }

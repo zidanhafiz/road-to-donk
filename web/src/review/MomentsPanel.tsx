@@ -1,11 +1,12 @@
 import { Bomb, Crosshair, EyeOff, Flame, type LucideIcon, ListChecks, Skull, Swords } from "lucide-react";
-import { memo } from "react";
+import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { translated } from "../i18n/deathNote";
 import { Delta } from "../ui";
 import { cx } from "../ui/helpers";
-import { LABEL_STYLE, type Moment, deltaText, displayPct, mmss, momentJump } from "./model";
+import { LABEL_STYLE, type Moment, PANEL_FULL_MAX, deltaText, displayPct, mmss, momentJump, panelLines } from "./model";
 import s from "./review.module.css";
+import { ReviewText } from "./ReviewText";
 
 const TYPE_ICON: Record<Moment["type"], LucideIcon> = {
   kill: Crosshair,
@@ -29,39 +30,29 @@ export function LabelBadge({ m }: { m: Moment }) {
   );
 }
 
-/**
- * What a moment is about. For now: its reason and context keys as short labels. This is the place
- * where the G7 template sentences (one per moment, en/id from the locales) will go.
- */
-export function MomentText({ m }: { m: Moment }) {
+/** What a moment is about, in sentences (en/id from the `review` locales); long ones collapse to their first line. */
+export function MomentText({ m, open, onToggle }: { m: Moment; open: boolean; onToggle: () => void }) {
   const { t } = useTranslation();
-  const grenade = m.grenade ? translated(t, `gameReview.grenade.${m.grenade}`, m.grenade) : null;
-  const chips = [
-    // "no clear error" only repeats the neutral label's name
-    ...m.reasons.filter((k) => k !== "no_clear_error").map((k) => ({ key: `r-${k}`, text: translated(t, `gameReview.reason.${k}`, k), reason: true })),
-    ...m.context
-      .filter((k) => k !== "no_contact")
-      .map((k) => ({
-        key: `c-${k}`,
-        text: k === "grenade" && grenade ? grenade : translated(t, `gameReview.context.${k}`, k),
-        reason: false,
-      })),
-  ];
-  if (!chips.length) return null;
+  const lines = panelLines(m);
+  if (!lines.length) return null;
+  const long = lines.length > PANEL_FULL_MAX;
+  const shown = long && !open ? lines.slice(0, 1) : lines;
   return (
-    <span className={s.chips}>
-      {chips.map((c) => (
-        <span key={c.key} className={cx(s.chip, c.reason && s.chipReason)}>
-          {c.text}
-        </span>
-      ))}
-    </span>
+    <div className={s.momentText}>
+      <ReviewText items={shown} />
+      {long && (
+        <button type="button" className={s.more} aria-expanded={open} onClick={onToggle}>
+          {open ? t("gameReview.lessLines") : t("gameReview.moreLines", { count: lines.length - 1 })}
+        </button>
+      )}
+    </div>
   );
 }
 
 /**
- * The round's moments in order: label, type, opponent, clock, win chance change. A click jumps
- * playback to a few seconds before the moment; the moment being watched is highlighted.
+ * The round's moments in order: label, type, opponent, clock, win chance change, and the moment's
+ * sentences. A click on a moment's head jumps playback to a few seconds before it (momentJump); the
+ * moment being watched is highlighted. Remount it (key) for another round: expanded texts are per round.
  */
 export const MomentsPanel = memo(function MomentsPanel({
   moments,
@@ -79,6 +70,13 @@ export const MomentsPanel = memo(function MomentsPanel({
   onSeek: (tick: number) => void;
 }) {
   const { t } = useTranslation();
+  const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set());
+  const toggle = (idx: number) =>
+    setOpen((cur) => {
+      const next = new Set(cur);
+      if (!next.delete(idx)) next.add(idx);
+      return next;
+    });
   return (
     <aside className={s.panel} aria-label={t("gameReview.moments")}>
       <div className={s.panelInner}>
@@ -97,11 +95,14 @@ export const MomentsPanel = memo(function MomentsPanel({
               const wp = m.evaluated && m.wp_before != null && m.wp_after != null;
               const d = wp ? displayPct(m.wp_after!) - displayPct(m.wp_before!) : 0;
               return (
-                <li key={m.idx}>
+                <li
+                  key={m.idx}
+                  className={cx(s.item, m.idx === activeIdx && s.active, !m.evaluated && s.quiet)}
+                  style={m.evaluated ? { borderLeftColor: LABEL_STYLE[m.label].color } : undefined}
+                >
                   <button
                     type="button"
-                    className={cx(s.item, m.idx === activeIdx && s.active, !m.evaluated && s.quiet)}
-                    style={m.evaluated ? { borderLeftColor: LABEL_STYLE[m.label].color } : undefined}
+                    className={s.itemJump}
                     title={t("gameReview.jumpTitle", { time })}
                     aria-current={m.idx === activeIdx ? "true" : undefined}
                     onClick={() => onSeek(momentJump(m, t0, tickRate))}
@@ -126,8 +127,8 @@ export const MomentsPanel = memo(function MomentsPanel({
                         </span>
                       )}
                     </span>
-                    <MomentText m={m} />
                   </button>
+                  <MomentText m={m} open={open.has(m.idx)} onToggle={() => toggle(m.idx)} />
                 </li>
               );
             })}
