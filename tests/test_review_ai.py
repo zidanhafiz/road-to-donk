@@ -45,6 +45,8 @@ def _bar():
 @pytest.fixture
 def game(monkeypatch, tmp_path):
     monkeypatch.setattr(ra, "_load", lambda demo_id, player: (INFO, [dict(r) for r in ROWS], _bar()))
+    monkeypatch.setattr(ra, "_preaim", lambda demo_id, player: {})
+    monkeypatch.setattr(ra, "reference_input", lambda demo_id, player: None)
     monkeypatch.setattr(ra, "_match_header", lambda demo_id, player: {
         "map": "mirage", "source": "faceit", "result": "loss", "rounds_won": 1, "rounds_lost": 1, "kills": 1, "deaths": 1})
     monkeypatch.setattr(ra, "_death_summary", lambda demo_id, player: {
@@ -100,6 +102,28 @@ def test_references_hook(game):
     assert inp["references"] == [{"round": 1, "moment_idx": 1, "text": [ra.rt.render(items[0], "en")]}]
     assert inp["hindsight"][-1]["source"] == "reference" and inp["hindsight"][-1]["moment_idx"] == 1
     assert ra.round_input("d1", 2, references=[{"round": 1, "tick": 5000, "items": items}])["references"] == []
+
+
+def test_references_and_preaim_by_default(game, monkeypatch):
+    """Without the argument the input loads the match's references (G5) and the pre-aim facts (G6)."""
+    items = [{"key": "ref.not_enough", "params": {"n": 4, "min_cases": 15}, "hindsight": False},
+             {"key": "hindsight.killer.never", "params": {}, "hindsight": True}]
+    monkeypatch.setattr(ra, "reference_input", lambda demo_id, player: [{"round": 1, "tick": 5000, "items": items}])
+    rows = [dict(r) | ({"engagement_id": "e9"} if r["type"] == "duel" else {}) for r in ROWS]
+    monkeypatch.setattr(ra, "_load", lambda demo_id, player: (INFO, rows, _bar()))
+    monkeypatch.setattr(ra, "_preaim", lambda demo_id, player: {"e9": {
+        "donk_cover": 0.41, "xh_err_deg": 27.6, "common_angle": True, "missed_common_angle": True}})
+    inp = ra.match_input("d1")
+    assert inp["version"] == ra.AI_INPUT_VERSION == 2
+    assert inp["references"] == [{"round": 1, "moment_idx": 1, "text": [ra.rt.render(items[0], "en")]}]
+    assert inp["hindsight"][-1] == {"round": 1, "moment_idx": 1, "source": "reference",
+                                    "text": [ra.rt.render(items[1], "en")]}
+    duel = inp["rounds"][1]["moments"][0]["text"]
+    assert duel[-1] == ra.rt.render(ra.rt._item("preaim.missed", cover_pct=41, xh_err_deg=28), "en")
+    known, _ = ra._allowed(inp)
+    assert {41, 28, 4, 15} <= known  # pre-aim and reference numbers are quotable outside hindsight
+    assert ra.round_input("d1", 2)["references"] == []  # the round's own references only
+    assert ra.round_input("d1", 1)["references"][0]["moment_idx"] == 1
 
 
 def test_no_nan_reaches_the_model(game):
