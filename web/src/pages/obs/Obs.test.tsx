@@ -109,7 +109,8 @@ function detail(over: Partial<Schemas["MatchRow"]> = {}): Schemas["MatchDetail"]
       { tag: "not_traded", n_this: 10, deaths_this: 13, pct_this: 77, pct_other_matches: 66, pct_donk_faceit: 64 },
     ],
     deaths: [],
-    death_summary: { wp_lost_total: null, deaths_with_wp: 0, costliest: [] },
+    death_summary: { wp_lost_total: null, deaths_with_wp: 0, costliest: [], labels: {}, deaths_avoidable: 0, wp_lost_avoidable: null },
+    references_error: null,
     rounds: [],
   };
 }

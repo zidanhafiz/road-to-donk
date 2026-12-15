@@ -10,6 +10,7 @@ import { Meter, Notice } from "../ui";
 import { compare, cx, toneClass, ui } from "../ui/helpers";
 import { CopyGoto } from "./CopyGoto";
 import { WpDrop } from "./DeathCost";
+import { DeathLabel, DeathReference } from "./DeathReview";
 import { type Player, deathAnchor, killerText, labelProgress, replayHref } from "./helpers";
 import styles from "./match.module.css";
 import { TagLabels } from "./TagLabels";
@@ -24,6 +25,8 @@ export interface LinkCtx {
   demoId: string;
   player: Player;
   lang?: string | null;
+  /** the match's tick rate: replay links to a decision point start a few seconds before it */
+  tickRate?: number;
 }
 
 /** Mechanics columns, in the Streamlit order, with their label key, decimals and which way is better. */
@@ -174,7 +177,8 @@ export function RoundStrip({ rounds, ctx }: { rounds: Round[]; ctx: LinkCtx }) {
   );
 }
 
-/** Deaths, costliest first (the API order, by win probability lost): what killed you, what it cost, the tags, the numbers, and where to rewatch. */
+/** Deaths, costliest first (the API order, by win probability lost): what killed you, what it cost, its G3 label, the tags,
+ * the numbers, what pros usually did in similar spots (G9b, with ghost examples), and where to rewatch. */
 export function DeathList({ deaths, ctx }: { deaths: Death[]; ctx: LinkCtx }) {
   const { t } = useTranslation();
   const fmt = useFormat();
@@ -195,11 +199,13 @@ export function DeathList({ deaths, ctx }: { deaths: Death[]; ctx: LinkCtx }) {
                   <Skull size={13} aria-hidden /> {killerText(d.killer, d.killer_weapon, d.headshot)}
                 </p>
                 <WpDrop d={d} />
+                {d.label && <DeathLabel label={d.label} />}
               </div>
               <div className={ui.chips} aria-label={tagList(t, d.tags)}>
                 <TagLabels death={d} labels={labels.data} onSet={(l) => setLabel.mutate([l])} />
               </div>
               <p className={styles.note}>{deathNote(d.facts, d.kill_type, t, fmt)}</p>
+              <DeathReference d={d} ctx={ctx} />
             </div>
             <div className={styles.cardActions}>
               <Link className={ui.button} to={replayHref(ctx.demoId, d.round, d.goto_tick, ctx.player, ctx.lang)} title={t("matchReview.radarTitle")}>

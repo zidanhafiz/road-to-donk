@@ -10,7 +10,7 @@ import { CoachSection } from "../match/CoachSection";
 import { DeathSummaryTiles } from "../match/DeathCost";
 import { DEFAULT_PLAYER, isPlayer, matchHref } from "../match/helpers";
 import { DeathList, DeathTagsTable, type LinkCtx, MechanicsTable, RoundStrip } from "../match/MatchSections";
-import { Card, EmptyState, ErrorNotice, Loading, MapBadge, SelectField, StatTile, Tiles } from "../ui";
+import { Card, EmptyState, ErrorNotice, Loading, MapBadge, Notice, SelectField, StatTile, Tiles } from "../ui";
 import { compare, cx, mapArt, ui } from "../ui/helpers";
 import styles from "./MatchReview.module.css";
 
@@ -133,6 +133,11 @@ function Review({ d, ctx }: { d: Detail; ctx: LinkCtx }) {
         }
       >
         <DeathSummaryTiles summary={d.death_summary} deaths={d.deaths} />
+        {d.references_error && (
+          <Notice tone="warning">
+            <p>{t("references.matchError", { message: d.references_error })}</p>
+          </Notice>
+        )}
         <DeathList deaths={d.deaths} ctx={ctx} />
       </Card>
     </>
@@ -163,7 +168,7 @@ export function MatchReview() {
   }, [params.demoId, demoId, search, navigate]);
 
   const error = matches.error ?? detail.error;
-  const ctx: LinkCtx | undefined = demoId ? { demoId, player, lang } : undefined;
+  const ctx: LinkCtx | undefined = demoId ? { demoId, player, lang, tickRate: detail.data?.tick_rate } : undefined;
 
   const picker = (
     <SelectField label={t("matchReview.match")} value={demoId ?? ""} onChange={(v) => navigate(matchHref(v, player, lang))} width={340}>

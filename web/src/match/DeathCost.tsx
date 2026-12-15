@@ -4,6 +4,7 @@ import type { Schemas } from "../api/client";
 import { useFormat } from "../i18n/useFormat";
 import { StatTile, Tiles } from "../ui";
 import { cx, ui } from "../ui/helpers";
+import { AvoidableTile } from "./DeathReview";
 import { deathAnchor, wpPct } from "./helpers";
 import styles from "./match.module.css";
 
@@ -46,7 +47,8 @@ export function WpDrop({ d }: { d: Death }) {
   );
 }
 
-/** Match summary of the deaths: total win probability lost, then the costliest deaths, each linking to its card. */
+/** Match summary of the deaths: total win probability lost, the part lost through avoidable deaths (G9b), then the
+ * costliest deaths, each linking to its card. */
 export function DeathSummaryTiles({ summary, deaths }: { summary: Summary; deaths: Death[] }) {
   const { t } = useTranslation();
   const fmt = useFormat();
@@ -61,6 +63,7 @@ export function DeathSummaryTiles({ summary, deaths }: { summary: Summary; death
           value={total == null ? fmt.number(null) : t("deathCost.rounds", { n: fmt.number(total, 1) })}
           sub={total == null ? t("deathCost.totalNone") : t("deathCost.totalSub", { n: fmt.number(summary.deaths_with_wp) })}
         />
+        {Object.keys(summary.labels).length > 0 && <AvoidableTile summary={summary} />}
         {summary.costliest.map((c) => {
           const { b, a, lost } = rounded(c.wp_before, c.wp_after);
           return (

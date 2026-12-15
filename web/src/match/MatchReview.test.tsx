@@ -39,10 +39,23 @@ const detail: Schemas["MatchDetail"] = {
   deaths: [
     { rank: 2, cost_rank: 1, round: 5, time: "0:45", side: "T", killer: "Enemy", killer_weapon: "ak47", headshot: false,
       kill_type: "enemy", tags: [], priority: 0, facts, goto_tick: 30000, death_tick: 30320,
-      wp_before: 0.62, wp_after: 0.18, wp_lost: 0.44, wp_n: 143 },
+      wp_before: 0.62, wp_after: 0.18, wp_lost: 0.44, wp_n: 143, label: "blunder", moment_idx: 3,
+      reference: {
+        status: "suggest", level: "L1", n: 30, n_donk: 3, own_choice: "solo_peek", best: "hold", against: "others",
+        diff: 0.2104, decision_tick: 29900, map: "nuke",
+        examples: [
+          { demo_id: "pro1", round: 2, tick: 12767, steamid: "765", is_donk: false, source: "pro", map: "nuke", distance: 1.3,
+            wp_delta: 0.2059, choice: "hold", replay_player: "donk" },
+          { demo_id: "f2", round: 4, tick: 9000, steamid: "766", is_donk: true, source: "faceit", map: "nuke", distance: 1.7,
+            wp_delta: 0.3, choice: "hold", replay_player: "donk" },
+          { demo_id: "pro3", round: 9, tick: 5000, steamid: "767", is_donk: false, source: "pro", map: "mirage", distance: 2.1,
+            wp_delta: 0.4, choice: "hold", replay_player: "donk" },
+        ],
+        text: [{ key: "ref.short.suggest_others", params: { best: "hold", diff_pp: 21, n: 30, level: "L1" }, hindsight: false }],
+      } },
     { rank: 1, cost_rank: 2, round: 12, time: "1:40", side: "T", killer: EVIL, killer_weapon: "awp", headshot: true, kill_type: "enemy",
       tags: ["lost_first_sight", "crossfire"], priority: 5, facts, goto_tick: 83909, death_tick: 84229,
-      wp_before: 0.41, wp_after: 0.12, wp_lost: 0.29, wp_n: null },
+      wp_before: 0.41, wp_after: 0.12, wp_lost: 0.29, wp_n: null, label: "mistake", moment_idx: 1, reference: null },
   ],
   death_summary: {
     wp_lost_total: 0.73,
@@ -51,7 +64,11 @@ const detail: Schemas["MatchDetail"] = {
       { cost_rank: 1, round: 5, time: "0:45", wp_before: 0.62, wp_after: 0.18, wp_lost: 0.44 },
       { cost_rank: 2, round: 12, time: "1:40", wp_before: 0.41, wp_after: 0.12, wp_lost: 0.29 },
     ],
+    labels: { blunder: 1, mistake: 1 },
+    deaths_avoidable: 2,
+    wp_lost_avoidable: 0.73,
   },
+  references_error: null,
   rounds: [
     { round_num: 1, side: "T", result: "win", kills: 2, died: false, tags: [], death_tick: null, goto_tick: null,
       duels: 3, duels_won: 2, freeze_end_tick: 4767, end_tick: 9096 },
@@ -214,6 +231,58 @@ describe("MatchReview markup", () => {
     const html = render("en", coach, `/match/${DEMO}`, null);
     expect(html).toMatch(/aria-pressed="false"[^>]*disabled=""/);
     expect(html).toContain("0/2 tags labelled.");
+  });
+
+  it("G9b: shows each death's label, its pro reference, the decision-point replay and the ghost examples", () => {
+    const html = render("en");
+    const first = html.slice(html.indexOf('id="death-1"'), html.indexOf('id="death-2"'));
+    expect(first).toContain("Blunder");
+    expect(first).toContain("What usually worked here: hold, +21 pp compared with the other choices (30 similar cases, same map and side, nearby position).");
+    // decision point 29900 - 3 s at 64 tick = 29708
+    expect(first).toContain(`href="/replay/${DEMO}/5?t=29708"`);
+    expect(first).toContain("Decision point");
+    // examples as replay links with the ghost, donk first; the other-map example has no ghost
+    const donk = first.indexOf(`href="/replay/${DEMO}/5?t=29708&amp;ref=30320&amp;ex=2"`);
+    const pro = first.indexOf(`href="/replay/${DEMO}/5?t=29708&amp;ref=30320&amp;ex=1"`);
+    expect(donk).toBeGreaterThan(-1);
+    expect(pro).toBeGreaterThan(donk);
+    expect(first).toContain("donk: hold +30");
+    expect(first).toContain("a pro: hold +21");
+    expect(first).toContain("a pro: hold +40 · other map (mirage), no ghost");
+    expect(first).not.toContain("ex=3");
+    const second = html.slice(html.indexOf('id="death-2"'));
+    expect(second).toContain("Mistake");
+    expect(second.split("Coach")[0]).not.toContain("Pro reference");
+  });
+
+  it("G9b: the summary adds the win probability lost through avoidable deaths and the label counts", () => {
+    const html = render("en");
+    expect(html).toContain("Lost through avoidable deaths");
+    expect(html).toContain("2 deaths labelled mistake or blunder");
+    expect(html).toContain("Blunder 1 · Mistake 1");
+    const id = render("id");
+    expect(id).toContain("Hilang dari kematian bisa-dihindari");
+    expect(id).toContain("Yang biasanya berhasil di sini: tahan posisi, +21 poin dibanding pilihan lain");
+    expect(id).toContain("map lain (mirage), tanpa ghost");
+  });
+
+  it("G9b: says when references could not be built", () => {
+    const qc = { ...detail, references_error: `ValueError: no reference demos ${EVIL}` };
+    void i18n.changeLanguage("en");
+    const c = new QueryClient();
+    c.setQueryData(keys.matches("jkowi"), { player: "jkowi", matches: [row], recent: null });
+    c.setQueryData(keys.match(DEMO, "jkowi"), qc);
+    c.setQueryData(keys.coach(DEMO, "en", "jkowi"), coach);
+    const html = renderToString(
+      <QueryClientProvider client={c}>
+        <MemoryRouter initialEntries={[`/match/${DEMO}`]}>
+          <Routes>
+            <Route path="match/:demoId?" element={<MatchReview />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(html).toContain(`Pro references could not be built for this match: ValueError: no reference demos ${ESCAPED}`);
   });
 
   it("speaks Indonesian with Indonesian number formats", () => {
