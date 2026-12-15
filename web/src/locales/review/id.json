@@ -110,6 +110,9 @@
       "now": "Pembunuhmu sudah ada di radar timmu saat mengambil keputusan.",
       "recent": "Pembunuhmu sudah ada di radar timmu saat mengambil keputusan (terakhir terlihat {{seconds}} dtk sebelumnya)."
     },
+    "radar": {
+      "all_known": "Semua musuh yang hidup ({{alive}}) ada di radar timmu saat mengambil keputusan."
+    },
     "similar": "Situasi serupa yang juga berujung duel: {{n}} (donk: {{n_donk}}), dicocokkan dari $t(enum.level.{{level}}).",
     "level_l3": "Posisi serupa di map ini terlalu sedikit, jadi kasus ini diambil dari semua map dan hanya dicocokkan dari situasinya (waktu, jumlah pemain hidup, uang, granat, rekan di dekatmu, musuh di radar), bukan posisinya.",
     "choice_row": {
@@ -134,7 +137,13 @@
       "all_fought": "Konteks: semua {{n}} posisi serupa berujung duel dalam {{window_s}} dtk.",
       "none_fought": "Konteks: tidak satu pun dari {{n}} posisi serupa berujung duel dalam {{window_s}} dtk; rata-rata mereka {{avoid_delta_pp}} poin dan selamat {{avoid_survived_pct}}%."
     },
-    "caveat": "Pro punya komunikasi dan suara yang tidak terekam di demo. Ini yang biasanya berhasil, bukan satu-satunya jawaban benar."
+    "caveat": "Pro punya komunikasi dan suara yang tidak terekam di demo. Ini yang biasanya berhasil, bukan satu-satunya jawaban benar.",
+    "short": {
+      "suggest_own": "Yang biasanya berhasil di sini: $t(enum.choice.{{best}}), {{diff_pp}} poin dibanding pilihanmu ({{n}} kasus serupa, $t(enum.level.{{level}})).",
+      "suggest_others": "Yang biasanya berhasil di sini: $t(enum.choice.{{best}}), {{diff_pp}} poin dibanding pilihan lain ({{n}} kasus serupa, $t(enum.level.{{level}})).",
+      "no_clear": "Tidak ada pilihan yang jelas lebih baik di {{n}} kasus serupa ($t(enum.level.{{level}})).",
+      "not_enough": "Kasus serupa belum cukup ({{n}} dari {{min_cases}} yang dibutuhkan)."
+    }
   },
   "hindsight": {
     "crossfire": {
@@ -143,8 +152,7 @@
     },
     "radar": {
       "unknown": "Saat mengambil keputusan, {{unknown}} dari {{alive}} musuh yang hidup tidak ada di radarmu.",
-      "none_known": "Saat mengambil keputusan, tidak satu pun dari {{alive}} musuh yang hidup ada di radarmu.",
-      "all_known": "Semua musuh yang hidup ({{alive}}) ada di radarmu saat mengambil keputusan."
+      "none_known": "Saat mengambil keputusan, tidak satu pun dari {{alive}} musuh yang hidup ada di radarmu."
     },
     "unknown_near": "Dari mereka, yang berada dalam {{radius_u}} unit dari tempat duel: {{near}}.",
     "killer": {

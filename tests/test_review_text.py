@@ -207,6 +207,9 @@ REFS = [
     ref("no_clear", "hold", "own", 0.05, (-0.02, 0.12), level="L3", agg=FEW, own="team_peek",
         hindsight={"killer_known": True, "killer_last_seen_s": 0.3}),
     ref("not_enough", n=3, level="L3", hindsight={"killer_known": True, "killer_last_seen_s": 4.6}),
+    # every enemy alive on the team radar: a normal line (the player knew), next to the killer line
+    ref("no_clear", "hold", "others", hindsight={"enemies_alive": 3, "unknown_enemies": 0, "unknown_near": 0,
+                                                 "killer_known": True, "killer_last_seen_s": 0.2}),
 ]
 
 HINDSIGHT = [
@@ -233,9 +236,18 @@ def rounds_items():
     ]
 
 
+def short_case(status: str, against: str | None = None) -> dict:
+    return {"level": "L2", "n": 24, "own": {"choice": "solo_peek"},
+            "suggestion": {"status": status, "n": 24, "best": "hold", "against": against, "diff": 0.183}}
+
+
+SHORT = [rt.short_items(short_case(s, a)) for s, a in
+         [("suggest", "own"), ("suggest", "others"), ("no_clear", None), ("not_enough", None)]]
+
+
 def all_items() -> list[dict]:
     out = [i for m in MOMENTS for i in rt.moment_items(m)]
-    out += [i for items in REFS + HINDSIGHT + rounds_items() for i in items]
+    out += [i for items in REFS + HINDSIGHT + SHORT + rounds_items() for i in items]
     return out
 
 
@@ -316,12 +328,32 @@ def test_reference_l3_few_cases_and_known_killer():
     assert rt.known_items(None) == []
 
 
+def test_all_enemies_on_radar_is_a_normal_line():
+    """G9b/G10c: 'every enemy was on your radar' moved out of hindsight, like the killer line."""
+    items = REFS[11]
+    assert [i["key"] for i in items[:4]] == ["ref.you_did", "ref.killer_radar.now", "ref.radar.all_known", "ref.similar"]
+    assert items[2] == rt._item("ref.radar.all_known", alive=3) and not items[2]["hindsight"]
+    assert not any(i["hindsight"] for i in items)
+    assert rt.render(items[2], "en") == "Every enemy alive (3) was on your team's radar at the decision point."
+    h = {"enemies_alive": 3, "unknown_enemies": 0, "unknown_near": 0, "killer_known": False, "killer_last_seen_s": 2.0}
+    assert [i["key"] for i in rt.known_items(h)] == ["ref.radar.all_known"]
+    assert [i["key"] for i in rt.hindsight_items(h)] == ["hindsight.killer.last_seen"]
+    assert rt.known_items({"enemies_alive": 0, "unknown_enemies": 0}) == []  # nobody alive: nothing to say
+
+
+def test_short_reference_lines():
+    assert [i["key"] for s in SHORT for i in s] == ["ref.short.suggest_own", "ref.short.suggest_others",
+                                                    "ref.short.no_clear", "ref.short.not_enough"]
+    assert SHORT[0][0]["params"] == {"best": "hold", "diff_pp": 18, "n": 24, "level": "L2"}
+    assert rt.render(SHORT[2][0], "id") == "Tidak ada pilihan yang jelas lebih baik di 24 kasus serupa (map dan side sama, area lebih luas)."
+
+
 def test_hindsight_items_are_marked():
-    for items in HINDSIGHT:
+    for items in (HINDSIGHT[0], HINDSIGHT[2]):
         assert items and all(i["hindsight"] for i in items)
-    # a killer the team radar knew is not hindsight (reference_items says it)
-    assert "hindsight.killer.known" not in rt.TEMPLATES
-    assert [i["key"] for i in HINDSIGHT[1]] == ["hindsight.radar.all_known"]
+    # a killer the team radar knew, or every enemy on it, is not hindsight (reference_items says it)
+    assert "hindsight.killer.known" not in rt.TEMPLATES and "hindsight.radar.all_known" not in rt.TEMPLATES
+    assert HINDSIGHT[1] == []
     assert [i["key"] for i in HINDSIGHT[0]] == ["hindsight.radar.unknown", "hindsight.unknown_near",
                                                 "hindsight.killer.last_seen"]
     assert HINDSIGHT[0][2]["params"] == {"seconds": 6}
