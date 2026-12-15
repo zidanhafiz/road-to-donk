@@ -265,7 +265,36 @@
     }
   },
   "obs": {
-    "title": "Tampilan OBS"
+    "title": "Tampilan OBS",
+    "notFound": "Tampilan OBS tidak dikenal. Pakai /obs/replay/<demo>/<ronde> atau /obs/match-card/<demo>.",
+    "badRound": "Alamat butuh demo dan nomor ronde: /obs/replay/<demo>/<ronde>.",
+    "ghostMissing": "Ghost donk tidak ditemukan untuk ronde ini; ronde ditampilkan tanpa ghost.",
+    "replay": {
+      "round": "Ronde {{round}}",
+      "roundOver": "ronde selesai",
+      "you": "kamu",
+      "ghost": "ghost donk",
+      "ghostEnemy": "musuh donk",
+      "loose": "pembanding kasar: situasi donk cukup berbeda"
+    },
+    "card": {
+      "match": "Match {{no}}",
+      "estimated": "tanggal perkiraan",
+      "kd": "K/D",
+      "kills": "Kill {{kills}} · Mati {{deaths}}",
+      "mechanics": "Mekanik",
+      "usual": "Kamu biasanya",
+      "vsUsual": "vs biasanya",
+      "better": "lebih baik",
+      "worse": "lebih buruk",
+      "same": "sama",
+      "duels": "{{n}} duel",
+      "deaths": "Penyebab kematian teratas",
+      "deathCount": "{{n}} dari {{deaths}} kematian",
+      "deathCompare": "Match ini {{pct}} · biasanya {{usual}} · donk {{donk}}",
+      "noDeaths": "Tidak ada kematian bertag di match ini.",
+      "note": "Median pada duel (kamu menembak atau memberi damage ke musuh). Panah dan kata: match ini dibanding match kamu yang lain."
+    }
   },
   "common": {
     "loading": "Memuat…",
