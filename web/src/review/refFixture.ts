@@ -3,7 +3,7 @@
 import type { RefCase } from "./referenceModel";
 
 export function makeCase(over: Partial<RefCase> = {}): RefCase {
-  return { ...({
+  const c = ({
     "round": 9,
     "death_tick": 56313,
     "moment_idx": 2,
@@ -323,5 +323,13 @@ export function makeCase(over: Partial<RefCase> = {}): RefCase {
       }
     ],
     "seconds": 0.027
-  } as RefCase), ...over };
+  } as Omit<RefCase, "short">);
+  // the short result as death_cost.death_reference makes it (GET /api/references, `short`)
+  const short: RefCase["short"] = {
+    status: c.suggestion.status, level: c.level, n: c.n, n_donk: c.n_donk, own_choice: c.own.choice,
+    best: c.suggestion.best, against: c.suggestion.against, diff: c.suggestion.diff, decision_tick: c.decision_tick,
+    map: "mirage", examples: c.examples,
+    text: [{ key: "ref.short.suggest_others", params: { best: "hold", diff_pp: 21, n: 30, level: "L1" }, hindsight: false }],
+  };
+  return { ...c, short, ...over };
 }

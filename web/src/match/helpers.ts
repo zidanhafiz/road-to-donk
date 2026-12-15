@@ -106,6 +106,18 @@ export function labelProgress(deaths: readonly Schemas["Death"][], labels: reado
 /** Anchor of a death card (by cost_rank), so a summary tile can point at it. */
 export const deathAnchor = (costRank: number) => `death-${costRank}`;
 
+/** The match detail has no references yet (not built, or out of date since an ingest): the page fetches
+ * GET /api/references, which builds them, and fills the death cards when it arrives. */
+export const referencesPending = (state: Schemas["MatchDetail"]["references_state"]) => state === "missing" || state === "stale";
+
+/** Deaths with their short pro reference taken from GET /api/references cases (same round and death tick);
+ * a death that already has one keeps it. */
+export function withReferences(deaths: readonly Schemas["Death"][], cases: readonly Schemas["RefCase"][] | undefined): Schemas["Death"][] {
+  if (!cases) return [...deaths];
+  const short = new Map(cases.map((c) => [`${c.round}|${c.death_tick}`, c.short]));
+  return deaths.map((d) => (d.reference ? d : { ...d, reference: short.get(`${d.round}|${d.death_tick}`) ?? null }));
+}
+
 /** Win probability is shown rounded to this many percentage points (config.WP_DISPLAY_STEP, plan G2). */
 export const WP_STEP = 5;
 

@@ -190,6 +190,9 @@ class MatchDetail(BaseModel):
     rounds: list[RoundRow]
     references_error: str | None = Field(description="why the deaths have no reference results (the build "
                                                      "failed); null when they were read (raw tool output)")
+    references_state: Literal["fresh", "missing", "stale", "none"] = Field(
+        description="fresh: deaths carry their references; missing / stale: not built yet or out of date, so "
+                    "deaths have none: GET /api/references builds them; none: the reference player (donk)")
 
 
 # --- AI coach ----------------------------------------------------------------------------
@@ -793,6 +796,8 @@ class RefCase(BaseModel):
     examples: list[RefExample]
     hindsight: RefHindsight
     items: list[ReferenceTextItem]
+    short: DeathReference = Field(description="the same result in short, as the deaths of GET /api/matches/{id} "
+                                              "carry it (G9b): the Review match page fills its death cards with it")
     seconds: float = Field(description="build time of this case")
 
 

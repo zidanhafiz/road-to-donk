@@ -2604,6 +2604,17 @@
             "description": "why the deaths have no reference results (the build failed); null when they were read (raw tool output)",
             "title": "References Error"
           },
+          "references_state": {
+            "description": "fresh: deaths carry their references; missing / stale: not built yet or out of date, so deaths have none: GET /api/references builds them; none: the reference player (donk)",
+            "enum": [
+              "fresh",
+              "missing",
+              "stale",
+              "none"
+            ],
+            "title": "References State",
+            "type": "string"
+          },
           "rounds": {
             "items": {
               "$ref": "#/components/schemas/RoundRow"
@@ -2625,7 +2636,8 @@
           "deaths",
           "death_summary",
           "rounds",
-          "references_error"
+          "references_error",
+          "references_state"
         ],
         "title": "MatchDetail",
         "type": "object"
@@ -3895,6 +3907,10 @@
             "title": "Seconds",
             "type": "number"
           },
+          "short": {
+            "$ref": "#/components/schemas/DeathReference",
+            "description": "the same result in short, as the deaths of GET /api/matches/{id} carry it (G9b): the Review match page fills its death cards with it"
+          },
           "situation": {
             "$ref": "#/components/schemas/RefSituation"
           },
@@ -3970,6 +3986,7 @@
           "examples",
           "hindsight",
           "items",
+          "short",
           "seconds"
         ],
         "title": "RefCase",
@@ -6656,7 +6673,7 @@
     },
     "/api/matches/{demo_id}": {
       "get": {
-        "description": "The match review. Deaths carry their G3 label and short G5 reference (G9b): the first request\nafter an ingest may build the references (seconds), later ones read the cache.",
+        "description": "The match review. Deaths carry their G3 label and short G5 reference (G9b). References come\nfrom a fresh cache only, never built here (the Review match and Replay pages must not wait):\n`references_state` \"missing\" or \"stale\" means the deaths have none yet; GET /api/references\nbuilds them (seconds) and each of its cases carries the same short reference.",
         "operationId": "match_detail_api_matches__demo_id__get",
         "parameters": [
           {

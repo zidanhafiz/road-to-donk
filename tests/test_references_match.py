@@ -188,8 +188,10 @@ def _jkowi_metas():
 def test_real_match_references():
     meta = next(m for m in _jkowi_metas() if m["map_name"] == "de_inferno") if any(
         m["map_name"] == "de_inferno" for m in _jkowi_metas()) else _jkowi_metas()[0]
+    from road_to_donk.api.routes.references import match_references
+
     doc = rm.load_references(meta["demo_id"], "jkowi")
-    MatchReferences.model_validate({**doc, "n_ref_demos": len(doc["ref_demos"])})
+    MatchReferences.model_validate(match_references(meta["demo_id"], "jkowi"))
     assert meta["demo_id"] not in doc["ref_demos"]
     deaths = rm.player_cases(meta, "jkowi")
     assert len(doc["cases"]) <= deaths.height and doc["cases"]

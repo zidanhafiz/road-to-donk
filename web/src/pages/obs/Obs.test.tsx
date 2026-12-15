@@ -111,6 +111,7 @@ function detail(over: Partial<Schemas["MatchRow"]> = {}): Schemas["MatchDetail"]
     deaths: [],
     death_summary: { wp_lost_total: null, deaths_with_wp: 0, costliest: [], labels: {}, deaths_avoidable: 0, wp_lost_avoidable: null },
     references_error: null,
+    references_state: "fresh",
     rounds: [],
   };
 }
