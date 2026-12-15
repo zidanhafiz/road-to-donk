@@ -280,6 +280,35 @@ Total G0–G10 ±23–34 hari efektif. G2 dan G9a didahulukan karena paling mura
 - Semua jalan **tanpa LLM** dengan biaya $0 per match; tambahan waktu ingest per demo diukur dan dicatat.
 - Zidan sudah memvalidasi ≥20 label momen dan ≥10 saran rujukan sebagai masuk akal.
 
+### Hasil Phase 7 (15–16 Des 2026)
+
+Semua item G0–G10 dikerjakan dalam satu malam, dalam empat gelombang agen Claude Code paralel (masing-masing di worktree sendiri, membaca `data/` utama lewat junction), di-merge satu per satu dengan semua test dijalankan setelah tiap merge: wave 1 G0, G1, G2, G4 → ingest ulang 61 demo (v7, ±19 menit) → wave 2 G9a, G3, spike G5 → wave 3 modul G5, G7 di replay + mode coaching, G6, G8 → wave 4 G9b + rujukan di kartu coaching + ghost contoh, lalu penyambungan akhir. Definisi dan angka per item ada di log keputusan `docs/roadmap.md`.
+
+| Item | Hasil | Angka utama |
+|---|---|---|
+| G0 | `labels.py`, `labels/death_tags.csv`, tombol ✓/✗ per tag di Review match, presisi per tag di `summary.md` | Belum ada label (menunggu Zidan) |
+| G1 | `snapshots.py`, 2 Hz semua pemain, radar tim dengan posisi terakhir yang diketahui, `RADAR_MEMORY_SECONDS` 10 | 1,64 juta baris, 23,9 MB, ±0,4 dtk per demo; query NN median 15 ms |
+| G2 | `winprob.py`, tabel lookup dengan bucket waktu, smoothing hierarkis (k = 15), clip [1%, 99%], leave-own-demo-out | Brier 0,150 vs baseline selisih hidup 0,162; tabel gabungan FACEIT + pro |
+| G3 | `moments.py`, momen per ronde dengan label berurutan dan kunci alasan | jkowi: blunder 5%, mistake 9%, inaccuracy 37%; donk mirip di kematian (lihat batasan) |
+| G4 | `peek_type`, `saw_first`, `prefire`, `PIPELINE_VERSION` 7 | jkowi menang 26% duel `both_still` vs donk 52–58% |
+| G5 | `references.py` + `references_match.py`, semua map, L1/L2/L3, dikondisikan kontak, baris "menghindari kontak", contoh ghost | 155 kasus jkowi: suggest 20, no_clear 135, not_enough 0; L1 37, L2 46, L3 72 |
+| G6 | `preaim.py`, lapisan "mata donk" di replay, `donk_cover`, `missed_common_angle` | jkowi menang 14% (n = 14) saat melewatkan sudut umum donk vs 42% saat menjaganya |
+| G7 | `review_text.py` + namespace `review` en/id, test kontrak dua arah | ±90 kunci; angka hanya dari parameter |
+| G8 | `review_ai.py`, pengaturan AI (default `off`), ringkasan match + jelaskan ronde dengan konfirmasi biaya | ±$0,04 Sonnet / ±$0,002 Haiku per ringkasan; tidak ada panggilan berbayar selama pengerjaan |
+| G9 | Death summary urut `wp_lost` (G9a) + label, rujukan pro, link titik keputusan, total hilang dari kematian bisa-dihindari (G9b) | Input AI coach tetap identik (dicek 61 demo) |
+| G10 | Replay: eval bar, panel momen dengan kalimat G7, kabut perang (default "pandanganmu"), kartu ronde, mode coaching, rujukan + ghost di kartu coaching, opsi OBS | Payload replay +2% |
+
+**Status kriteria selesai.** (1) Terpenuhi: setiap ronde punya eval bar, momen berlabel, dan teks; setiap kematian (bukan hanya mistake/blunder) punya hasil rujukan, tidak ada yang "kasus serupa belum cukup" sejak L3. (2) Terpenuhi: semua jalan tanpa LLM dengan biaya $0; tambahan ingest per demo ±0,5 dtk (snapshot), cache turunan lain dibuat malas atau di-prebuild setelah antrean ingest kosong. (3) **Belum**: menunggu validasi Zidan (≥20 label, `output/moments_check.md`, `output/g5_spike.md`, `output/preaim.md`).
+
+**Batasan yang diketahui.**
+- Label G3 belum membedakan jkowi dari donk di kematian (mistake + blunder 39% vs 41–44%); `crossfire` dan `seen_from_edge` sering muncul juga di pro. Diputuskan setelah label manual.
+- `inaccuracy` didominasi `moving_shot` (45% kill jkowi).
+- L3 (lintas map tanpa posisi) dipakai di 46% kasus; Inferno seluruhnya L3. Data pro tambahan (bagian 8) akan menggeser kasus ke L1/L2.
+- Kebanyakan kasus G5 "tidak ada pilihan yang jelas lebih baik" (aturan interval 90% sengaja ketat).
+- `prefire` melewatkan spray yang ditarik turun (sudut mata tanpa recoil).
+- Ambang G6 (25% sudut umum, 15° meleset) belum dicek manual.
+- 3 dari 4 review AI coach tersimpan dibuat dari data sebelum ingest ulang v7.
+
 ## 8. Nanti (tidak dijadwalkan)
 
 - **Data pro tambahan (disarankan, keputusan Zidan):** demo HLTV dari tim top lain, bukan hanya match donk, diunduh manual per match lewat browser seperti sebelumnya. Membuat rujukan G5 lebih padat dan satu-satunya cara menutup Inferno. Nama file mengikuti aturan demo pro yang ada.
