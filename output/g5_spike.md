@@ -10,67 +10,67 @@ The per-choice table compares only similar pro / donk moments that **also led to
 
 - Demos: 3 of yours, 13 reference demos (pro + donk FACEIT) on mirage.
 - Candidate snapshots: 156431 safe snapshots (speed < 100 u/s, no own contact in 1.5 s), 8% with a contact in the choice window. Loading everything: 1.9 s (once).
-- Cases: 50 deaths by an enemy (a lost duel ends in a death). Sheet shows 22: the 20 with the most wp lost, then every other case with a suggestion.
-- Result: no_clear 28, not_enough 20, suggest 2; levels L2 40, L1 10.
-- Query time per case (NN + choices + outcomes of the whole pool + bootstrap, data loaded): median 93 ms, max 358 ms.
+- Cases: 50 deaths by an enemy (a lost duel ends in a death). Sheet shows 23: the 20 with the most wp lost, then every other case with a suggestion.
+- Result: no_clear 37, not_enough 10, suggest 3; levels L2 27, L1 23.
+- Query time per case (NN + choices + outcomes of the whole pool + bootstrap, data loaded): median 120 ms, max 398 ms.
 - Decision rule used: still 42, fallback 8; decision point to contact: median 1.4 s (max 4 s).
 - Your choices: hold 42%, team_peek 30%, solo_peek 20%, rotate 4%, advance 4% (1 of 50 without a contact in your own 4 s window: the flag contact came later).
-- Candidate choices with contact (all cases, unique): hold 48%, team_peek 25%, solo_peek 15%, rotate 5%, utility_first 3%, fall_back 2%, advance 1%.
-- Random safe pro snapshots (2000): hold 59%, rotate 18%, advance 10%, utility_first 9%, fall_back 3%, team_peek 2%, solo_peek 1%; those with contact (145): hold 56%, team_peek 21%, solo_peek 10%, rotate 6%, utility_first 4%, advance 2%, fall_back 2%.
-- Avoidance share (pool without contact) per case: median 79%, range 51% .. 100%.
-- Contact check: precomputed contact (`contact_in_window`) vs the classified window: 0 mismatches in 5411 pool rows.
+- Candidate choices with contact (all cases, unique): hold 46%, team_peek 25%, solo_peek 14%, rotate 6%, utility_first 4%, fall_back 4%, advance 2%.
+- Random safe pro snapshots (2000): hold 59%, rotate 18%, advance 10%, utility_first 9%, fall_back 3%, team_peek 2%, solo_peek 1%; those with contact (145): hold 56%, team_peek 21%, solo_peek 10%, rotate 6%, utility_first 4%, fall_back 2%, advance 2%.
+- Avoidance share (pool without contact) per case: median 79%, range 52% .. 100%.
+- Contact check: precomputed contact (`contact_in_window`) vs the classified window: 0 mismatches in 4192 pool rows.
 
 ## Selection check: pool with and without contact
 
-Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% with a contact in the 4 s window. Only the rows with contact enter the per-choice tables.
+Pooled over all cases (a candidate counted once per case): 4192 pool rows, 18% with a contact in the 4 s window. Only the rows with contact enter the per-choice tables.
 
 | Contact in window | Choice | n | Mean Δwp 10 s | Survived |
 |---|---|---|---|---|
-| yes | hold | 446 | -5 pp | 28% |
-| yes | team_peek | 230 | -1 pp | 40% |
-| yes | solo_peek | 135 | -6 pp | 30% |
-| yes | rotate | 36 | -9 pp | 33% |
-| yes | utility_first | 27 | +6 pp | 67% |
-| yes | fall_back | 16 | -4 pp | 44% |
-| yes | advance | 9 | -20 pp | 22% |
-| no | rotate | 1525 | +1 pp | 91% |
-| no | hold | 1494 | +2 pp | 92% |
-| no | utility_first | 584 | +2 pp | 96% |
-| no | fall_back | 581 | -1 pp | 93% |
-| no | advance | 328 | +2 pp | 86% |
+| yes | hold | 360 | -4 pp | 30% |
+| yes | team_peek | 193 | +1 pp | 41% |
+| yes | solo_peek | 107 | -8 pp | 28% |
+| yes | rotate | 30 | -12 pp | 30% |
+| yes | utility_first | 22 | +4 pp | 59% |
+| yes | fall_back | 16 | +0 pp | 50% |
+| yes | advance | 9 | -15 pp | 22% |
+| no | rotate | 1189 | +1 pp | 91% |
+| no | hold | 1079 | +2 pp | 91% |
+| no | utility_first | 474 | +3 pp | 96% |
+| no | fall_back | 460 | -1 pp | 93% |
+| no | advance | 253 | +2 pp | 83% |
 
 ## Calibration notes
 
-- Pool per decision point (within max distance 2.5, cap REF_POOL_K 500): median 77, min 6, max 350; 0 cases hit the cap.
-- Similar cases with contact per decision point: median 18, min 0, max 34 (cap REF_K 60).
-- Distance of the 15th nearest candidate with contact (one per demo/round/player, max 2.5): median 2.27, 20 of 50 cases had fewer than 15 within the max distance at the level used (L2 = position scale × 2, 600 u).
+- Pool per decision point (within max distance 2.5, cap REF_POOL_K 500): median 72, min 6, max 350; 0 cases hit the cap.
+- Similar cases with contact per decision point: median 20, min 0, max 60 (cap REF_K 60).
+- Distance of the 15th nearest candidate with contact (one per demo/round/player, max 2.5): median 2.27, 10 of 50 cases had fewer than 15 within the max distance at the level used (L2 = position scale × 2, 600 u).
 - Cases with ≥ 15 candidates with contact if the max distance were larger (calibration only; median candidates with contact in brackets):
-  - max distance 2.5: L1 10 of 50 (median 8), L2 30 of 50 (median 19)
-  - max distance 3: L1 34 of 50 (median 21), L2 45 of 50 (median 46)
-  - max distance 3.5: L1 45 of 50 (median 44), L2 48 of 50 (median 64)
+  - max distance 2.5: L1 23 of 50 (median 13), L2 40 of 50 (median 40)
+  - max distance 3: L1 41 of 50 (median 42), L2 48 of 50 (median 96)
+  - max distance 3.5: L1 48 of 50 (median 82), L2 50 of 50 (median 176)
 - mates_near in the pool (MATE_NEAR_UNITS 800): 0: 41%, 1: 32%, 2: 16%, 3: 6%, 4: 4%.
 - enemies_known in the pool (RADAR_MEMORY_SECONDS 10): 0: 88%, 1: 10%, 2: 2%, 3: 0%, 4: 0%, 5: 0%.
 - Killer last on your team radar before the decision point (cases where it was seen this round, 14 of 50): ≤2 s 7%, ≤5 s 21%, ≤10 s 21%, ≤20 s 57%.
 
-## (a) Your cases (22)
+## (a) Your cases (23)
 
 ### Case 1: 81191f78 round 4, death tick 27069 (wp lost 56%; tags: lost_first_sight)
 
 - **Decision point:** tick 26961 (rule `still`, 1.2 s before contact at tick 27039) · [replay](http://127.0.0.1:8502/replay/81191f78/4?t=26961) · `demo_gototick 26961`
 - **Situation (known to you):** T, BombsiteA, clock 68 s, 1v1, bomb planted 0 s ago, team equip $4,360, grenades HE/flash/smoke/fire 0/0/0/0, 0 mate(s) within 800 u, no enemy on radar, speed 0 u/s, last own contact 19.9 s ago.
 - **Your choice:** `solo_peek` (moved 102 u, contact at tick 27072, speed 118 u/s, mate contact ±1 s no, mate within trade range no, distance to reference point +61 u). Win probability 74% → 18% 10 s later (-56 pp).
-- **Similar cases with contact:** 9 (1 donk), level L2, median distance 2.10; from a pool of 49 similar safe moments (with and without contact).
+- **Similar cases with contact:** 17 (1 donk), level L2, median distance 2.13; from a pool of 49 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| hold | 6 (1) | 67% | +2 pp | -9 pp .. +12 pp | 33% | 17% | 67% |
-| rotate | 2 (0) | 22% | -45 pp | -61 pp .. -29 pp | 0% | 0% | 50% |
-| solo_peek | 1 (0) | 11% | +32 pp | +32 pp .. +32 pp | 100% | 0% | 100% |
+| hold | 13 (1) | 76% | -0 pp | -12 pp .. +12 pp | 38% | 31% | 69% |
+| solo_peek | 2 (0) | 12% | +47 pp | +32 pp .. +62 pp | 100% | 50% | 100% |
+| rotate | 2 (0) | 12% | -45 pp | -61 pp .. -29 pp | 0% | 0% | 50% |
 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 82% of 49 cases (40); those cases: mean Δwp -1 pp, survival 90% (with contact: -5 pp, survival 33%).
-- **Not enough similar cases** (9 < 15): no suggestion.
+- **No clearly better choice**: best mean is hold (-1 pp vs all other choices, interval -43 pp .. +41 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 1 of 1 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (last seen 19 s before).
-- Query time: 53 ms.
+- Query time: 78 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 2: 81191f78 round 10, death tick 69542 (wp lost 52%; tags: moving_shot, crossfire, not_traded)
@@ -78,19 +78,21 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 69302 (rule `still`, 1.8 s before contact at tick 69415) · [replay](http://127.0.0.1:8502/replay/81191f78/10?t=69302) · `demo_gototick 69302`
 - **Situation (known to you):** T, Apartments, clock 77 s, 3v4, bomb not planted, team equip $4,940, grenades HE/flash/smoke/fire 0/0/0/0, 1 mate(s) within 800 u, 1 enemy known on radar (nearest last-known 753 u), speed 0 u/s, last own contact 0.6 s ago.
 - **Your choice:** `team_peek` (moved 167 u, contact at tick 69432, speed 138 u/s, mate contact ±1 s yes, mate within trade range yes, distance to reference point -125 u). Win probability 59% → 1% 10 s later (-58 pp).
-- **Similar cases with contact:** 27 (0 donk), level L1, median distance 2.06; from a pool of 60 similar safe moments (with and without contact).
+- **Similar cases with contact:** 35 (1 donk), level L1, median distance 2.18; from a pool of 60 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| team_peek | 11 (0) | 41% | -6 pp | -19 pp .. +7 pp | 27% | 36% | 18% |
-| hold | 10 (0) | 37% | -2 pp | -18 pp .. +15 pp | 20% | 20% | 50% |
-| solo_peek | 4 (0) | 15% | +4 pp | -2 pp .. +9 pp | 25% | 50% | 25% |
-| utility_first | 2 (0) | 7% | -3 pp | -30 pp .. +24 pp | 0% | 50% | 0% |
+| hold | 14 (1) | 40% | +0 pp | -12 pp .. +13 pp | 29% | 14% | 50% |
+| team_peek | 12 (0) | 34% | -6 pp | -18 pp .. +6 pp | 33% | 42% | 17% |
+| solo_peek | 5 (0) | 14% | +2 pp | -4 pp .. +9 pp | 20% | 40% | 20% |
+| utility_first | 2 (0) | 6% | -3 pp | -30 pp .. +24 pp | 0% | 50% | 0% |
+| advance | 1 (0) | 3% | +68 pp | +68 pp .. +68 pp | 100% | 100% | 100% |
+| fall_back | 1 (0) | 3% | +33 pp | +33 pp .. +33 pp | 0% | 0% | 100% |
 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 55% of 60 cases (33); those cases: mean Δwp +15 pp, survival 79% (with contact: -3 pp, survival 22%).
-- **No clearly better choice**: best mean is hold (+4 pp vs your choice, interval -16 pp .. +25 pp includes 0).
+- **No clearly better choice**: best mean is solo_peek (+8 pp vs your choice, interval -6 pp .. +22 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 3 of 4 alive enemies were not on your radar at the decision point; 0 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round); crossfire: 2 enemies saw you in the last second before death.
-- Query time: 73 ms.
+- Query time: 121 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 3: 44a6da78 round 5, death tick 42443 (wp lost 43%; tags: none)
@@ -103,7 +105,7 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 100% of 6 cases (6); those cases: mean Δwp +1 pp, survival 100%.
 - **Not enough similar cases** (0 < 15): no suggestion.
 - **Hindsight (you did NOT know this at the decision point):** 1 of 1 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (last seen 18 s before).
-- Query time: 17 ms.
+- Query time: 26 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 4: 364184f1 round 15, death tick 96609 (wp lost 36%; tags: not_traded)
@@ -111,19 +113,21 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 96518 (rule `still`, 1.2 s before contact at tick 96597) · [replay](http://127.0.0.1:8502/replay/364184f1/15?t=96518) · `demo_gototick 96518`
 - **Situation (known to you):** CT, Jungle, clock 54 s, 2v3, bomb not planted, team equip $5,320, grenades HE/flash/smoke/fire 1/1/0/0, 0 mate(s) within 800 u, 1 enemy known on radar (nearest last-known 1115 u), speed 90 u/s, last own contact 3.4 s ago.
 - **Your choice:** `hold` (moved 59 u, contact at tick 96600, speed 73 u/s, mate contact ±1 s no, mate within trade range no, distance to reference point -52 u). Win probability 37% → 1% 10 s later (-36 pp).
-- **Similar cases with contact:** 19 (4 donk), level L2, median distance 2.43; from a pool of 74 similar safe moments (with and without contact).
+- **Similar cases with contact:** 31 (7 donk), level L2, median distance 2.34; from a pool of 74 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| hold | 12 (1) | 63% | -0 pp | -12 pp .. +13 pp | 17% | 50% | 42% |
-| solo_peek | 4 (2) | 21% | +4 pp | -15 pp .. +27 pp | 25% | 75% | 25% |
-| rotate | 2 (0) | 11% | -10 pp | -25 pp .. +5 pp | 50% | 50% | 0% |
-| fall_back | 1 (1) | 5% | -8 pp | -8 pp .. -8 pp | 0% | 100% | 0% |
+| hold | 16 (2) | 52% | -2 pp | -13 pp .. +9 pp | 25% | 50% | 38% |
+| solo_peek | 7 (2) | 23% | +7 pp | -10 pp .. +23 pp | 43% | 71% | 29% |
+| rotate | 4 (1) | 13% | -6 pp | -26 pp .. +12 pp | 25% | 50% | 25% |
+| utility_first | 2 (1) | 6% | +11 pp | +8 pp .. +14 pp | 100% | 50% | 100% |
+| team_peek | 1 (0) | 3% | +51 pp | +51 pp .. +51 pp | 100% | 100% | 100% |
+| fall_back | 1 (1) | 3% | -8 pp | -8 pp .. -8 pp | 0% | 100% | 0% |
 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 74% of 74 cases (55); those cases: mean Δwp +3 pp, survival 89% (with contact: -1 pp, survival 21%).
-- **No clearly better choice**: your choice (hold) has the best mean outcome among the similar cases.
+- **No clearly better choice**: best mean is solo_peek (+9 pp vs your choice, interval -10 pp .. +28 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 2 of 3 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (last seen 13 s before).
-- Query time: 89 ms.
+- Query time: 138 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 5: 364184f1 round 7, death tick 43832 (wp lost 34%; tags: not_traded)
@@ -131,20 +135,20 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 43604 (rule `still`, 2.9 s before contact at tick 43791) · [replay](http://127.0.0.1:8502/replay/364184f1/7?t=43604) · `demo_gototick 43604`
 - **Situation (known to you):** T, BombsiteA, clock 38 s, 4v3, bomb not planted, team equip $3,900, grenades HE/flash/smoke/fire 0/0/0/0, 2 mate(s) within 800 u, no enemy on radar, speed 52 u/s, no contact yet.
 - **Your choice:** `solo_peek` (moved 539 u, contact at tick 43820, speed 148 u/s, mate contact ±1 s no, mate within trade range no, distance to reference point -472 u). Win probability 73% → 0% 10 s later (-73 pp).
-- **Similar cases with contact:** 31 (7 donk), level L1, median distance 2.09; from a pool of 111 similar safe moments (with and without contact).
+- **Similar cases with contact:** 47 (8 donk), level L1, median distance 2.14; from a pool of 111 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| team_peek | 15 (4) | 48% | -6 pp | -16 pp .. +4 pp | 33% | 33% | 67% |
-| hold | 13 (2) | 42% | -2 pp | -16 pp .. +11 pp | 46% | 23% | 54% |
-| advance | 1 (1) | 3% | +25 pp | +25 pp .. +25 pp | 100% | 100% | 100% |
-| solo_peek | 1 (0) | 3% | -5 pp | -5 pp .. -5 pp | 100% | 100% | 0% |
-| rotate | 1 (0) | 3% | -80 pp | -80 pp .. -80 pp | 0% | 0% | 0% |
+| team_peek | 23 (4) | 49% | +0 pp | -8 pp .. +8 pp | 43% | 39% | 65% |
+| hold | 15 (2) | 32% | -7 pp | -20 pp .. +7 pp | 40% | 20% | 47% |
+| advance | 4 (1) | 9% | -14 pp | -53 pp .. +25 pp | 50% | 50% | 50% |
+| solo_peek | 3 (0) | 6% | +4 pp | -7 pp .. +15 pp | 67% | 100% | 33% |
+| rotate | 2 (1) | 4% | -49 pp | -80 pp .. -19 pp | 0% | 0% | 0% |
 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 72% of 111 cases (80); those cases: mean Δwp -2 pp, survival 84% (with contact: -6 pp, survival 42%).
-- **No clearly better choice**: best mean is hold (+6 pp vs all other choices, interval -12 pp .. +23 pp includes 0).
+- **No clearly better choice**: best mean is team_peek (+11 pp vs all other choices, interval -4 pp .. +25 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 3 of 3 alive enemies were not on your radar at the decision point; 2 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 136 ms.
+- Query time: 190 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 6: 364184f1 round 5, death tick 33484 (wp lost 34%; tags: not_traded)
@@ -152,17 +156,17 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 33381 (rule `still`, 1.1 s before contact at tick 33449) · [replay](http://127.0.0.1:8502/replay/364184f1/5?t=33381) · `demo_gototick 33381`
 - **Situation (known to you):** T, BombsiteB, clock 70 s, 2v2, bomb planted 18 s ago, team equip $5,550, grenades HE/flash/smoke/fire 0/1/0/0, 0 mate(s) within 800 u, no enemy on radar, speed 22 u/s, last own contact 31.4 s ago.
 - **Your choice:** `hold` (moved 15 u, contact at tick 33464, speed 29 u/s, mate contact ±1 s no, mate within trade range no, distance to reference point +4 u). Win probability 66% → 6% 10 s later (-60 pp).
-- **Similar cases with contact:** 8 (1 donk), level L2, median distance 2.31; from a pool of 38 similar safe moments (with and without contact).
+- **Similar cases with contact:** 16 (1 donk), level L2, median distance 2.23; from a pool of 38 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| hold | 6 (1) | 75% | -3 pp | -14 pp .. +5 pp | 83% | 67% | 100% |
-| solo_peek | 2 (0) | 25% | -22 pp | -24 pp .. -19 pp | 0% | 0% | 50% |
+| hold | 13 (1) | 81% | +3 pp | -3 pp .. +8 pp | 77% | 69% | 100% |
+| solo_peek | 3 (0) | 19% | -19 pp | -23 pp .. -16 pp | 0% | 0% | 67% |
 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 79% of 38 cases (30); those cases: mean Δwp +2 pp, survival 97% (with contact: -8 pp, survival 62%).
-- **Not enough similar cases** (8 < 15): no suggestion.
+- **No clearly better choice**: your choice (hold) has the best mean outcome among the similar cases.
 - **Hindsight (you did NOT know this at the decision point):** 2 of 2 alive enemies were not on your radar at the decision point; 2 of them within 1000 u of where the contact happened; the killer was not on your radar (last seen 28 s before).
-- Query time: 66 ms.
+- Query time: 69 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 7: 81191f78 round 1, death tick 7282 (wp lost 32%; tags: not_traded)
@@ -170,21 +174,21 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 7118 (rule `still`, 1.4 s before contact at tick 7205) · [replay](http://127.0.0.1:8502/replay/81191f78/1?t=7118) · `demo_gototick 7118`
 - **Situation (known to you):** T, Apartments, clock 24 s, 5v5, bomb not planted, team equip $620, grenades HE/flash/smoke/fire 0/0/0/0, 3 mate(s) within 800 u, no enemy on radar, speed 16 u/s, no contact yet.
 - **Your choice:** `team_peek` (moved 338 u, contact at tick 7220, speed 239 u/s, mate contact ±1 s yes, mate within trade range yes, distance to reference point -219 u). Win probability 54% → 4% 10 s later (-50 pp).
-- **Similar cases with contact:** 18 (1 donk), level L2, median distance 1.73; from a pool of 134 similar safe moments (with and without contact).
+- **Similar cases with contact:** 29 (6 donk), level L1, median distance 1.84; from a pool of 88 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| team_peek | 8 (1) | 44% | -1 pp | -17 pp .. +17 pp | 50% | 50% | 12% |
-| hold | 4 (0) | 22% | +2 pp | -30 pp .. +34 pp | 50% | 50% | 50% |
-| fall_back | 2 (0) | 11% | +27 pp | +20 pp .. +33 pp | 100% | 50% | 50% |
-| rotate | 2 (0) | 11% | -15 pp | -53 pp .. +23 pp | 0% | 0% | 0% |
-| advance | 1 (0) | 6% | -53 pp | -53 pp .. -53 pp | 0% | 0% | 0% |
-| utility_first | 1 (0) | 6% | -53 pp | -53 pp .. -53 pp | 100% | 0% | 0% |
+| team_peek | 10 (1) | 34% | -5 pp | -19 pp .. +8 pp | 50% | 30% | 0% |
+| hold | 7 (1) | 24% | -11 pp | -28 pp .. +4 pp | 43% | 29% | 43% |
+| fall_back | 6 (2) | 21% | +12 pp | -17 pp .. +37 pp | 50% | 50% | 50% |
+| advance | 3 (1) | 10% | -18 pp | -36 pp .. -0 pp | 33% | 0% | 0% |
+| utility_first | 2 (1) | 7% | -53 pp | -53 pp .. -53 pp | 50% | 0% | 0% |
+| rotate | 1 (0) | 3% | -53 pp | -53 pp .. -53 pp | 0% | 0% | 0% |
 
-- **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 87% of 134 cases (116); those cases: mean Δwp -2 pp, survival 88% (with contact: -5 pp, survival 50%).
-- **No clearly better choice**: your choice (team_peek) has the best mean outcome among the similar cases.
+- **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 86% of 88 cases (76); those cases: mean Δwp -4 pp, survival 82% (with contact: -9 pp, survival 58%).
+- **No clearly better choice**: best mean is fall_back (+18 pp vs your choice, interval -14 pp .. +47 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 5 of 5 alive enemies were not on your radar at the decision point; 2 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 146 ms.
+- Query time: 136 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 8: 364184f1 round 4, death tick 23541 (wp lost 29%; tags: seen_from_edge, not_traded)
@@ -192,20 +196,21 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 23305 (rule `still`, 2.5 s before contact at tick 23463) · [replay](http://127.0.0.1:8502/replay/364184f1/4?t=23305) · `demo_gototick 23305`
 - **Situation (known to you):** T, TRamp, clock 20 s, 5v5, bomb not planted, team equip $5,630, grenades HE/flash/smoke/fire 1/1/1/1, 0 mate(s) within 800 u, 1 enemy known on radar (nearest last-known 3191 u), speed 99 u/s, no contact yet.
 - **Your choice:** `solo_peek` (moved 100 u, contact at tick 23488, speed 117 u/s, mate contact ±1 s no, mate within trade range no, distance to reference point -1 u). Win probability 83% → 54% 10 s later (-29 pp).
-- **Similar cases with contact:** 14 (1 donk), level L2, median distance 2.19; from a pool of 152 similar safe moments (with and without contact).
+- **Similar cases with contact:** 19 (2 donk), level L2, median distance 2.20; from a pool of 152 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| hold | 6 (0) | 43% | +6 pp | -8 pp .. +20 pp | 67% | 83% | 33% |
-| solo_peek | 3 (1) | 21% | -18 pp | -30 pp .. -6 pp | 33% | 33% | 67% |
-| team_peek | 2 (0) | 14% | -8 pp | -29 pp .. +13 pp | 0% | 0% | 0% |
-| rotate | 2 (0) | 14% | -11 pp | -27 pp .. +5 pp | 50% | 50% | 100% |
-| utility_first | 1 (0) | 7% | +6 pp | +6 pp .. +6 pp | 0% | 0% | 100% |
+| hold | 8 (0) | 42% | -1 pp | -15 pp .. +12 pp | 62% | 62% | 25% |
+| team_peek | 3 (0) | 16% | -2 pp | -16 pp .. +12 pp | 33% | 0% | 33% |
+| solo_peek | 3 (1) | 16% | -18 pp | -30 pp .. -6 pp | 33% | 33% | 67% |
+| rotate | 3 (0) | 16% | -18 pp | -31 pp .. -6 pp | 33% | 33% | 67% |
+| fall_back | 1 (1) | 5% | +15 pp | +15 pp .. +15 pp | 0% | 100% | 100% |
+| utility_first | 1 (0) | 5% | +6 pp | +6 pp .. +6 pp | 0% | 0% | 100% |
 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 91% of 152 cases (138); those cases: mean Δwp +2 pp, survival 97% (with contact: -4 pp, survival 43%).
-- **Not enough similar cases** (14 < 15): no suggestion.
+- **No clearly better choice**: best mean is hold (+7 pp vs all other choices, interval -10 pp .. +23 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 4 of 5 alive enemies were not on your radar at the decision point; 3 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 183 ms.
+- Query time: 199 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 9: 81191f78 round 24, death tick 162773 (wp lost 29%; tags: seen_from_edge, crossfire, not_traded)
@@ -213,17 +218,18 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 162660 (rule `still`, 1.4 s before contact at tick 162749) · [replay](http://127.0.0.1:8502/replay/81191f78/24?t=162660) · `demo_gototick 162660`
 - **Situation (known to you):** CT, unnamed spot, clock 88 s, 3v3, bomb planted 14 s ago, team equip $5,790, grenades HE/flash/smoke/fire 0/0/1/0, 0 mate(s) within 800 u, no enemy on radar, speed 82 u/s, last own contact 23.3 s ago.
 - **Your choice:** `solo_peek` (moved 38 u, contact at tick 162680, speed 120 u/s, mate contact ±1 s no, mate within trade range no, distance to reference point -35 u). Win probability 34% → 0% 10 s later (-34 pp).
-- **Similar cases with contact:** 4 (0 donk), level L2, median distance 2.16; from a pool of 23 similar safe moments (with and without contact).
+- **Similar cases with contact:** 10 (0 donk), level L2, median distance 2.19; from a pool of 23 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| solo_peek | 3 (0) | 75% | -2 pp | -16 pp .. +13 pp | 33% | 67% | 33% |
-| hold | 1 (0) | 25% | -78 pp | -78 pp .. -78 pp | 0% | 0% | 0% |
+| solo_peek | 4 (0) | 40% | -6 pp | -19 pp .. +10 pp | 50% | 75% | 50% |
+| hold | 4 (0) | 40% | -14 pp | -39 pp .. +10 pp | 75% | 50% | 0% |
+| rotate | 2 (0) | 20% | -7 pp | -15 pp .. +0 pp | 50% | 50% | 50% |
 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 83% of 23 cases (19); those cases: mean Δwp -6 pp, survival 84% (with contact: -21 pp, survival 25%).
-- **Not enough similar cases** (4 < 15): no suggestion.
+- **Not enough similar cases** (10 < 15): no suggestion.
 - **Hindsight (you did NOT know this at the decision point):** 3 of 3 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round); crossfire: 2 enemies saw you in the last second before death.
-- Query time: 29 ms.
+- Query time: 44 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 10: 81191f78 round 3, death tick 18941 (wp lost 27%; tags: seen_from_edge, not_traded)
@@ -231,20 +237,20 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 18812 (rule `still`, 1.3 s before contact at tick 18894) · [replay](http://127.0.0.1:8502/replay/81191f78/3?t=18812) · `demo_gototick 18812`
 - **Situation (known to you):** T, BombsiteB, clock 63 s, 3v3, bomb not planted, team equip $4,780, grenades HE/flash/smoke/fire 1/0/0/0, 0 mate(s) within 800 u, 1 enemy known on radar (nearest last-known 2472 u), speed 81 u/s, last own contact 13.4 s ago.
 - **Your choice:** `hold` (moved 5 u, contact at tick 18816, speed 85 u/s, mate contact ±1 s no, mate within trade range no, distance to reference point -0 u). Win probability 56% → 52% 10 s later (-4 pp).
-- **Similar cases with contact:** 15 (0 donk), level L2, median distance 2.19; from a pool of 37 similar safe moments (with and without contact).
+- **Similar cases with contact:** 18 (0 donk), level L2, median distance 2.18; from a pool of 37 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| team_peek | 6 (0) | 40% | +11 pp | -7 pp .. +28 pp | 33% | 33% | 33% |
-| hold | 6 (0) | 40% | -8 pp | -34 pp .. +18 pp | 17% | 17% | 50% |
-| solo_peek | 1 (0) | 7% | -1 pp | -1 pp .. -1 pp | 0% | 0% | 0% |
-| advance | 1 (0) | 7% | -6 pp | -6 pp .. -6 pp | 0% | 0% | 100% |
-| utility_first | 1 (0) | 7% | -30 pp | -30 pp .. -30 pp | 0% | 0% | 0% |
+| hold | 7 (0) | 39% | -15 pp | -40 pp .. +11 pp | 14% | 14% | 43% |
+| team_peek | 6 (0) | 33% | +11 pp | -7 pp .. +28 pp | 33% | 33% | 33% |
+| solo_peek | 3 (0) | 17% | -1 pp | -15 pp .. +12 pp | 33% | 33% | 33% |
+| advance | 1 (0) | 6% | -6 pp | -6 pp .. -6 pp | 0% | 0% | 100% |
+| utility_first | 1 (0) | 6% | -30 pp | -30 pp .. -30 pp | 0% | 0% | 0% |
 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 59% of 37 cases (22); those cases: mean Δwp +8 pp, survival 91% (with contact: -1 pp, survival 20%).
-- **No clearly better choice**: best mean is team_peek (+19 pp vs your choice, interval -13 pp .. +52 pp includes 0).
+- **No clearly better choice**: best mean is team_peek (+26 pp vs your choice, interval -6 pp .. +56 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 2 of 3 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (last seen 25 s before).
-- Query time: 52 ms.
+- Query time: 85 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 11: 44a6da78 round 17, death tick 114157 (wp lost 25%; tags: seen_from_edge, not_traded)
@@ -252,18 +258,19 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 113940 (rule `still`, 2.4 s before contact at tick 114091) · [replay](http://127.0.0.1:8502/replay/44a6da78/17?t=113940) · `demo_gototick 113940`
 - **Situation (known to you):** CT, BombsiteA, clock 37 s, 5v4, bomb not planted, team equip $5,380, grenades HE/flash/smoke/fire 0/2/0/0, 0 mate(s) within 800 u, 2 enemy known on radar (nearest last-known 2053 u), speed 16 u/s, no contact yet.
 - **Your choice:** `team_peek` (moved 373 u, contact at tick 114120, speed 117 u/s, mate contact ±1 s yes, mate within trade range no, distance to reference point -351 u). Win probability 91% → 63% 10 s later (-28 pp).
-- **Similar cases with contact:** 4 (1 donk), level L2, median distance 2.31; from a pool of 18 similar safe moments (with and without contact).
+- **Similar cases with contact:** 7 (1 donk), level L2, median distance 2.33; from a pool of 18 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| hold | 2 (1) | 50% | +4 pp | -12 pp .. +19 pp | 50% | 100% | 50% |
-| utility_first | 1 (0) | 25% | +14 pp | +14 pp .. +14 pp | 100% | 0% | 100% |
-| team_peek | 1 (0) | 25% | -34 pp | -34 pp .. -34 pp | 100% | 0% | 100% |
+| hold | 3 (1) | 43% | +11 pp | -1 pp .. +23 pp | 67% | 100% | 67% |
+| team_peek | 2 (0) | 29% | -15 pp | -34 pp .. +5 pp | 100% | 0% | 50% |
+| utility_first | 1 (0) | 14% | +14 pp | +14 pp .. +14 pp | 100% | 0% | 100% |
+| solo_peek | 1 (0) | 14% | -24 pp | -24 pp .. -24 pp | 0% | 100% | 100% |
 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 78% of 18 cases (14); those cases: mean Δwp -8 pp, survival 86% (with contact: -3 pp, survival 75%).
-- **Not enough similar cases** (4 < 15): no suggestion.
+- **Not enough similar cases** (7 < 15): no suggestion.
 - **Hindsight (you did NOT know this at the decision point):** 2 of 4 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 32 ms.
+- Query time: 52 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 12: 81191f78 round 13, death tick 87916 (wp lost 24%; tags: none)
@@ -271,19 +278,19 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 87737 (rule `still`, 1.8 s before contact at tick 87852) · [replay](http://127.0.0.1:8502/replay/81191f78/13?t=87737) · `demo_gototick 87737`
 - **Situation (known to you):** CT, BombsiteB, clock 17 s, 5v4, bomb not planted, team equip $610, grenades HE/flash/smoke/fire 1/0/0/0, 2 mate(s) within 800 u, 1 enemy known on radar (nearest last-known 614 u), speed 0 u/s, last own contact 0.0 s ago.
 - **Your choice:** `hold` (moved 0 u, contact at tick 87740, speed 0 u/s, mate contact ±1 s yes, mate within trade range yes, distance to reference point +0 u). Win probability 59% → 36% 10 s later (-23 pp).
-- **Similar cases with contact:** 13 (1 donk), level L2, median distance 2.27; from a pool of 76 similar safe moments (with and without contact).
+- **Similar cases with contact:** 23 (1 donk), level L2, median distance 2.27; from a pool of 76 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| hold | 5 (1) | 38% | +32 pp | +11 pp .. +49 pp | 40% | 40% | 80% |
-| team_peek | 5 (0) | 38% | +7 pp | -17 pp .. +31 pp | 40% | 20% | 80% |
-| solo_peek | 2 (0) | 15% | -7 pp | -15 pp .. +1 pp | 50% | 0% | 0% |
-| utility_first | 1 (0) | 8% | +62 pp | +62 pp .. +62 pp | 100% | 100% | 100% |
+| hold | 12 (1) | 52% | +3 pp | -11 pp .. +19 pp | 17% | 25% | 33% |
+| team_peek | 7 (0) | 30% | +7 pp | -11 pp .. +26 pp | 29% | 14% | 71% |
+| solo_peek | 3 (0) | 13% | -15 pp | -27 pp .. -4 pp | 33% | 0% | 0% |
+| utility_first | 1 (0) | 4% | +62 pp | +62 pp .. +62 pp | 100% | 100% | 100% |
 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 83% of 76 cases (63); those cases: mean Δwp -2 pp, survival 84% (with contact: +19 pp, survival 46%).
-- **Not enough similar cases** (13 < 15): no suggestion.
+- **No clearly better choice**: best mean is team_peek (+4 pp vs your choice, interval -19 pp .. +28 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 3 of 4 alive enemies were not on your radar at the decision point; 3 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 89 ms.
+- Query time: 133 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 13: 364184f1 round 8, death tick 50033 (wp lost 23%; tags: seen_from_edge, not_traded)
@@ -291,19 +298,20 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 49881 (rule `still`, 1.5 s before contact at tick 49975) · [replay](http://127.0.0.1:8502/replay/364184f1/8?t=49881) · `demo_gototick 49881`
 - **Situation (known to you):** T, Apartments, clock 62 s, 3v4, bomb not planted, team equip $3,690, grenades HE/flash/smoke/fire 0/0/0/0, 0 mate(s) within 800 u, 1 enemy known on radar (nearest last-known 1490 u), speed 0 u/s, no contact yet.
 - **Your choice:** `solo_peek` (moved 160 u, contact at tick 50016, speed 108 u/s, mate contact ±1 s no, mate within trade range no, distance to reference point -5 u). Win probability 31% → 4% 10 s later (-27 pp).
-- **Similar cases with contact:** 22 (0 donk), level L1, median distance 2.08; from a pool of 53 similar safe moments (with and without contact).
+- **Similar cases with contact:** 30 (1 donk), level L1, median distance 2.09; from a pool of 53 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| hold | 9 (0) | 41% | -1 pp | -10 pp .. +11 pp | 11% | 0% | 22% |
-| solo_peek | 7 (0) | 32% | -8 pp | -21 pp .. +3 pp | 43% | 71% | 29% |
-| team_peek | 5 (0) | 23% | -5 pp | -21 pp .. +13 pp | 20% | 20% | 0% |
-| advance | 1 (0) | 5% | -6 pp | -6 pp .. -6 pp | 0% | 0% | 100% |
+| hold | 15 (1) | 50% | -2 pp | -10 pp .. +5 pp | 13% | 0% | 20% |
+| solo_peek | 7 (0) | 23% | -8 pp | -21 pp .. +3 pp | 43% | 71% | 29% |
+| team_peek | 6 (0) | 20% | +1 pp | -17 pp .. +18 pp | 17% | 33% | 0% |
+| fall_back | 1 (0) | 3% | +33 pp | +33 pp .. +33 pp | 0% | 0% | 100% |
+| advance | 1 (0) | 3% | -6 pp | -6 pp .. -6 pp | 0% | 0% | 100% |
 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 58% of 53 cases (31); those cases: mean Δwp +7 pp, survival 71% (with contact: -4 pp, survival 23%).
-- **No clearly better choice**: best mean is hold (+7 pp vs your choice, interval -8 pp .. +24 pp includes 0).
+- **No clearly better choice**: best mean is team_peek (+8 pp vs your choice, interval -14 pp .. +30 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 4 of 4 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 72 ms.
+- Query time: 108 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 14: 81191f78 round 8, death tick 51555 (wp lost 23%; tags: seen_from_edge, not_traded)
@@ -311,18 +319,19 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 51394 (rule `fallback`, 2.1 s before contact at tick 51527) · [replay](http://127.0.0.1:8502/replay/81191f78/8?t=51394) · `demo_gototick 51394`
 - **Situation (known to you):** T, Apartments, clock 57 s, 3v4, bomb not planted, team equip $5,550, grenades HE/flash/smoke/fire 1/0/1/1, 1 mate(s) within 800 u, no enemy on radar, speed 110 u/s, no contact yet.
 - **Your choice:** `team_peek` (moved 418 u, contact at tick 51548, speed 146 u/s, mate contact ±1 s yes, mate within trade range yes, distance to reference point -384 u). Win probability 31% → 8% 10 s later (-23 pp).
-- **Similar cases with contact:** 6 (0 donk), level L2, median distance 2.28; from a pool of 50 similar safe moments (with and without contact).
+- **Similar cases with contact:** 20 (0 donk), level L2, median distance 2.27; from a pool of 50 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| utility_first | 3 (0) | 50% | +3 pp | -14 pp .. +20 pp | 100% | 67% | 33% |
-| team_peek | 2 (0) | 33% | -23 pp | -50 pp .. +5 pp | 50% | 50% | 50% |
-| solo_peek | 1 (0) | 17% | -39 pp | -39 pp .. -39 pp | 0% | 0% | 0% |
+| utility_first | 8 (0) | 40% | -0 pp | -16 pp .. +14 pp | 62% | 38% | 38% |
+| hold | 6 (0) | 30% | -6 pp | -18 pp .. +9 pp | 33% | 17% | 0% |
+| team_peek | 4 (0) | 20% | -1 pp | -23 pp .. +20 pp | 50% | 25% | 50% |
+| solo_peek | 2 (0) | 10% | -20 pp | -39 pp .. +0 pp | 50% | 0% | 50% |
 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 88% of 50 cases (44); those cases: mean Δwp +0 pp, survival 80% (with contact: -12 pp, survival 67%).
-- **Not enough similar cases** (6 < 15): no suggestion.
+- **No clearly better choice**: best mean is utility_first (+6 pp vs all other choices, interval -13 pp .. +25 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 4 of 4 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (last seen 34 s before).
-- Query time: 63 ms.
+- Query time: 100 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 15: 44a6da78 round 24, death tick 163907 (wp lost 22%; tags: none)
@@ -330,19 +339,20 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 163755 (rule `still`, 1.4 s before contact at tick 163844) · [replay](http://127.0.0.1:8502/replay/44a6da78/24?t=163755) · `demo_gototick 163755`
 - **Situation (known to you):** CT, BombsiteB, clock 34 s, 5v5, bomb not planted, team equip $5,830, grenades HE/flash/smoke/fire 0/1/0/0, 0 mate(s) within 800 u, no enemy on radar, speed 0 u/s, no contact yet.
 - **Your choice:** `hold` (moved 101 u, contact at tick 163908, speed 35 u/s, mate contact ±1 s no, mate within trade range no, distance to reference point -58 u). Win probability 55% → 53% 10 s later (-2 pp).
-- **Similar cases with contact:** 11 (0 donk), level L2, median distance 1.74; from a pool of 244 similar safe moments (with and without contact).
+- **Similar cases with contact:** 25 (0 donk), level L1, median distance 1.92; from a pool of 192 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| hold | 6 (0) | 55% | +10 pp | -21 pp .. +35 pp | 33% | 33% | 67% |
-| solo_peek | 3 (0) | 27% | -2 pp | -22 pp .. +18 pp | 33% | 33% | 67% |
-| utility_first | 1 (0) | 9% | -1 pp | -1 pp .. -1 pp | 0% | 0% | 100% |
-| team_peek | 1 (0) | 9% | -8 pp | -8 pp .. -8 pp | 0% | 100% | 0% |
+| hold | 14 (0) | 56% | +3 pp | -12 pp .. +18 pp | 43% | 43% | 71% |
+| solo_peek | 5 (0) | 20% | -1 pp | -16 pp .. +13 pp | 60% | 20% | 80% |
+| team_peek | 3 (0) | 12% | -9 pp | -15 pp .. -4 pp | 0% | 67% | 33% |
+| rotate | 2 (0) | 8% | -23 pp | -31 pp .. -16 pp | 0% | 50% | 0% |
+| utility_first | 1 (0) | 4% | -1 pp | -1 pp .. -1 pp | 0% | 0% | 100% |
 
-- **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 95% of 244 cases (233); those cases: mean Δwp +1 pp, survival 98% (with contact: +4 pp, survival 27%).
-- **Not enough similar cases** (11 < 15): no suggestion.
+- **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 93% of 192 cases (178); those cases: mean Δwp +1 pp, survival 99% (with contact: +2 pp, survival 29%).
+- **No clearly better choice**: your choice (hold) has the best mean outcome among the similar cases.
 - **Hindsight (you did NOT know this at the decision point):** 5 of 5 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 254 ms.
+- Query time: 238 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 16: 81191f78 round 15, death tick 96488 (wp lost 22%; tags: seen_from_edge)
@@ -350,20 +360,22 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 96407 (rule `still`, 1.3 s before contact at tick 96488) · [replay](http://127.0.0.1:8502/replay/81191f78/15?t=96407) · `demo_gototick 96407`
 - **Situation (known to you):** CT, SnipersNest, clock 10 s, 5v5, bomb not planted, team equip $4,810, grenades HE/flash/smoke/fire 1/1/1/1, 1 mate(s) within 800 u, no enemy on radar, speed 14 u/s, no contact yet.
 - **Your choice:** `hold` (moved 64 u, contact at tick 96488, speed 83 u/s, mate contact ±1 s no, mate within trade range yes, distance to reference point -64 u). Win probability 55% → 49% 10 s later (-6 pp).
-- **Similar cases with contact:** 16 (3 donk), level L1, median distance 1.90; from a pool of 350 similar safe moments (with and without contact).
+- **Similar cases with contact:** 35 (7 donk), level L1, median distance 1.93; from a pool of 350 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| hold | 12 (2) | 75% | -8 pp | -20 pp .. +4 pp | 42% | 42% | 58% |
-| utility_first | 1 (0) | 6% | +16 pp | +16 pp .. +16 pp | 100% | 100% | 0% |
-| fall_back | 1 (1) | 6% | +12 pp | +12 pp .. +12 pp | 100% | 100% | 100% |
-| team_peek | 1 (0) | 6% | -22 pp | -22 pp .. -22 pp | 0% | 0% | 100% |
-| rotate | 1 (0) | 6% | -22 pp | -22 pp .. -22 pp | 0% | 0% | 100% |
+| hold | 18 (3) | 51% | -7 pp | -19 pp .. +5 pp | 44% | 50% | 61% |
+| utility_first | 6 (1) | 17% | -19 pp | -34 pp .. -4 pp | 33% | 17% | 50% |
+| team_peek | 6 (2) | 17% | -29 pp | -49 pp .. -10 pp | 33% | 17% | 50% |
+| fall_back | 2 (1) | 6% | +13 pp | +12 pp .. +13 pp | 100% | 100% | 50% |
+| solo_peek | 1 (0) | 3% | -22 pp | -22 pp .. -22 pp | 100% | 0% | 0% |
+| rotate | 1 (0) | 3% | -22 pp | -22 pp .. -22 pp | 0% | 0% | 100% |
+| advance | 1 (0) | 3% | -26 pp | -26 pp .. -26 pp | 0% | 0% | 0% |
 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 95% of 350 cases (334); those cases: mean Δwp -1 pp, survival 96% (with contact: -7 pp, survival 44%).
 - **No clearly better choice**: your choice (hold) has the best mean outcome among the similar cases.
 - **Hindsight (you did NOT know this at the decision point):** 5 of 5 alive enemies were not on your radar at the decision point; 0 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 358 ms.
+- Query time: 398 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 17: 81191f78 round 2, death tick 11343 (wp lost 22%; tags: not_traded)
@@ -371,20 +383,21 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 11221 (rule `still`, 1.1 s before contact at tick 11291) · [replay](http://127.0.0.1:8502/replay/81191f78/2?t=11221) · `demo_gototick 11221`
 - **Situation (known to you):** T, BombsiteA, clock 19 s, 5v4, bomb not planted, team equip $560, grenades HE/flash/smoke/fire 0/0/0/0, 2 mate(s) within 800 u, no enemy on radar, speed 61 u/s, no contact yet.
 - **Your choice:** `hold` (moved 35 u, contact at tick 11300, speed 85 u/s, mate contact ±1 s no, mate within trade range yes, distance to reference point +1 u). Win probability 73% → 55% 10 s later (-18 pp).
-- **Similar cases with contact:** 34 (1 donk), level L2, median distance 1.88; from a pool of 141 similar safe moments (with and without contact).
+- **Similar cases with contact:** 59 (5 donk), level L2, median distance 2.06; from a pool of 141 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| team_peek | 18 (1) | 53% | +5 pp | -6 pp .. +15 pp | 44% | 17% | 61% |
-| hold | 12 (0) | 35% | +2 pp | -11 pp .. +16 pp | 42% | 17% | 42% |
-| solo_peek | 2 (0) | 6% | -18 pp | -25 pp .. -10 pp | 0% | 0% | 0% |
-| rotate | 1 (0) | 3% | -8 pp | -8 pp .. -8 pp | 0% | 0% | 0% |
-| advance | 1 (0) | 3% | -11 pp | -11 pp .. -11 pp | 100% | 0% | 0% |
+| team_peek | 33 (4) | 56% | +6 pp | -3 pp .. +14 pp | 45% | 18% | 61% |
+| hold | 16 (0) | 27% | +6 pp | -6 pp .. +16 pp | 56% | 19% | 50% |
+| rotate | 4 (1) | 7% | +2 pp | -9 pp .. +14 pp | 25% | 25% | 0% |
+| solo_peek | 4 (0) | 7% | -15 pp | -33 pp .. +4 pp | 25% | 25% | 0% |
+| fall_back | 1 (0) | 2% | +26 pp | +26 pp .. +26 pp | 100% | 100% | 100% |
+| advance | 1 (0) | 2% | -11 pp | -11 pp .. -11 pp | 100% | 0% | 0% |
 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 76% of 141 cases (107); those cases: mean Δwp +4 pp, survival 91% (with contact: +2 pp, survival 41%).
-- **No clearly better choice**: best mean is team_peek (+3 pp vs your choice, interval -15 pp .. +20 pp includes 0).
+- **No clearly better choice**: your choice (hold) has the best mean outcome among the similar cases.
 - **Hindsight (you did NOT know this at the decision point):** 4 of 4 alive enemies were not on your radar at the decision point; 2 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 158 ms.
+- Query time: 237 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 18: 81191f78 round 12, death tick 84082 (wp lost 21%; tags: lost_first_sight, seen_from_edge, not_traded)
@@ -392,17 +405,19 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 83627 (rule `still`, 1.3 s before contact at tick 83711) · [replay](http://127.0.0.1:8502/replay/81191f78/12?t=83627) · `demo_gototick 83627`
 - **Situation (known to you):** T, BombsiteA, clock 64 s, 2v2, bomb planted 29 s ago, team equip $3,620, grenades HE/flash/smoke/fire 0/1/0/0, 0 mate(s) within 800 u, no enemy on radar, speed 78 u/s, last own contact 10.8 s ago.
 - **Your choice:** `hold` (moved 9 u, contact at tick 83664, speed 26 u/s, mate contact ±1 s no, mate within trade range no, distance to reference point -6 u). Win probability 67% → 76% 10 s later (+9 pp).
-- **Similar cases with contact:** 8 (1 donk), level L2, median distance 2.15; from a pool of 42 similar safe moments (with and without contact).
+- **Similar cases with contact:** 14 (1 donk), level L2, median distance 2.32; from a pool of 42 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| hold | 7 (0) | 88% | -7 pp | -24 pp .. +9 pp | 29% | 43% | 57% |
-| team_peek | 1 (1) | 12% | -3 pp | -3 pp .. -3 pp | 100% | 100% | 100% |
+| hold | 11 (0) | 79% | -0 pp | -15 pp .. +13 pp | 36% | 45% | 73% |
+| solo_peek | 1 (0) | 7% | +62 pp | +62 pp .. +62 pp | 100% | 100% | 100% |
+| team_peek | 1 (1) | 7% | -3 pp | -3 pp .. -3 pp | 100% | 100% | 100% |
+| rotate | 1 (0) | 7% | -29 pp | -29 pp .. -29 pp | 0% | 0% | 100% |
 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 81% of 42 cases (34); those cases: mean Δwp +1 pp, survival 100% (with contact: -7 pp, survival 38%).
-- **Not enough similar cases** (8 < 15): no suggestion.
+- **Not enough similar cases** (14 < 15): no suggestion.
 - **Hindsight (you did NOT know this at the decision point):** 2 of 2 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (last seen 11 s before).
-- Query time: 46 ms.
+- Query time: 69 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 19: 81191f78 round 23, death tick 151638 (wp lost 20%; tags: flashed)
@@ -410,21 +425,21 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 151500 (rule `still`, 1.2 s before contact at tick 151574) · [replay](http://127.0.0.1:8502/replay/81191f78/23?t=151500) · `demo_gototick 151500`
 - **Situation (known to you):** CT, BombsiteA, clock 20 s, 4v5, bomb not planted, team equip $6,130, grenades HE/flash/smoke/fire 1/1/0/0, 1 mate(s) within 800 u, no enemy on radar, speed 42 u/s, last own contact 1.3 s ago.
 - **Your choice:** `hold` (moved 43 u, contact at tick 151580, speed 63 u/s, mate contact ±1 s no, mate within trade range no, distance to reference point -43 u). Win probability 33% → 43% 10 s later (+10 pp).
-- **Similar cases with contact:** 15 (1 donk), level L2, median distance 2.15; from a pool of 257 similar safe moments (with and without contact).
+- **Similar cases with contact:** 22 (2 donk), level L1, median distance 2.29; from a pool of 103 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| hold | 7 (0) | 47% | -18 pp | -36 pp .. -2 pp | 14% | 14% | 43% |
-| utility_first | 2 (0) | 13% | +23 pp | +13 pp .. +33 pp | 100% | 50% | 100% |
-| team_peek | 2 (0) | 13% | -3 pp | -23 pp .. +16 pp | 50% | 50% | 50% |
-| solo_peek | 2 (0) | 13% | -39 pp | -52 pp .. -26 pp | 0% | 50% | 0% |
-| rotate | 1 (0) | 7% | +38 pp | +38 pp .. +38 pp | 100% | 100% | 0% |
-| fall_back | 1 (1) | 7% | -27 pp | -27 pp .. -27 pp | 0% | 100% | 100% |
+| hold | 12 (0) | 55% | -3 pp | -17 pp .. +10 pp | 25% | 50% | 25% |
+| team_peek | 3 (1) | 14% | +12 pp | -11 pp .. +34 pp | 67% | 67% | 67% |
+| fall_back | 3 (1) | 14% | +4 pp | -11 pp .. +20 pp | 33% | 100% | 100% |
+| solo_peek | 2 (0) | 9% | -29 pp | -52 pp .. -5 pp | 0% | 0% | 0% |
+| rotate | 1 (0) | 5% | +38 pp | +38 pp .. +38 pp | 100% | 100% | 0% |
+| utility_first | 1 (0) | 5% | +33 pp | +33 pp .. +33 pp | 100% | 100% | 100% |
 
-- **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 94% of 257 cases (242); those cases: mean Δwp +0 pp, survival 96% (with contact: -10 pp, survival 33%).
+- **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 92% of 103 cases (95); those cases: mean Δwp +2 pp, survival 94% (with contact: -17 pp, survival 25%).
 - **No clearly better choice**: your choice (hold) has the best mean outcome among the similar cases.
 - **Hindsight (you did NOT know this at the decision point):** 5 of 5 alive enemies were not on your radar at the decision point; 3 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 270 ms.
+- Query time: 146 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 20: 44a6da78 round 10, death tick 76027 (wp lost 20%; tags: none)
@@ -432,41 +447,45 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 75914 (rule `still`, 1.4 s before contact at tick 76002) · [replay](http://127.0.0.1:8502/replay/44a6da78/10?t=75914) · `demo_gototick 75914`
 - **Situation (known to you):** T, BombsiteA, clock 37 s, 5v4, bomb not planted, team equip $4,270, grenades HE/flash/smoke/fire 0/0/0/0, 3 mate(s) within 800 u, no enemy on radar, speed 79 u/s, no contact yet.
 - **Your choice:** `rotate` (moved 152 u, contact at tick 76028, speed 72 u/s, mate contact ±1 s no, mate within trade range yes, distance to reference point -106 u). Win probability 67% → 52% 10 s later (-15 pp).
-- **Similar cases with contact:** 24 (3 donk), level L1, median distance 2.05; from a pool of 88 similar safe moments (with and without contact).
+- **Similar cases with contact:** 36 (6 donk), level L1, median distance 2.08; from a pool of 88 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| team_peek | 14 (2) | 58% | -0 pp | -11 pp .. +9 pp | 29% | 36% | 57% |
-| hold | 9 (1) | 38% | -5 pp | -22 pp .. +12 pp | 11% | 0% | 56% |
-| advance | 1 (0) | 4% | -39 pp | -39 pp .. -39 pp | 0% | 0% | 0% |
+| team_peek | 18 (3) | 50% | +1 pp | -8 pp .. +9 pp | 33% | 44% | 56% |
+| hold | 14 (2) | 39% | -3 pp | -15 pp .. +10 pp | 21% | 14% | 57% |
+| rotate | 1 (0) | 3% | +25 pp | +25 pp .. +25 pp | 100% | 100% | 100% |
+| utility_first | 1 (1) | 3% | +12 pp | +12 pp .. +12 pp | 100% | 100% | 100% |
+| fall_back | 1 (0) | 3% | -23 pp | -23 pp .. -23 pp | 0% | 0% | 100% |
+| advance | 1 (0) | 3% | -39 pp | -39 pp .. -39 pp | 0% | 0% | 0% |
 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 73% of 88 cases (64); those cases: mean Δwp -1 pp, survival 83% (with contact: -4 pp, survival 21%).
-- **No clearly better choice**: best mean is team_peek (+8 pp vs all other choices, interval -12 pp .. +26 pp includes 0).
+- **No clearly better choice**: best mean is team_peek (+4 pp vs all other choices, interval -10 pp .. +17 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 4 of 4 alive enemies were not on your radar at the decision point; 2 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 101 ms.
+- Query time: 159 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
-### Case 21: 44a6da78 round 7, death tick 58701 (wp lost 14%; tags: moving_shot, not_traded)
+### Case 21: 364184f1 round 18, death tick 116519 (wp lost 12%; tags: moving_shot, crossfire, not_traded)
 
-- **Decision point:** tick 58603 (rule `still`, 1.0 s before contact at tick 58668) · [replay](http://127.0.0.1:8502/replay/44a6da78/7?t=58603) · `demo_gototick 58603`
-- **Situation (known to you):** T, TRamp, clock 84 s, 3v4, bomb not planted, team equip $1,620, grenades HE/flash/smoke/fire 0/0/0/0, 1 mate(s) within 800 u, no enemy on radar, speed 23 u/s, last own contact 16.5 s ago.
-- **Your choice:** `team_peek` (moved 145 u, contact at tick 58680, speed 146 u/s, mate contact ±1 s no, mate within trade range yes, distance to reference point -72 u). Win probability 17% → 0% 10 s later (-17 pp).
-- **Similar cases with contact:** 34 (4 donk), level L2, median distance 2.15; from a pool of 70 similar safe moments (with and without contact).
+- **Decision point:** tick 116426 (rule `still`, 1.1 s before contact at tick 116497) · [replay](http://127.0.0.1:8502/replay/364184f1/18?t=116426) · `demo_gototick 116426`
+- **Situation (known to you):** CT, BombsiteA, clock 44 s, 3v4, bomb not planted, team equip $4,960, grenades HE/flash/smoke/fire 0/0/0/0, 0 mate(s) within 800 u, no enemy on radar, speed 86 u/s, last own contact 1.8 s ago.
+- **Your choice:** `hold` (moved 16 u, contact at tick 116488, speed 63 u/s, mate contact ±1 s no, mate within trade range no, distance to reference point -13 u). Win probability 22% → 1% 10 s later (-21 pp).
+- **Similar cases with contact:** 60 (13 donk), level L1, median distance 2.26; from a pool of 175 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| hold | 17 (2) | 50% | -1 pp | -7 pp .. +6 pp | 29% | 18% | 24% |
-| team_peek | 12 (2) | 35% | -12 pp | -18 pp .. -5 pp | 17% | 25% | 25% |
-| solo_peek | 2 (0) | 6% | +17 pp | -3 pp .. +37 pp | 50% | 50% | 50% |
-| fall_back | 2 (0) | 6% | -23 pp | -48 pp .. +2 pp | 0% | 50% | 0% |
-| rotate | 1 (0) | 3% | +18 pp | +18 pp .. +18 pp | 100% | 100% | 100% |
+| hold | 34 (6) | 57% | -2 pp | -8 pp .. +5 pp | 24% | 41% | 47% |
+| team_peek | 9 (2) | 15% | -4 pp | -20 pp .. +13 pp | 67% | 67% | 67% |
+| solo_peek | 9 (3) | 15% | -6 pp | -22 pp .. +11 pp | 22% | 22% | 22% |
+| rotate | 5 (1) | 8% | +14 pp | -0 pp .. +25 pp | 40% | 60% | 80% |
+| fall_back | 3 (1) | 5% | -11 pp | -22 pp .. +1 pp | 33% | 67% | 0% |
 
-- **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 51% of 70 cases (36); those cases: mean Δwp +10 pp, survival 72% (with contact: -4 pp, survival 26%).
-- **Suggestion: hold** (mean win probability change +11 pp vs your choice, 90% interval +1 pp .. +21 pp).
+- **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 82% of 175 cases (143); those cases: mean Δwp +0 pp, survival 87% (with contact: -3 pp, survival 22%).
+- **Suggestion: rotate** (mean win probability change +16 pp vs your choice, 90% interval +1 pp .. +28 pp).
 - Examples of the suggested choice that worked:
-  - a player, pro, distance 2.36, Δwp +25 pp: [replay](http://127.0.0.1:8502/replay/esl-pro-league-season-24-falcons-vs-spirit-m1-mirage/4?t=27465&player=donk) · `demo_gototick 27465`
-- **Hindsight (you did NOT know this at the decision point):** 4 of 4 alive enemies were not on your radar at the decision point; 0 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 90 ms.
+  - a player, faceit, distance 2.15, Δwp +23 pp: [replay](http://127.0.0.1:8502/replay/f528b59c/7?t=56561&player=donk) · `demo_gototick 56561`
+  - a player, pro, distance 2.28, Δwp +30 pp: [replay](http://127.0.0.1:8502/replay/blast-rivals-2026-season-2-spirit-vs-g2-m1-mirage/19?t=163788&player=donk) · `demo_gototick 163788`
+- **Hindsight (you did NOT know this at the decision point):** 4 of 4 alive enemies were not on your radar at the decision point; 3 of them within 1000 u of where the contact happened; the killer was not on your radar (last seen 24 s before); crossfire: 2 enemies saw you in the last second before death.
+- Query time: 270 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 22: 364184f1 round 9, death tick 56313 (wp lost 11%; tags: not_traded)
@@ -474,22 +493,47 @@ Pooled over all cases (a candidate counted once per case): 5411 pool rows, 17% w
 - **Decision point:** tick 56099 (rule `fallback`, 2.5 s before contact at tick 56257) · [replay](http://127.0.0.1:8502/replay/364184f1/9?t=56099) · `demo_gototick 56099`
 - **Situation (known to you):** T, BombsiteA, clock 30 s, 5v5, bomb not planted, team equip $2,120, grenades HE/flash/smoke/fire 0/0/0/0, 1 mate(s) within 800 u, no enemy on radar, speed 114 u/s, no contact yet.
 - **Your choice:** `solo_peek` (moved 270 u, contact at tick 56268, speed 103 u/s, mate contact ±1 s no, mate within trade range no, distance to reference point -234 u). Win probability 25% → 3% 10 s later (-22 pp).
-- **Similar cases with contact:** 21 (2 donk), level L1, median distance 2.22; from a pool of 77 similar safe moments (with and without contact).
+- **Similar cases with contact:** 30 (3 donk), level L1, median distance 2.21; from a pool of 77 similar safe moments (with and without contact).
 
 | Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
 |---|---|---|---|---|---|---|---|
-| team_peek | 10 (1) | 48% | +9 pp | -1 pp .. +21 pp | 70% | 20% | 50% |
-| hold | 6 (0) | 29% | +18 pp | +5 pp .. +32 pp | 50% | 17% | 33% |
-| solo_peek | 3 (1) | 14% | -5 pp | -16 pp .. +6 pp | 33% | 33% | 0% |
-| rotate | 2 (0) | 10% | -24 pp | -39 pp .. -8 pp | 0% | 0% | 0% |
+| team_peek | 16 (1) | 53% | +3 pp | -7 pp .. +14 pp | 56% | 19% | 44% |
+| hold | 7 (0) | 23% | +20 pp | +8 pp .. +32 pp | 57% | 14% | 43% |
+| solo_peek | 3 (1) | 10% | -5 pp | -16 pp .. +6 pp | 33% | 33% | 0% |
+| rotate | 3 (1) | 10% | -16 pp | -29 pp .. -4 pp | 0% | 0% | 0% |
+| fall_back | 1 (0) | 3% | -15 pp | -15 pp .. -15 pp | 0% | 0% | 0% |
 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 73% of 77 cases (56); those cases: mean Δwp +8 pp, survival 95% (with contact: +7 pp, survival 52%).
-- **Suggestion: hold** (mean win probability change +16 pp vs all other choices, 90% interval +1 pp .. +32 pp).
+- **Suggestion: hold** (mean win probability change +21 pp vs all other choices, 90% interval +6 pp .. +36 pp).
 - Examples of the suggested choice that worked:
   - a player, faceit, distance 1.34, Δwp +21 pp: [replay](http://127.0.0.1:8502/replay/f528b59c/2?t=12767&player=donk) · `demo_gototick 12767`
+  - a player, pro, distance 1.70, Δwp +30 pp: [replay](http://127.0.0.1:8502/replay/esl-pro-league-season-24-spirit-vs-shinden-m3-mirage/1?t=3164&player=donk) · `demo_gototick 3164`
   - a player, faceit, distance 2.17, Δwp +53 pp: [replay](http://127.0.0.1:8502/replay/398e6436/14?t=83410&player=donk) · `demo_gototick 83410`
 - **Hindsight (you did NOT know this at the decision point):** 5 of 5 alive enemies were not on your radar at the decision point; 3 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 95 ms.
+- Query time: 140 ms.
+- Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
+
+### Case 23: 81191f78 round 16, death tick 108373 (wp lost 9%; tags: crossfire, not_traded)
+
+- **Decision point:** tick 108115 (rule `still`, 1.8 s before contact at tick 108231) · [replay](http://127.0.0.1:8502/replay/81191f78/16?t=108115) · `demo_gototick 108115`
+- **Situation (known to you):** CT, BombsiteA, clock 70 s, 4v5, bomb not planted, team equip $4,870, grenades HE/flash/smoke/fire 0/1/0/0, 1 mate(s) within 800 u, 2 enemy known on radar (nearest last-known 1234 u), speed 90 u/s, last own contact 14.2 s ago.
+- **Your choice:** `solo_peek` (moved 386 u, contact at tick 108296, speed 112 u/s, mate contact ±1 s no, mate within trade range no, distance to reference point -190 u). Win probability 32% → 13% 10 s later (-19 pp).
+- **Similar cases with contact:** 41 (6 donk), level L2, median distance 2.27; from a pool of 78 similar safe moments (with and without contact).
+
+| Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |
+|---|---|---|---|---|---|---|---|
+| hold | 23 (3) | 56% | -3 pp | -14 pp .. +10 pp | 30% | 43% | 43% |
+| solo_peek | 11 (1) | 27% | -12 pp | -22 pp .. -0 pp | 9% | 45% | 36% |
+| team_peek | 7 (2) | 17% | +16 pp | +1 pp .. +29 pp | 57% | 43% | 57% |
+
+- **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 64% of 78 cases (50); those cases: mean Δwp +6 pp, survival 90% (with contact: -5 pp, survival 21%).
+- **Suggestion: team_peek** (mean win probability change +28 pp vs your choice, 90% interval +9 pp .. +45 pp).
+- Examples of the suggested choice that worked:
+  - donk, pro, distance 2.28, Δwp +27 pp: [replay](http://127.0.0.1:8502/replay/esl-pro-league-season-24-spirit-vs-shinden-m3-mirage/16?t=131132&player=donk) · `demo_gototick 131132`
+  - a player, pro, distance 2.38, Δwp +48 pp: [replay](http://127.0.0.1:8502/replay/esports-world-cup-2026-vitality-vs-spirit-m3-mirage/11?t=91082&player=donk) · `demo_gototick 91082`
+  - a player, pro, distance 2.38, Δwp +27 pp: [replay](http://127.0.0.1:8502/replay/esl-pro-league-season-24-spirit-vs-shinden-m3-mirage/16?t=131132&player=donk) · `demo_gototick 131132`
+- **Hindsight (you did NOT know this at the decision point):** 3 of 5 alive enemies were not on your radar at the decision point; 2 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round); crossfire: 2 enemies saw you in the last second before death.
+- Query time: 164 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ## (b) Random decision points in pro demos (21)

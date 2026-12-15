@@ -111,11 +111,13 @@ def test_similar_keeps_the_nearest_with_contact_and_widens_on_contact_count():
     c, pool, level = ref.Pool(_frame(rows)).similar(_snap(), pool_k=40, k=REF_MIN_CASES)
     assert level == "L1" and pool.height == 40 and c.height == REF_MIN_CASES
     assert c["steamid"].to_list() == list(range(0, 2 * REF_MIN_CASES, 2))  # nearest first
-    # one per (demo, round, player) before the contact filter: the nearest snapshot decides
+    # each (demo, round, player) is represented in the contact set by its nearest snapshot WITH contact,
+    # even when its nearest snapshot overall had none; the pool keeps the nearest snapshot overall
     rows = [_snap(steamid=i, x=10.0, contact=False) for i in range(REF_MIN_CASES)] + \
            [_snap(steamid=i, tick=32, x=20.0, contact=True) for i in range(REF_MIN_CASES)]
     c, pool, _ = ref.Pool(_frame(rows)).similar(_snap())
-    assert c.height == 0 and pool.height == REF_MIN_CASES
+    assert c.height == REF_MIN_CASES and c["tick"].unique().to_list() == [32]
+    assert pool.height == REF_MIN_CASES and not pool["contact"].any()
 
 
 # --- Track and choice ----------------------------------------------------------------------------

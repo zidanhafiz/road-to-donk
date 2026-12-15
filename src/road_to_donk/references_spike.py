@@ -136,15 +136,20 @@ def run_case(case: dict, snaps: pl.DataFrame, own: DemoData, pool: ref.Pool, dat
     ref_xy = _pos(own.track, sid, case["contact_tick"])
     mine = evaluate(own, sid, side, t0, rn, ref_xy)
     hit, pool_df, level = pool.similar(query)
-    rows = []
-    for c in pool_df.iter_rows(named=True):  # the whole pool: the contact set plus the avoidance line
-        e = evaluate(data[c["demo_id"]], int(c["steamid"]), side, int(c["tick"]), int(c["round_num"]), ref_xy)
-        rows.append({**{k: c[k] for k in ("demo_id", "round_num", "tick", "steamid", "distance", "source", "contact")},
-                     "is_donk": int(c["steamid"]) == PLAYERS["donk"].steamid, **e})
-    everyone = pl.DataFrame(rows) if rows else pl.DataFrame(schema=CAND_SCHEMA)
+
+    def evaluated(frame: pl.DataFrame) -> pl.DataFrame:
+        rows = []
+        for c in frame.iter_rows(named=True):
+            e = evaluate(data[c["demo_id"]], int(c["steamid"]), side, int(c["tick"]), int(c["round_num"]), ref_xy)
+            rows.append({**{k: c[k] for k in ("demo_id", "round_num", "tick", "steamid", "distance", "source",
+                                              "contact")},
+                         "is_donk": int(c["steamid"]) == PLAYERS["donk"].steamid, **e})
+        return pl.DataFrame(rows) if rows else pl.DataFrame(schema=CAND_SCHEMA)
+
+    everyone = evaluated(pool_df)  # the pool (nearest snapshot per key): the avoidance line
+    cases = evaluated(hit)  # nearest snapshot WITH contact per key: the per-choice table (nearest first)
     # precomputed contact (contact_in_window) must agree with the classified window
-    mismatch = int((everyone["contact"] != everyone["contact_tick"].is_not_null()).sum()) if rows else 0
-    cases = everyone.filter(pl.col("contact")).head(hit.height)  # = `hit`, same order (nearest first)
+    mismatch = sum(int((f["contact"] != f["contact_tick"].is_not_null()).sum()) for f in (everyone, cases) if f.height)
     agg = ref.aggregate(cases)
     sug = ref.suggest(cases, mine["choice"])
     hs = ref.hindsight(own.track, sid, t0, case["contact_tick"], int(case["killer_steamid"]))
@@ -336,7 +341,7 @@ def run_spike(map_name: str = "mirage", player: str = "jkowi", n_cases: int = 20
     for md in SENS_DISTANCES:
         for lv, scale in (("L1", GHOST_POS_SCALE), ("L2", GHOST_POS_SCALE * REF_L2_POS_FACTOR)):
             sens[(md, lv)] = np.array([
-                pool.nearest(r["query"], k=REF_POOL_K, max_distance=md, pos_scale=scale)["contact"].sum()
+                pool.nearest(r["query"], k=REF_POOL_K, max_distance=md, pos_scale=scale, contact_only=True).height
                 for r in results])
 
     # Random safe pro snapshots: (b) sample and the overall choice distribution

@@ -30,10 +30,12 @@ CANDIDATES
   player) (its nearest snapshot), so one long moment does not dominate.
   Conditioned on contact: the player's cases always end in a contact (they are deaths), while most
   safe pro moments have none, and without contact every choice looks safe (Δwp ~0, ~90% survival).
-  So the per-choice table and the suggestion use only pool candidates that HAD a contact in their
-  choice window (the same contact as in CHOICE: two-way spotted flag, or death), the REF_K nearest of
-  them. The question becomes "how to take this fight", not "fight or no fight". The rest of the pool
-  only feeds the avoidance line (AGGREGATION). Contact in the window is precomputed per candidate
+  So the per-choice table and the suggestion use only candidates that HAD a contact in their choice
+  window (the same contact as in CHOICE: two-way spotted flag, or death): the REF_K nearest such
+  snapshots within REF_MAX_DISTANCE, one per (demo, round, player), each the nearest of that player's
+  snapshots WITH contact (not its nearest snapshot overall, which may have none while a slightly later
+  one does). The question becomes "how to take this fight", not "fight or no fight". The pool (nearest
+  snapshot per key, with or without contact) only feeds the avoidance line (AGGREGATION). Contact in the window is precomputed per candidate
   with `contact_in_window` (equal to classify_choice finding a contact).
   Levels: L1 pos_scale = GHOST_POS_SCALE. L2 (when L1 has fewer than REF_MIN_CASES candidates with
   contact): pos_scale times REF_L2_POS_FACTOR, i.e. a wider position radius at the same max distance.
@@ -173,14 +175,21 @@ class Pool:
         return self._cache[ck]
 
     def nearest(self, query: dict, *, k: int = REF_K, max_distance: float = REF_MAX_DISTANCE,
-                pos_scale: float = GHOST_POS_SCALE) -> pl.DataFrame:
-        """Up to k candidates within max_distance of the query snapshot, one per (demo, round, player)."""
+                pos_scale: float = GHOST_POS_SCALE, contact_only: bool = False) -> pl.DataFrame:
+        """Up to k candidates within max_distance of the query snapshot, one per (demo, round, player).
+
+        `contact_only`: only snapshots with a contact in their choice window, so each key is
+        represented by its nearest snapshot with contact.
+        """
         sub, f = self._group(tuple(query[c] for c in GROUP), pos_scale)
         if not sub.height:
             return sub.with_columns(pl.lit(None, pl.Float64).alias("distance"))
         q = features(pl.DataFrame([query]), pos_scale)
         d = np.sqrt(((f - q) ** 2).sum(axis=1))
-        keep = np.flatnonzero(d <= max_distance)
+        ok = d <= max_distance
+        if contact_only:
+            ok &= sub["contact"].to_numpy().astype(bool)
+        keep = np.flatnonzero(ok)
         keep = keep[np.argsort(d[keep], kind="stable")]
         return (sub[keep].with_columns(pl.Series("distance", d[keep]))
                 .unique(CASE_KEY, keep="first", maintain_order=True).head(k))
@@ -189,12 +198,13 @@ class Pool:
         """(with_contact, pool, level) for a query snapshot (module docstring, CANDIDATES).
 
         pool: up to pool_k nearest within REF_MAX_DISTANCE, one per (demo, round, player);
-        with_contact: the k nearest of the pool with a contact in the choice window. L1, or L2 when
-        L1 has fewer than REF_MIN_CASES with contact (L3 not built: stays at L2).
+        with_contact: the k nearest snapshots with a contact in the choice window, one per (demo,
+        round, player), each that key's nearest snapshot with contact. L1, or L2 when L1 has fewer
+        than REF_MIN_CASES with contact (L3 not built: stays at L2).
         """
         for level, scale in (("L1", GHOST_POS_SCALE), ("L2", GHOST_POS_SCALE * REF_L2_POS_FACTOR)):
             pool = self.nearest(query, k=pool_k, pos_scale=scale)
-            hit = pool.filter(pl.col("contact")).head(k)
+            hit = self.nearest(query, k=k, pos_scale=scale, contact_only=True)
             if hit.height >= REF_MIN_CASES:
                 break
         return hit, pool, level
