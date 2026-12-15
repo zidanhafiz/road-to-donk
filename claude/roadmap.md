@@ -48,8 +48,8 @@ Spike berhasil dan sudah di-commit (`0049c12`).
 |---|---|---|---|
 | 0. Spike | Bukti bahwa visibility dan metrik bisa dihitung | 1–2 hari | ✅ Selesai |
 | 1. Fondasi rapi | Satu perintah CLI: demo masuk → engagement + metrik konsisten | ±1 minggu | ✅ Selesai |
-| 2. Analisis | Benchmark vs donk + death review, output report | 1–2 minggu | Berikutnya |
-| 3. Dashboard | Web lokal: match list, detail, progress, radar replay 2D | ±2 minggu | |
+| 2. Analisis | Benchmark vs donk + death review, output report | 1–2 minggu | ✅ Selesai (cek manual tag oleh Zidan menyusul) |
+| 3. Dashboard | Web lokal: match list, detail, progress, radar replay 2D | ±2 minggu | Berikutnya |
 | 4. Fitur AI | AI coach (LLM) + ghost donk | 2–3 minggu | |
 | 5. Opsional | Auto-download demo, model win probability | nanti | |
 
@@ -116,6 +116,15 @@ Kriteria selesai:
 - Satu match baru bisa di-review dalam < 2 menit sejak demo diunduh.
 - Tag kematian dicek manual di ±20 kematian dan mayoritas masuk akal (catat yang salah, perbaiki aturannya).
 
+**Hasil Phase 2 (15 Des 2026)**
+- `report --match <id|latest|all>` menulis `output/match/<demo_id>.md`: metrik match vs match lain vs donk, tag kematian, daftar kematian urut prioritas dengan `demo_gototick`. Demo baru (dari .zst) sampai review: ±10 detik.
+- `report --map/--weapon/--appear` untuk benchmark terfilter; `summary.md` berisi penyebab kematian dan tren per match; grafik 16:9 di `output/konten/`.
+- Death review di `deaths.py` (6 tag, ambang di `config.py`), dengan visibility arah sebaliknya (musuh melihat pemain). 20 unit test.
+- Cek `not_traded` terhadap kolom `victim_traded` awpy: cocok 277/285 kematian (selisih dari jendela 5 vs 5,25 detik).
+- Temuan awal (10 demo jkowi, 7 donk FACEIT, 3 donk pro): gap terbesar tetap kecepatan eksekusi (TTD 500 vs 391 ms) dan counter-strafe (60% vs 81% tembakan pertama akurat). Duel menang 41% vs 60%. Tag `moving_shot` 10% vs 4% kematian. Tag `not_traded` ±70% di semua kelompok, termasuk donk pro, jadi tag ini kurang membedakan.
+- Belum: cek manual ±20 kematian bertag (kriteria selesai Phase 2) harus dilakukan Zidan sambil menonton demo. Catat tag yang salah supaya aturannya diperbaiki.
+- Utang: urutan match hanya perkiraan (build game + waktu unduh) sampai ada FACEIT Data API (Phase 3).
+
 ### Phase 3: Dashboard
 
 **Tujuan:** tampilan visual yang enak dipakai dan ditampilkan di video.
@@ -158,3 +167,7 @@ Kriteria selesai: alur upload/ingest demo → buka dashboard → lihat review ma
 | 2026-12-15 | Slot `m_bSpottedByMask` = entity index `CCSPlayerController` − 1, bukan tebakan dari event kill | Cocok 60/60 pemain dengan tebakan spike di 6 demo, dan tidak bisa tertukar antar rekan setim |
 | 2026-12-15 | Pemain dikenali lewat steamid. donk (`donk666` FACEIT, `donk` turnamen) satu pemain dengan `source` = `faceit`/`pro`, dan keduanya tidak digabung di report | Nama in-game berbeda antar server; demo turnamen beda server dan konteks |
 | 2026-12-15 | Bot (steamid 0) tidak dihitung sebagai lawan | Identitas bot tidak unik di data tick; muncul saat pemain FACEIT keluar (mis. demo Nuke `2a32eda8`) |
+| 2026-12-15 | Death review: 6 tag berbasis aturan (definisi di `deaths.py`, ambang di `config.py`). `not_traded` hanya bila masih ada rekan hidup saat mati. Pembunuh bot: tag visibility null | Tanpa syarat rekan hidup, mati sebagai pemain terakhir ikut terhitung "tidak di-trade" |
+| 2026-12-15 | `seen_from_edge` mencakup "pembunuh tidak pernah terlihat" (tidak ada engagement dengan pembunuh) | Sesuai rencana roadmap; catatan di review match membedakan keduanya |
+| 2026-12-15 | Urutan match = build game lalu mtime file `.zst` (waktu unduh) | Demo tidak menyimpan tanggal; belum ada FACEIT API key |
+| 2026-12-15 | `output/match/` tidak masuk git | Berisi nickname pemain lain; bisa dibuat ulang dengan `report --match all` |

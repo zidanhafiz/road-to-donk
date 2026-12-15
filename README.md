@@ -22,7 +22,32 @@ uv run road-to-donk ingest demos/x.dem.zst # satu demo
 uv run road-to-donk ingest --player jkowi  # hanya satu pemain
 uv run road-to-donk ingest --force         # proses ulang
 uv run road-to-donk list                   # demo yang sudah diproses
-uv run road-to-donk report                 # buat ulang output/ (summary.md, CSV, PNG)
+uv run road-to-donk report                 # buat ulang output/ (summary.md, CSV, PNG, konten/)
+uv run road-to-donk report --map mirage --weapon rifle --appear crosshair
+                                           # report gabungan terfilter -> output/summary_filter.md
+uv run road-to-donk report --match latest  # review match terbaru -> output/match/<demo_id>.md
+uv run road-to-donk report --match 364b    # review match tertentu (awalan demo_id cukup)
+uv run road-to-donk report --match all     # review semua match jkowi
+```
+
+Alur setelah main: unduh demo dari match room FACEIT ke `demos/`, lalu
+
+```sh
+uv run road-to-donk ingest && uv run road-to-donk report --match latest
+```
+
+Review match berisi metrik match itu vs match-match kamu sebelumnya vs donk, penyebab
+kematian (tag), dan daftar kematian urut prioritas dengan perintah `demo_gototick` siap
+salin. Urutan match diperkirakan dari versi game dan waktu unduh demo (demo tidak
+menyimpan tanggal), jadi unduh demo setiap habis sesi.
+
+## Output
+
+```
+output/summary.md          report gabungan: mekanik, penyebab kematian, tren per match
+output/*.csv               tabel yang sama dalam CSV
+output/konten/*.png        grafik 16:9 untuk video (jarak ke donk, tren, penyebab mati)
+output/match/<demo_id>.md  review per match (tidak masuk git)
 ```
 
 `ingest` idempoten: demo yang sudah diproses dengan versi pipeline yang sama dilewati.
@@ -36,6 +61,8 @@ data/parsed/<demo_id>/     tabel per demo (ticks, kills, damages, shots, ...) + 
                            pairs_/engagements_/metrics_<pemain>.parquet
 data/engagements.parquet   semua engagement, satu baris per engagement
 data/metrics.parquet       metrik, baris yang sama dengan engagements (join: engagement_id)
+data/deaths.parquet        satu baris per kematian, dengan tag death review
+data/matches.parquet       satu baris per (demo, pemain): skor, urutan match
 ```
 
 `demos/` dan `data/` tidak masuk git; `data/` bisa dibuat ulang dari demo.
@@ -43,7 +70,8 @@ data/metrics.parquet       metrik, baris yang sama dengan engagements (join: eng
 ## Definisi
 
 Engagement, `appear_type`, dan set `engaged` didefinisikan di docstring
-`src/road_to_donk/engagement.py`; metrik di `src/road_to_donk/metrics.py`. Perubahan
+`src/road_to_donk/engagement.py`; metrik di `src/road_to_donk/metrics.py`; tag kematian di
+`src/road_to_donk/deaths.py` (ambang di `config.py`). Perubahan
 definisi dicatat di log keputusan `claude/roadmap.md` dan menaikkan `PIPELINE_VERSION`.
 
 ## Test
