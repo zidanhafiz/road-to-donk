@@ -11,8 +11,8 @@ _Hasil riset 14 Des 2026, diperbarui 15 Des 2026 dengan hasil spike. Konteks unt
 | Data | Sumber | Catatan |
 |---|---|---|
 | Statistik match FACEIT | FACEIT Data API (API key gratis, data publik) | docs.faceit.com/docs/data-api |
-| Demo FACEIT sendiri | Download manual dari match room | Demo hanya tersimpan 30 hari. Downloads API harus mendaftar (fce.gg/downloads-api-application, balasan ±30 hari, harga tidak disebutkan). Opsi otomatisasi: ekstensi browser sendiri (pola CSNADES.gg → Leetify). |
-| **Demo FACEIT donk (akun `donk666`)** | Download manual dari match room, sama seperti demo sendiri | **Sumber utama untuk perbandingan** (dipakai di spike). Server, tick rate (64), dan format rekaman sama dengan demo Zidan, dan konteksnya sama-sama pug 5v5. Retensi 30 hari juga berlaku, jadi unduh rutin. Catatan konten: ini donk saat pug, bukan saat turnamen. |
+| Demo FACEIT sendiri | Download manual dari match room | Demo tersimpan ±60 hari (dicek 15 Des 2026: match 17 Okt masih bisa diunduh, 15 Okt ke bawah tombol Watch demo hilang). Downloads API harus mendaftar (fce.gg/downloads-api-application, balasan ±30 hari, harga tidak disebutkan). Opsi otomatisasi: ekstensi browser sendiri (pola CSNADES.gg → Leetify). |
+| **Demo FACEIT donk (akun `donk666`)** | Download manual dari match room, sama seperti demo sendiri | **Sumber utama untuk perbandingan** (dipakai di spike). Server, tick rate (64), dan format rekaman sama dengan demo Zidan, dan konteksnya sama-sama pug 5v5. Retensi ±60 hari yang sama berlaku, jadi unduh rutin. Catatan konten: ini donk saat pug, bukan saat turnamen. |
 | Demo donk 2024 s.d. Mei 2026 | ~~Hugging Face `KEDevO/CounterQuant-CS2-Demos`~~ | **Tidak bisa diakses** (dicek 14 Des 2026: API mengembalikan 401 dan dataset tidak muncul di pencarian publik). Kemungkinan dihapus, dijadikan privat, atau namanya keliru. Belum ada pengganti yang diperiksa isi dan lisensinya. |
 | Demo donk turnamen (kapan pun) | HLTV, download manual (halaman match → GOTV Demo, `.rar` per match) | JANGAN scrape (Cloudflare, risiko IP ban). Server LAN/turnamen berbeda dengan FACEIT, jadi jangan dicampur dengan demo FACEIT untuk metrik level milidetik. |
 | Leetify Public API | Opsional | Wajib atribusi. Tidak mengembalikan data non-user, jadi data donk kemungkinan tidak tersedia. |
@@ -112,7 +112,7 @@ Kriteria sukses terpenuhi: angka masuk akal dan selisih flag spotted vs ray-cast
 - Python 3.12 dipasang oleh uv di `D:\tools\uv-python`, karena instalasi ke `AppData\Roaming\uv` gagal di app desktop.
 
 ## Langkah berikutnya (setelah spike)
-1. **Perbesar sampel:** minimal 10 demo per pemain di map yang sama. Unduh demo donk666 secara rutin karena retensinya 30 hari.
+1. **Perbesar sampel:** minimal 10 demo per pemain di map yang sama. Unduh demo donk666 secara rutin karena retensinya ±60 hari.
 2. **Validasi manual ray-cast:** tonton ~20 engagement di demo viewer CS2 dan cocokkan tick first-seen-nya, termasuk 10 kasus yang hanya terdeteksi spotted.
 3. **Rapikan visibility:**
    - FOV per pemain: cari tahu aspect ratio Zidan dan donk, karena tidak terekam di demo.

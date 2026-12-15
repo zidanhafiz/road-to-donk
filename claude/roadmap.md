@@ -82,7 +82,7 @@ Tugas:
 5. **Skema data tersimpan.** Satu folder per demo di `data/parsed/<demo_id>/` + tabel gabungan `data/engagements.parquet` dan `data/metrics.parquet`. Simpan `meta.json` berisi versi pipeline supaya data lama bisa di-reparse bila definisi berubah.
 6. **Test minimal.** Unit test untuk `angular_error`, `in_frustum`, dan pembentukan engagement (data sintetis kecil, tanpa demo). Satu smoke test opsional yang memakai demo bila tersedia.
 7. **Bersih-bersih.** Hapus `pandas` bila tidak dipakai, isi `README.md` (cara pakai CLI), isi `description` di `pyproject.toml`.
-8. **Data.** Zidan menambah demo sampai **≥10 per pemain** (download setiap habis sesi, demo FACEIT hanya tersimpan 30 hari).
+8. **Data.** Zidan menambah demo sampai **≥10 per pemain** (download setiap habis sesi, demo FACEIT hanya tersimpan ±60 hari).
 
 Kriteria selesai:
 - Satu perintah memproses demo baru tanpa langkah manual.
@@ -141,7 +141,7 @@ Kriteria selesai: alur upload/ingest demo → buka dashboard → lihat review ma
 **Hasil Phase 3 (15 Des 2026)**
 - `uv run road-to-donk dashboard`: Streamlit di localhost:8501 dengan 6 halaman (Match, Review match, Progres, Saya vs donk, Radar replay, Ingest demo). Alur demo baru -> tombol "Proses demo baru" -> review match berjalan tanpa terminal (dicek dengan AppTest).
 - Radar replay: player canvas HTML sendiri (posisi 16 Hz diinterpolasi, arah pandang, FOV 4:3 pemain, tembakan, smoke, kill feed, penanda timeline, `demo_gototick` di tick yang sedang tampil). Map dua lantai ditampilkan berdampingan. Radar dan transform koordinat dari awpy-data.
-- FACEIT Data API opsional (`faceit.py`): tanggal & skor asli, snapshot Elo, daftar match 30 hari terakhir yang demonya belum diunduh. Kode siap tapi ditunda: portal developer FACEIT meminta form data perusahaan saat login (Des 2026).
+- FACEIT Data API opsional (`faceit.py`): tanggal & skor asli, snapshot Elo, daftar match ±60 hari terakhir yang demonya belum diunduh. Kode siap tapi ditunda: portal developer FACEIT meminta form data perusahaan saat login (Des 2026).
 - 25 unit test, termasuk transform koordinat radar dan escape nama pemain di HTML replay.
 - Batasan: bot tidak tampil di replay (steamid 0 tidak unik); Elo per match tidak tersedia dari Data API, hanya snapshot setiap sync.
 
@@ -197,4 +197,5 @@ Kriteria selesai: alur upload/ingest demo → buka dashboard → lihat review ma
 | 2026-12-15 | AI coach memakai `claude-haiku-5-5` (effort medium) dengan structured output; input = `match_summary()` tanpa nickname pemain lain | Sesuai rencana (mulai murah); nickname tidak dibutuhkan untuk coaching dan bukan data milik Zidan |
 | 2026-12-15 | Cek angka review: setiap angka di teks harus ada di JSON input, kecuali `Drill.how` (durasi/repetisi). Momen tonton ulang harus cocok dengan round dan goto_tick kematian. Gagal -> ulang sekali dengan daftar masalah, lalu disimpan dengan `passed=false` | Aturan "LLM tidak boleh mengarang angka" ditegakkan kode, bukan hanya prompt |
 | 2026-12-15 | Prompt coach v2: setiap kesalahan menyebut `evidence_tags`/`evidence_metrics`, dan kematian contohnya wajib punya tag itu (dicek kode). `not_traded` tidak boleh jadi dasar kesalahan. Kematian tanpa tag tidak boleh ditebak penyebabnya. Input menyebut hasil match eksplisit (`result`, `rounds_won`, `rounds_lost`) | Review v1 (Haiku) mengarang penyebab untuk kematian tanpa tag, menjadikan `not_traded` kesalahan #2, dan "kalah 13-8" karena skor di input tidak menyebut sisi |
+| 2026-12-15 | Retensi demo FACEIT dianggap ±60 hari, bukan 30 hari. Demo donk666 dikumpulkan lewat Claude in Chrome (sesi browser Zidan, on demand, sedikit demi sedikit): baca match history, bandingkan match ID dengan nama file di `demos/`, klik Watch demo. Demo HLTV juga lewat browser, per match, bukan scraping | Dicek 15 Des 2026: demo 2 Nov dan 17 Okt masih bisa diunduh, 15 Okt ke bawah tidak ada tombol Watch demo. Tiap unduhan FACEIT melewati Cloudflare Turnstile; bila muncul tantangan interaktif, Zidan yang menyelesaikan |
 | 2026-12-15 | Model default AI coach: `claude-sonnet-5-5` (effort medium), dengan server-side fallback (`fallbacks: "default"`) bila model menolak | Perbandingan di match `ad978595` (prompt v2): Sonnet lebih jujur soal kekuatan bukti, tidak menebak penyebab kematian tanpa tag, latihan lebih konkret. ±$0,03 vs ±$0,003 per match, keputusan Zidan |
