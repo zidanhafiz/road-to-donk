@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "anthropic>=2.21.0",
     "awpy>=3.7.0",
     "matplotlib>=3.11.2",
     "numpy>=2.5.5",

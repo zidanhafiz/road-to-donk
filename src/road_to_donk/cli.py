@@ -71,6 +71,29 @@ def _list(args) -> int:
     return 0
 
 
+def _coach(args) -> int:
+    from road_to_donk import coach, store
+
+    if args.show_input:
+        print(coach.coach_input_json(args.match, player=args.player))
+        return 0
+    if args.match == "all":
+        ids = store.load_matches().filter(pl.col("player") == args.player).sort("match_no")["demo_id"].to_list()
+    else:
+        ids = [args.match]
+    failed = 0
+    for demo_id in ids:
+        out = coach.review(demo_id, player=args.player, force=args.force,
+                           model=args.model or coach.COACH_MODEL)
+        path = coach.write_md(out)
+        tok = sum(a["output_tokens"] for a in out["attempts"])
+        how = "dari cache" if out["cached"] else f"{len(out['attempts'])} percobaan, {tok} token output"
+        status = "lolos cek" if out["passed"] else "TIDAK LOLOS cek (lihat peringatan di file)"
+        failed += not out["passed"]
+        print(f"{path}: {status}, {out['model']}, {how}")
+    return 1 if failed else 0
+
+
 def _dashboard(args) -> int:
     import subprocess
 
@@ -106,6 +129,13 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument("--weapon", choices=["rifle", "sniper", "pistol", "smg", "heavy"], help="filter kelas senjata")
     pr.add_argument("--appear", choices=["crosshair", "edge"], help="filter appear_type")
     pr.set_defaults(fn=_report)
+    pc = sub.add_parser("coach", help="review match oleh AI coach (Claude), tulis output/coach/<demo_id>.md")
+    pc.add_argument("--match", default="latest", help="demo_id (boleh awalannya), 'latest' (default), atau 'all'")
+    pc.add_argument("--player", default="jkowi", choices=sorted(PLAYERS))
+    pc.add_argument("--force", action="store_true", help="buat ulang meski sudah ada di cache (berbayar)")
+    pc.add_argument("--model", help="ganti model untuk run ini, mis. claude-sonnet-5-5")
+    pc.add_argument("--show-input", action="store_true", help="cetak JSON input tanpa memanggil API")
+    pc.set_defaults(fn=_coach)
     sub.add_parser("list", help="daftar demo yang sudah diproses").set_defaults(fn=_list)
     pd = sub.add_parser("dashboard", help="buka dashboard web lokal (Streamlit)")
     pd.add_argument("--port", type=int, default=8501)

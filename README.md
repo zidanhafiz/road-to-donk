@@ -39,6 +39,21 @@ Tombol **Sync FACEIT** di halaman Ingest lalu mengambil tanggal dan skor asli ti
 mencatat snapshot Elo, dan menampilkan match 30 hari terakhir yang demonya belum diunduh.
 Data API tidak menyediakan Elo per match, jadi grafik Elo terbentuk dari snapshot setiap sync.
 
+### AI coach (opsional)
+
+Isi API key Anthropic di `.env`:
+
+```
+LLM_API_KEY=sk-ant-...
+```
+
+`road-to-donk coach` mengirim ringkasan match (angka hasil kode, tanpa nickname pemain lain)
+ke Claude dan menulis review: 3 kesalahan terbesar, momen tonton ulang dengan `demo_gototick`,
+dan latihan minggu ini. Setiap angka di review dicek otomatis terhadap data match; review yang
+tidak lolos diulang sekali, lalu ditandai bila tetap gagal. Model default `claude-haiku-5-5`
+(±$0,003 per match), diatur di `config.py`. Review disimpan di `data/coach/` dan tidak dibuat
+ulang tanpa `--force`.
+
 ## Pemakaian (CLI)
 
 Taruh demo di `demos/`. Demo FACEIT boleh tetap `.dem.zst`; demo turnamen (HLTV) taruh di
@@ -56,6 +71,9 @@ uv run road-to-donk report --map mirage --weapon rifle --appear crosshair
 uv run road-to-donk report --match latest  # review match terbaru -> output/match/<demo_id>.md
 uv run road-to-donk report --match 364b    # review match tertentu (awalan demo_id cukup)
 uv run road-to-donk report --match all     # review semua match jkowi
+uv run road-to-donk coach                  # review AI coach match terbaru -> output/coach/<demo_id>.md
+uv run road-to-donk coach --match 364b     # match tertentu; --force untuk buat ulang (berbayar)
+uv run road-to-donk coach --show-input     # lihat JSON yang dikirim ke model, tanpa memanggil API
 ```
 
 Alur setelah main: unduh demo dari match room FACEIT ke `demos/`, lalu

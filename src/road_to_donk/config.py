@@ -7,6 +7,7 @@ Mengubah konstanta di sini mengubah definisi data. Catat di log keputusan
 from __future__ import annotations
 
 import math
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -95,6 +96,27 @@ DEATH_TAG_WEIGHTS = {
     "flashed": 1,
     "not_traded": 1,
 }
+
+# --- AI coach (lihat coach.py) ---
+# Mulai dari Haiku (murah); naikkan ke Sonnet bila kualitas review kurang (roadmap Phase 4).
+COACH_MODEL = "claude-haiku-5-5"
+COACH_EFFORT = "medium"  # low | medium | high | xhigh | max
+COACH_KEY_ENV = "LLM_API_KEY"  # nama variabel API key Anthropic di .env
+COACH_DIR = DATA_DIR / "coach"  # cache review JSON (berbayar, jangan dibuat ulang tanpa --force)
+COACH_OUTPUT_DIR = OUTPUT_DIR / "coach"
+
+
+def env_value(name: str, env_file: Path = Path(".env")) -> str | None:
+    """Nilai variabel dari environment, atau dari baris `NAME=value` di .env."""
+    if os.environ.get(name, "").strip():
+        return os.environ[name].strip()
+    if env_file.exists():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            k, _, v = line.partition("=")
+            if k.strip() == name and v.strip():
+                return v.strip().strip('"').strip("'")
+    return None
+
 
 def player_by_steamid(steamid: int) -> Player | None:
     return next((p for p in PLAYERS.values() if p.steamid == steamid), None)

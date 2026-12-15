@@ -15,7 +15,6 @@ Cache di data/faceit/:
 from __future__ import annotations
 
 import json
-import os
 import re
 import urllib.error
 import urllib.parse
@@ -23,7 +22,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-from road_to_donk.config import DATA_DIR
+from road_to_donk.config import DATA_DIR, env_value
 
 API = "https://open.faceit.com/data/v4"
 CACHE = DATA_DIR / "faceit"
@@ -38,14 +37,7 @@ def faceit_match_id(demo_path: str | Path) -> str | None:
 
 
 def api_key(env_file: Path = Path(".env")) -> str | None:
-    if os.environ.get("FACEIT_API_KEY"):
-        return os.environ["FACEIT_API_KEY"].strip()
-    if env_file.exists():
-        for line in env_file.read_text(encoding="utf-8").splitlines():
-            k, _, v = line.partition("=")
-            if k.strip() == "FACEIT_API_KEY" and v.strip():
-                return v.strip().strip('"').strip("'")
-    return None
+    return env_value("FACEIT_API_KEY", env_file)
 
 
 def _get(path: str, key: str) -> dict:

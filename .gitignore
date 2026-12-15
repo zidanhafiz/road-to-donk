@@ -26,6 +26,9 @@ data/
 # Review per match: berisi nickname pemain lain, bisa dibuat ulang (report --match all)
 output/match/
 
+# Review AI coach (cache JSON ada di data/coach/)
+output/coach/
+
 # Secrets (mis. FACEIT Data API key)
 .env
 .env.*

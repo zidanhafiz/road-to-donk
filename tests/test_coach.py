@@ -45,3 +45,41 @@ def test_nan_rejected(summary):
     summary["mechanics"][0]["xh_med_deg"] = float("nan")
     with pytest.raises(ValueError):
         coach.coach_input_json("abcd1234")
+
+
+def _review(**kw):
+    base = dict(
+        summary="Match oke, skor 13-9.",
+        mistakes=[coach.Mistake(title=f"k{i}", explanation="xh 2.5 derajat", death_ranks=[1]) for i in range(3)],
+        moments=[coach.Moment(death_rank=1, round=4, goto_tick=5000, what_to_watch="lihat crosshair")],
+        drills=[coach.Drill(name="dm", how="20 menit, 3x seminggu", for_mistake="k0"),
+                coach.Drill(name="prefire", how="10 menit", for_mistake="k1")],
+    )
+    return coach.CoachReview(**(base | kw))
+
+
+def test_check_passes(summary):
+    assert coach.check_review(_review(), coach.coach_input("abcd1234")) == []
+
+
+def test_check_invented_number(summary):
+    p = coach.check_review(_review(summary="Kamu 125 ms lebih lambat."), coach.coach_input("abcd1234"))
+    assert len(p) == 1 and "125" in p[0]
+
+
+def test_check_comma_decimal_and_drill_how_exempt(summary):
+    # 2,5 = 2.5 ada di input; angka di Drill.how (20, 3, 10) tidak dicek
+    assert coach.check_review(_review(summary="xh 2,5 derajat"), coach.coach_input("abcd1234")) == []
+
+
+def test_check_moment_must_match_death(summary):
+    inp = coach.coach_input("abcd1234")
+    wrong_tick = _review(moments=[coach.Moment(death_rank=1, round=4, goto_tick=5001, what_to_watch="x")])
+    missing = _review(moments=[coach.Moment(death_rank=7, round=4, goto_tick=5000, what_to_watch="x")])
+    assert any("goto_tick" in p for p in coach.check_review(wrong_tick, inp))
+    assert any("tidak ada" in p for p in coach.check_review(missing, inp))
+
+
+def test_check_counts(summary):
+    p = coach.check_review(_review(mistakes=[], drills=[]), coach.coach_input("abcd1234"))
+    assert any("3 kesalahan" in x for x in p) and any("latihan" in x for x in p)
