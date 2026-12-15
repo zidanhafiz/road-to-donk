@@ -2505,6 +2505,161 @@
         "title": "PlayerInfo",
         "type": "object"
       },
+      "PreaimCell": {
+        "description": "One cell with enough donk data. World square: [cx, cx + 1) x [cy, cy + 1) times cell_units.",
+        "properties": {
+          "angles": {
+            "description": "common angles, best first: [centre_deg, share]; centre in the yaw convention (0 = +x, 90 = +y), share of donk's time in the cell within +-window_deg/2 of it",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Angles",
+            "type": "array"
+          },
+          "cx": {
+            "title": "Cx",
+            "type": "integer"
+          },
+          "cy": {
+            "title": "Cy",
+            "type": "integer"
+          },
+          "demos": {
+            "title": "Demos",
+            "type": "integer"
+          },
+          "layer": {
+            "description": "0 upper radar, 1 lower radar (two-level maps)",
+            "title": "Layer",
+            "type": "integer"
+          },
+          "n": {
+            "description": "donk's view samples in the cell (1 / sample_hz seconds each)",
+            "title": "N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "layer",
+          "cx",
+          "cy",
+          "n",
+          "demos",
+          "angles"
+        ],
+        "title": "PreaimCell",
+        "type": "object"
+      },
+      "PreaimMap": {
+        "properties": {
+          "cell_units": {
+            "title": "Cell Units",
+            "type": "number"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/PreaimCell"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "lower_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "z below this is on the lower radar; null for one-level maps",
+            "title": "Lower Max"
+          },
+          "map": {
+            "title": "Map",
+            "type": "string"
+          },
+          "min_demos": {
+            "title": "Min Demos",
+            "type": "integer"
+          },
+          "min_samples": {
+            "title": "Min Samples",
+            "type": "integer"
+          },
+          "min_share": {
+            "description": "angles below this share are left out",
+            "title": "Min Share",
+            "type": "number"
+          },
+          "pos_x": {
+            "description": "radar transform: px = (x - pos_x) / scale",
+            "title": "Pos X",
+            "type": "number"
+          },
+          "pos_y": {
+            "description": "radar transform: py = (pos_y - y) / scale",
+            "title": "Pos Y",
+            "type": "number"
+          },
+          "sample_hz": {
+            "title": "Sample Hz",
+            "type": "number"
+          },
+          "scale": {
+            "title": "Scale",
+            "type": "number"
+          },
+          "side": {
+            "enum": [
+              "CT",
+              "T"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "all",
+              "pro",
+              "faceit"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "window_deg": {
+            "description": "full width of an angle (wedge)",
+            "title": "Window Deg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "map",
+          "side",
+          "source",
+          "version",
+          "cell_units",
+          "window_deg",
+          "min_share",
+          "min_samples",
+          "min_demos",
+          "sample_hz",
+          "pos_x",
+          "pos_y",
+          "scale",
+          "lower_max",
+          "cells"
+        ],
+        "title": "PreaimMap",
+        "type": "object"
+      },
       "Progress": {
         "properties": {
           "donk": {
@@ -4724,6 +4879,80 @@
         "summary": "Players",
         "tags": [
           "matches"
+        ]
+      }
+    },
+    "/api/preaim/{map_name}": {
+      "get": {
+        "operationId": "preaim_map_api_preaim__map_name__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "map_name",
+            "required": true,
+            "schema": {
+              "title": "Map Name",
+              "type": "string"
+            }
+          },
+          {
+            "description": "the viewed player's side",
+            "in": "query",
+            "name": "side",
+            "required": true,
+            "schema": {
+              "description": "the viewed player's side",
+              "enum": [
+                "CT",
+                "T"
+              ],
+              "title": "Side",
+              "type": "string"
+            }
+          },
+          {
+            "description": "donk's demos: both sources, pro or FACEIT",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "description": "donk's demos: both sources, pro or FACEIT",
+              "enum": [
+                "all",
+                "pro",
+                "faceit"
+              ],
+              "title": "Source",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreaimMap"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preaim Map",
+        "tags": [
+          "preaim"
         ]
       }
     },

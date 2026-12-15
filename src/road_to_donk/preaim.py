@@ -70,6 +70,7 @@ from road_to_donk.config import (
 N_BINS = int(round(360 / PREAIM_BIN_DEG))
 WINDOW_BINS = int(round(2 * PREAIM_MATCH_DEG / PREAIM_BIN_DEG))
 CELL = ["map", "side", "layer", "cx", "cy"]
+CELL_SCHEMA = {"map": pl.String, "side": pl.String, "layer": pl.Int8, "cx": pl.Int16, "cy": pl.Int16}
 TICK_COLS = ["tick", "round_num", "steamid", "x", "y", "z", "yaw", "health", "team_num", "flash_duration"]
 SOURCES_ALL = "all"
 
@@ -128,20 +129,30 @@ def window_sums(counts: np.ndarray, w: int = WINDOW_BINS) -> np.ndarray:
 
 def common_angles(counts: np.ndarray, top: int = PREAIM_TOP_ANGLES, min_share: float = PREAIM_DRAW_MIN_SHARE,
                   w: int = WINDOW_BINS, bin_deg: float = PREAIM_BIN_DEG) -> list[list[tuple[float, float]]]:
-    """Per row of bin counts: [(centre_deg, share), ...], greedy non-overlapping windows, best first."""
+    """Per row of bin counts: [(centre_deg, share), ...], greedy non-overlapping windows, best first.
+
+    Ties between windows with the same count go to the one whose inner bins (one, then two bins in
+    from each edge) hold more: the window is centred on the mass, not pushed against one edge of it.
+    """
     c = np.asarray(counts, dtype=np.float64)
     if c.ndim == 1:
         c = c[None, :]
     n_rows, n = c.shape
     total = c.sum(axis=1)
     sums = window_sums(c, w)
+    # integer counts: a tie-break below 1 never reorders windows with different sums
+    norm = (total + 1.0)[:, None]
+    score = sums.copy()
+    for k, weight in ((1, 0.5), (2, 0.25)):
+        if w - 2 * k > 0:
+            score += weight * np.roll(window_sums(c, w - 2 * k), -k, axis=1) / norm ** k
     taken = np.zeros_like(c, dtype=bool)
     out: list[list[tuple[float, float]]] = [[] for _ in range(n_rows)]
+    rows = np.arange(n_rows)
     for _ in range(top):
         blocked = window_sums(taken.astype(np.float64), w) > 0
-        s = np.where(blocked, -1.0, sums)
-        best = s.argmax(axis=1)
-        val = s[np.arange(n_rows), best]
+        best = np.where(blocked, -1.0, score).argmax(axis=1)
+        val = np.where(blocked, -1.0, sums)[rows, best]
         for r in np.flatnonzero((val > 0) & (total > 0)):
             share = val[r] / total[r]
             if share >= min_share:
@@ -257,7 +268,9 @@ def cell_summary(counts: pl.DataFrame) -> pl.DataFrame:
             pl.Series("angle_share", [[s for _, s in r] for r in angles], dtype=pl.List(pl.Float32)),
         ))
     if not parts:
-        return pl.DataFrame()
+        return pl.DataFrame(schema={"source": pl.String, **CELL_SCHEMA, "n": pl.Int32, "demos": pl.Int16,
+                                    "shares": pl.List(pl.Float32), "angle_deg": pl.List(pl.Float32),
+                                    "angle_share": pl.List(pl.Float32), "preaim_version": pl.Int16})
     return pl.concat(parts).select("source", *CELL, "n", "demos", "shares", "angle_deg", "angle_share").with_columns(
         pl.lit(PREAIM_VERSION, pl.Int16).alias("preaim_version"))
 
@@ -267,8 +280,7 @@ def build_table(path: Path = PREAIM_PATH, cells_path: Path = PREAIM_CELLS_PATH, 
     t0 = time.perf_counter()
     parts = [demo_counts(m["demo_id"], m) for m in _donk_demos()]
     counts = pl.concat(parts) if parts else pl.DataFrame(schema={
-        "map": pl.String, "side": pl.String, "layer": pl.Int8, "cx": pl.Int16, "cy": pl.Int16,
-        "demo_id": pl.String, "source": pl.String, "bin": pl.Int16, "count": pl.Int32})
+        **CELL_SCHEMA, "demo_id": pl.String, "source": pl.String, "bin": pl.Int16, "count": pl.Int32})
     counts = counts.with_columns(pl.lit(PREAIM_VERSION, pl.Int16).alias("preaim_version"))
     path.parent.mkdir(parents=True, exist_ok=True)
     counts.write_parquet(path)

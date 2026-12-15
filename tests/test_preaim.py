@@ -176,3 +176,11 @@ def test_cell_summary_sources_and_shares():
     assert sum(by["all"]["shares"]) == pytest.approx(1.0)
     assert by["pro"]["angle_share"][0] == pytest.approx(1.0)
     assert by["all"]["angle_share"][0] == pytest.approx(40 / 60)
+
+
+def test_common_angle_is_centred_on_a_narrow_peak():
+    c = np.zeros(72)
+    c[40] = 50  # every sample at 200-205 deg: six windows hold all of them; the centred one wins
+    c[41] = 10
+    (angles,) = preaim.common_angles(c[None, :])
+    assert angles[0] == (205.0, 1.0)  # window [190, 220) has bins 40 and 41 in its middle
