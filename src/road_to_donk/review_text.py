@@ -3,7 +3,7 @@
 Pure functions. They never write words: they pick a stable English template key and the numbers
 behind it. The words live in the frontend locale namespace `review`
 (web/src/locales/review/en.json and id.json). `render` fills a template here too (Markdown sample,
-later the match report and the AI input), with the same rules as web/src/review/reviewText.ts.
+later the match report and the AI input), with the same rules as web/src/review/renderReview.ts.
 
 TEXT ITEM
   {"key": "moment.death.change", "params": {"wp_before_pct": 85, "wp_after_pct": 55},
@@ -494,7 +494,7 @@ def reference_items_from_case(res: dict) -> list[dict]:
                            avoid=res["avoid"]) + hindsight_items(res["hindsight"])
 
 
-# --- Rendering (same rules as web/src/review/reviewText.ts) --------------------------------------
+# --- Rendering (same rules as web/src/review/renderReview.ts) --------------------------------------
 
 PLACEHOLDER = re.compile(r"\{\{\s*(\w+)\s*\}\}")
 NESTED = re.compile(r"\$t\(([\w.]+)\)")
