@@ -1,7 +1,7 @@
-group,appear_type,engaged,n_xh,xh_med_deg,xh_p75_deg,pct_xh_lt5,n_ttd,ttd_med_ms,n_tts,tts_med_ms,speed_shot_med,n_acc,pct_acc_speed
-jkowi,crosshair,297,297,3.2,7.6,64.0,226,484.0,291,375.0,57.0,291,59.0
-jkowi,edge,27,0,,,,19,719.0,27,469.0,52.0,27,63.0
-donk FACEIT,crosshair,241,241,2.4,6.7,68.0,192,391.0,224,281.0,36.0,224,81.0
-donk FACEIT,edge,11,0,,,,6,539.0,11,359.0,31.0,11,91.0
-donk pro,crosshair,88,88,2.3,6.6,69.0,63,297.0,82,242.0,46.0,82,68.0
-donk pro,edge,7,0,,,,5,531.0,7,312.0,117.0,7,29.0
+group,appear_type,engaged,n_xh,xh_med_deg,xh_p75_deg,pct_xh_lt5,n_ttd,ttd_med_ms,n_tts,tts_med_ms,speed_shot_med,n_acc,pct_acc_speed,pct_edge,pct_duel_win
+jkowi,crosshair,297,297,3.2,7.6,64.0,226,484.0,291,375.0,57.0,291,59.0,0.0,41.0
+jkowi,edge,27,0,,,,19,719.0,27,469.0,52.0,27,63.0,100.0,37.0
+donk FACEIT,crosshair,241,241,2.4,6.7,68.0,192,391.0,224,281.0,36.0,224,81.0,0.0,61.0
+donk FACEIT,edge,11,0,,,,6,539.0,11,359.0,31.0,11,91.0,100.0,27.0
+donk pro,crosshair,88,88,2.3,6.6,69.0,63,297.0,82,242.0,46.0,82,68.0,0.0,50.0
+donk pro,edge,7,0,,,,5,531.0,7,312.0,117.0,7,29.0,100.0,29.0
