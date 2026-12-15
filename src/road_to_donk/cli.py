@@ -166,10 +166,17 @@ def _moments(args) -> int:
 
 
 def _references(args) -> int:
-    """G5 spike: decision points, pro references and the manual check sheet (output/g5_spike.md)."""
-    from road_to_donk import references_spike
+    """G5 references per match (cache), or with --spike the manual check sheet of one map (output/g5_spike.md)."""
+    if args.spike:
+        from road_to_donk import references_spike
 
-    references_spike.run_spike(args.spike, n_cases=args.cases, n_sample=args.sample)
+        references_spike.run_spike(args.spike, n_cases=args.cases, n_sample=args.sample)
+        return 0
+    from road_to_donk import references_match
+
+    stats = references_match.build_all(force=args.force, demo_ids=[args.demo] if args.demo else None)
+    if stats:
+        print(references_match.summary_table(stats))
     return 0
 
 
@@ -244,9 +251,11 @@ def main(argv: list[str] | None = None) -> int:
     pmo.add_argument("--check", action="store_true",
                      help="rebuild all and write the calibration report output/moments_check.md")
     pmo.set_defaults(fn=_moments)
-    pf = sub.add_parser("references", help="G5 spike: decision points and pro references for one map "
-                        "(output/g5_spike.md)")
-    pf.add_argument("--spike", required=True, metavar="MAP", help="map without de_, e.g. mirage")
+    pf = sub.add_parser("references", help="G5: pro references for every death of the target players "
+                        "(cache per match); --spike MAP writes the check sheet output/g5_spike.md")
+    pf.add_argument("--demo", help="build only this demo_id (or a prefix of it)")
+    pf.add_argument("--force", action="store_true", help="rebuild even when the cache is current")
+    pf.add_argument("--spike", metavar="MAP", help="write the manual check sheet for one map (without de_, e.g. mirage)")
     pf.add_argument("--cases", type=int, default=20, help="cases of the player in the sheet (default 20)")
     pf.add_argument("--sample", type=int, default=20, help="random pro decision points in the sheet (default 20)")
     pf.set_defaults(fn=_references)

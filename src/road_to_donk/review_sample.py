@@ -3,8 +3,8 @@
 `uv run python -m road_to_donk.review_sample` -> output/review_text_sample.md, so the texts can be
 read as they will sound. Rounds are picked to cover the cases (a blunder, a great play, a won round
 with flagged moments, a lost round without a clear error, a round without contact); with references,
-the G5 pipeline (references_spike) runs for the costliest deaths in those rounds (Mirage only:
-references are built for the spike map so far). No player nicknames: "you" and "donk" only.
+the G5 result (references_match cache, built if needed) is shown for the costliest deaths in those
+rounds. No player nicknames: "you" and "donk" only.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from road_to_donk import moments, review_text as rt, store, winprob
 from road_to_donk.config import OUTPUT_DIR, PLAYERS
 
 PLAYER = "jkowi"
-REF_MAP = "mirage"  # references_spike works on one map at a time
+REF_MAP = "mirage"  # the sample prefers a match on this map
 MAX_REF_CASES = 3
 
 
@@ -85,29 +85,12 @@ def _clock(s) -> str:
 
 
 def reference_results(meta: dict, deaths: list[dict], log=print) -> dict[int, dict]:
-    """references_spike.run_case for the given death moments (keyed by death tick)."""
-    from road_to_donk import references as ref
-    from road_to_donk import references_spike as sp
-    from road_to_donk import snapshots
+    """references_match cases for the given death moments (keyed by death tick)."""
+    from road_to_donk import references_match
 
-    table = winprob.load_table()
-    metas = [m for m in store.all_metas() if m["map_name"] == meta["map_name"]]
-    refs = [m for m in metas if PLAYER not in m.get("players_done", [])
-            and (m["source"] == "pro" or "donk" in m.get("players_done", []))]
-    log(f"loading {len(refs)} reference demos on {meta['map_name']} ...")
-    snaps = pl.concat([snapshots.load_snapshots(m["demo_id"]) for m in refs], how="vertical_relaxed")
-    data = {m["demo_id"]: sp.load_demo(m, table) for m in [*refs, meta]}
-    pool = ref.Pool(sp.with_contact(ref.safe(snaps), data))
-    cases = sp.player_cases(meta, PLAYER, table)
-    own_snaps = snapshots.load_snapshots(meta["demo_id"])
-    out = {}
-    for d in deaths:
-        c = cases.filter(pl.col("death_tick") == d["tick"])
-        if c.height:
-            r = sp.run_case(c.row(0, named=True), own_snaps, data[meta["demo_id"]], pool, data, PLAYERS[PLAYER].steamid)
-            if r:
-                out[d["tick"]] = r
-    return out
+    log(f"references for {meta['demo_id']} ...")
+    cases = {c["death_tick"]: c for c in references_match.load_references(meta["demo_id"], PLAYER)["cases"]}
+    return {d["tick"]: cases[d["tick"]] for d in deaths if d["tick"] in cases}
 
 
 def write_sample(demo_id: str | None = None, out: Path = OUTPUT_DIR / "review_text_sample.md",
@@ -122,7 +105,7 @@ def write_sample(demo_id: str | None = None, out: Path = OUTPUT_DIR / "review_te
     costly = (chosen.filter((pl.col("type") == "death") & pl.col("label").is_in(["blunder", "mistake"]))
               .sort("wp_lost", descending=True, nulls_last=True).head(MAX_REF_CASES).to_dicts())
     refs = {}
-    if with_references and meta["map_name"].removeprefix("de_") == REF_MAP and costly:
+    if with_references and costly:
         refs = reference_results(meta, costly, log)
 
     lines = [
@@ -149,9 +132,9 @@ def write_sample(demo_id: str | None = None, out: Path = OUTPUT_DIR / "review_te
             lines += [f"### {_clock(row['clock_s'])} · {row['type']}{label}", "", *_table(rt.moment_items(row)), ""]
             r = refs.get(row["tick"]) if row["type"] == "death" else None
             if r:
-                lines += ["**Similar situations (G5)**", "", *_table(rt.reference_items_from_case(r)), ""]
+                lines += [f"**Similar situations (G5, level {r['level']})**", "", *_table(rt.case_items(r)), ""]
     if with_references and not refs:
-        lines += ["_No reference block: references run on Mirage deaths labelled mistake/blunder only._", ""]
+        lines += ["_No reference block: references are shown for deaths labelled mistake/blunder only._", ""]
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines), encoding="utf-8")
     log(f"{out} written ({len(rounds)} rounds, {len(refs)} reference blocks)")

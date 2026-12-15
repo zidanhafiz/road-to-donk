@@ -74,18 +74,18 @@ Hindsight lines (prefixed *Hindsight*) are facts you did not have at that moment
 | `context.seen_first` | They saw you 1,125 ms first. | Musuh melihatmu 1.125 ms lebih dulu. |
 | `context.not_traded.alive` | Nobody traded you (teammates alive: 4). | Tidak ada yang membalas kematianmu (rekan hidup: 4). |
 
-**Similar situations (G5)**
+**Similar situations (G5, level L2)**
 
 | key | English | Bahasa Indonesia |
 |---|---|---|
 | `ref.you_did` | What you did: solo peek. Win chance 85% → 55% over the next 10 s. | Yang kamu lakukan: peek sendirian. Peluang menang 85% → 55% dalam 10 dtk berikutnya. |
 | `ref.similar` | Similar situations that also led to a fight: 19 (donk: 2), matched on same map and side, wider area. | Situasi serupa yang juga berujung duel: 19 (donk: 2), dicocokkan dari map dan side sama, area lebih luas. |
 | `ref.choice_row.other` | hold: 42% of cases (n = 8), average −1 pp, survived 63%. | tahan posisi: 42% kasus (n = 8), rata-rata −1 poin, selamat 63%. |
-| `ref.choice_row.other` | peek with a teammate: 16% of cases (n = 3), average −2 pp, survived 33%. | peek bareng rekan: 16% kasus (n = 3), rata-rata −2 poin, selamat 33%. |
-| `ref.choice_row.own` | solo peek (your choice): 16% of cases (n = 3), average −18 pp, survived 33%. | peek sendirian (pilihanmu): 16% kasus (n = 3), rata-rata −18 poin, selamat 33%. |
-| `ref.choice_row.other` | rotate: 16% of cases (n = 3), average −18 pp, survived 33%. | pindah posisi: 16% kasus (n = 3), rata-rata −18 poin, selamat 33%. |
-| `ref.choice_row.other` | fall back: 5% of cases (n = 1), average +15 pp, survived 0%. | mundur: 5% kasus (n = 1), rata-rata +15 poin, selamat 0%. |
-| `ref.choice_row.other` | utility first: 5% of cases (n = 1), average +6 pp, survived 0%. | granat dulu: 5% kasus (n = 1), rata-rata +6 poin, selamat 0%. |
+| `ref.choice_row.other_few` | peek with a teammate: 16% of cases (n = 3, few cases), average −2 pp, survived 33%. | peek bareng rekan: 16% kasus (n = 3, kasusnya sedikit), rata-rata −2 poin, selamat 33%. |
+| `ref.choice_row.own_few` | solo peek (your choice): 16% of cases (n = 3, few cases), average −18 pp, survived 33%. | peek sendirian (pilihanmu): 16% kasus (n = 3, kasusnya sedikit), rata-rata −18 poin, selamat 33%. |
+| `ref.choice_row.other_few` | rotate: 16% of cases (n = 3, few cases), average −18 pp, survived 33%. | pindah posisi: 16% kasus (n = 3, kasusnya sedikit), rata-rata −18 poin, selamat 33%. |
+| `ref.choice_row.other_few` | fall back: 5% of cases (n = 1, few cases), average +15 pp, survived 0%. | mundur: 5% kasus (n = 1, kasusnya sedikit), rata-rata +15 poin, selamat 0%. |
+| `ref.choice_row.other_few` | utility first: 5% of cases (n = 1, few cases), average +6 pp, survived 0%. | granat dulu: 5% kasus (n = 1, kasusnya sedikit), rata-rata +6 poin, selamat 0%. |
 | `ref.no_clear.overlap` | No clearly better choice: hold averaged +7 pp, but the difference could be chance. | Tidak ada pilihan yang jelas lebih baik: tahan posisi rata-rata +7 poin, tapi selisihnya bisa saja kebetulan. |
 | `ref.avoidance.split` | Context, not advice: in 91% of 152 similar spots, players had no fight in the next 4 s. Those averaged +2 pp and survived 97% (with a fight: −4 pp, survived 43%). | Konteks, bukan saran: di 91% dari 152 posisi serupa, pemain tidak berduel dalam 4 dtk berikutnya. Rata-rata mereka +2 poin dan selamat 97% (yang berduel: −4 poin, selamat 43%). |
 | `ref.caveat` | Pros have comms and sound that a demo does not show. This is what usually worked, not the one right answer. | Pro punya komunikasi dan suara yang tidak terekam di demo. Ini yang biasanya berhasil, bukan satu-satunya jawaban benar. |
@@ -131,7 +131,7 @@ Hindsight lines (prefixed *Hindsight*) are facts you did not have at that moment
 | `context.seen_first` | They saw you 688 ms first. | Musuh melihatmu 688 ms lebih dulu. |
 | `context.not_traded.alive` | Nobody traded you (teammates alive: 2). | Tidak ada yang membalas kematianmu (rekan hidup: 2). |
 
-**Similar situations (G5)**
+**Similar situations (G5, level L1)**
 
 | key | English | Bahasa Indonesia |
 |---|---|---|
@@ -140,8 +140,8 @@ Hindsight lines (prefixed *Hindsight*) are facts you did not have at that moment
 | `ref.choice_row.other` | hold: 50% of cases (n = 15), average −2 pp, survived 13%. | tahan posisi: 50% kasus (n = 15), rata-rata −2 poin, selamat 13%. |
 | `ref.choice_row.own` | solo peek (your choice): 23% of cases (n = 7), average −8 pp, survived 43%. | peek sendirian (pilihanmu): 23% kasus (n = 7), rata-rata −8 poin, selamat 43%. |
 | `ref.choice_row.other` | peek with a teammate: 20% of cases (n = 6), average +1 pp, survived 17%. | peek bareng rekan: 20% kasus (n = 6), rata-rata +1 poin, selamat 17%. |
-| `ref.choice_row.other` | fall back: 3% of cases (n = 1), average +33 pp, survived 0%. | mundur: 3% kasus (n = 1), rata-rata +33 poin, selamat 0%. |
-| `ref.choice_row.other` | advance: 3% of cases (n = 1), average −6 pp, survived 0%. | maju: 3% kasus (n = 1), rata-rata −6 poin, selamat 0%. |
+| `ref.choice_row.other_few` | fall back: 3% of cases (n = 1, few cases), average +33 pp, survived 0%. | mundur: 3% kasus (n = 1, kasusnya sedikit), rata-rata +33 poin, selamat 0%. |
+| `ref.choice_row.other_few` | advance: 3% of cases (n = 1, few cases), average −6 pp, survived 0%. | maju: 3% kasus (n = 1, kasusnya sedikit), rata-rata −6 poin, selamat 0%. |
 | `ref.no_clear.overlap` | No clearly better choice: peek with a teammate averaged +8 pp, but the difference could be chance. | Tidak ada pilihan yang jelas lebih baik: peek bareng rekan rata-rata +8 poin, tapi selisihnya bisa saja kebetulan. |
 | `ref.avoidance.split` | Context, not advice: in 58% of 53 similar spots, players had no fight in the next 4 s. Those averaged +7 pp and survived 71% (with a fight: −4 pp, survived 23%). | Konteks, bukan saran: di 58% dari 53 posisi serupa, pemain tidak berduel dalam 4 dtk berikutnya. Rata-rata mereka +7 poin dan selamat 71% (yang berduel: −4 poin, selamat 23%). |
 | `ref.caveat` | Pros have comms and sound that a demo does not show. This is what usually worked, not the one right answer. | Pro punya komunikasi dan suara yang tidak terekam di demo. Ini yang biasanya berhasil, bukan satu-satunya jawaban benar. |
