@@ -167,7 +167,7 @@
           },
           "moments": {
             "items": {
-              "$ref": "#/components/schemas/Moment"
+              "$ref": "#/components/schemas/road_to_donk__coach__Moment"
             },
             "title": "Moments",
             "type": "array"
@@ -720,6 +720,98 @@
         "title": "DeathTagLabelSet",
         "type": "object"
       },
+      "DecisiveMoment": {
+        "properties": {
+          "clock_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clock S"
+          },
+          "idx": {
+            "title": "Idx",
+            "type": "integer"
+          },
+          "label": {
+            "enum": [
+              "blunder",
+              "mistake",
+              "inaccuracy",
+              "neutral",
+              "great",
+              "good"
+            ],
+            "title": "Label",
+            "type": "string"
+          },
+          "tick": {
+            "title": "Tick",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "duel",
+              "kill",
+              "death",
+              "plant",
+              "grenade",
+              "no_contact"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "wp_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wp After"
+          },
+          "wp_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wp Before"
+          },
+          "wp_delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wp Delta"
+          }
+        },
+        "required": [
+          "idx",
+          "type",
+          "label",
+          "tick",
+          "clock_s",
+          "wp_before",
+          "wp_after",
+          "wp_delta"
+        ],
+        "title": "DecisiveMoment",
+        "type": "object"
+      },
       "DonkReference": {
         "properties": {
           "acc_pct": {
@@ -865,6 +957,77 @@
         "title": "EloPoint",
         "type": "object"
       },
+      "EvalStep": {
+        "description": "One step of the eval bar: the player's team win probability from this tick to the next step.",
+        "properties": {
+          "alive_enemy": {
+            "title": "Alive Enemy",
+            "type": "integer"
+          },
+          "alive_own": {
+            "title": "Alive Own",
+            "type": "integer"
+          },
+          "bomb_planted": {
+            "title": "Bomb Planted",
+            "type": "boolean"
+          },
+          "clock_s": {
+            "description": "seconds since freeze end",
+            "title": "Clock S",
+            "type": "number"
+          },
+          "event": {
+            "enum": [
+              "freeze_end",
+              "kill",
+              "plant",
+              "round_end"
+            ],
+            "title": "Event",
+            "type": "string"
+          },
+          "tick": {
+            "title": "Tick",
+            "type": "integer"
+          },
+          "wp": {
+            "description": "win probability (0-1) of the player's team; round_end: 1 won, 0 lost",
+            "title": "Wp",
+            "type": "number"
+          },
+          "wp_level": {
+            "description": "backoff level of the cell (0 = full key); -1 = terminal (decided by rule)",
+            "title": "Wp Level",
+            "type": "integer"
+          },
+          "wp_n": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "state points in the table cell; null for a terminal state",
+            "title": "Wp N"
+          }
+        },
+        "required": [
+          "tick",
+          "clock_s",
+          "event",
+          "wp",
+          "wp_n",
+          "wp_level",
+          "alive_own",
+          "alive_enemy",
+          "bomb_planted"
+        ],
+        "title": "EvalStep",
+        "type": "object"
+      },
       "Faceit": {
         "properties": {
           "configured": {
@@ -942,6 +1105,38 @@
           "faceit_url"
         ],
         "title": "FaceitMatch",
+        "type": "object"
+      },
+      "FogEnemy": {
+        "description": "What the target player knew about one enemy, per frame (replay.build_fog).",
+        "properties": {
+          "memory": {
+            "description": "[frame, px, py, lvl, tick] where a radar-memory stretch starts or its last known position changes; holds until the next entry",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Memory",
+            "type": "array"
+          },
+          "sid": {
+            "title": "Sid",
+            "type": "string"
+          },
+          "states": {
+            "description": "one digit per frame: 0 unknown, 1 radar memory (drawn at the last known position), 2 on the team radar now, 3 seen by the player (ray-cast)",
+            "title": "States",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sid",
+          "states",
+          "memory"
+        ],
+        "title": "FogEnemy",
         "type": "object"
       },
       "GhostKill": {
@@ -1823,6 +2018,41 @@
         "title": "MatchList",
         "type": "object"
       },
+      "MatchReviewSummary": {
+        "properties": {
+          "demo_id": {
+            "title": "Demo Id",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "label -> count of evaluated moments in the match",
+            "title": "Labels",
+            "type": "object"
+          },
+          "player": {
+            "title": "Player",
+            "type": "string"
+          },
+          "rounds": {
+            "items": {
+              "$ref": "#/components/schemas/RoundSummary"
+            },
+            "title": "Rounds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "demo_id",
+          "player",
+          "labels",
+          "rounds"
+        ],
+        "title": "MatchReviewSummary",
+        "type": "object"
+      },
       "MatchRow": {
         "properties": {
           "acc_pct": {
@@ -2188,35 +2418,6 @@
         "title": "Mistake",
         "type": "object"
       },
-      "Moment": {
-        "properties": {
-          "death_rank": {
-            "title": "Death Rank",
-            "type": "integer"
-          },
-          "goto_tick": {
-            "title": "Goto Tick",
-            "type": "integer"
-          },
-          "round": {
-            "title": "Round",
-            "type": "integer"
-          },
-          "what_to_watch": {
-            "description": "apa yang harus diperhatikan saat menonton ulang",
-            "title": "What To Watch",
-            "type": "string"
-          }
-        },
-        "required": [
-          "death_rank",
-          "round",
-          "goto_tick",
-          "what_to_watch"
-        ],
-        "title": "Moment",
-        "type": "object"
-      },
       "PendingDemo": {
         "properties": {
           "demo_id": {
@@ -2498,6 +2699,17 @@
       },
       "Replay": {
         "properties": {
+          "fog": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReplayFog"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "fog of war of the target player; null when the demo has no visibility data for this player"
+          },
           "frames": {
             "description": "ticks of the position frames (every 4th tick)",
             "items": {
@@ -2614,9 +2826,38 @@
           "target_name",
           "has_lower",
           "smoke_r",
-          "ghost"
+          "ghost",
+          "fog"
         ],
         "title": "Replay",
+        "type": "object"
+      },
+      "ReplayFog": {
+        "properties": {
+          "enemies": {
+            "items": {
+              "$ref": "#/components/schemas/FogEnemy"
+            },
+            "title": "Enemies",
+            "type": "array"
+          },
+          "memory_s": {
+            "description": "seconds a radar contact is remembered (RADAR_MEMORY_SECONDS)",
+            "title": "Memory S",
+            "type": "number"
+          },
+          "viewer": {
+            "description": "steamid of the player whose knowledge this is (the target)",
+            "title": "Viewer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "viewer",
+          "memory_s",
+          "enemies"
+        ],
+        "title": "ReplayFog",
         "type": "object"
       },
       "ReplayGhost": {
@@ -2870,6 +3111,101 @@
         "title": "ReplaySmoke",
         "type": "object"
       },
+      "RoundReview": {
+        "properties": {
+          "decisive_idx": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "idx of the evaluated moment with the largest |wp_delta|",
+            "title": "Decisive Idx"
+          },
+          "demo_id": {
+            "title": "Demo Id",
+            "type": "string"
+          },
+          "moments": {
+            "items": {
+              "$ref": "#/components/schemas/road_to_donk__api__schemas__Moment"
+            },
+            "title": "Moments",
+            "type": "array"
+          },
+          "player": {
+            "title": "Player",
+            "type": "string"
+          },
+          "player_name": {
+            "title": "Player Name",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "enum": [
+                  "win",
+                  "loss"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "CT",
+                  "T"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          },
+          "steps": {
+            "description": "eval bar; empty for a round without win probability (knife round)",
+            "items": {
+              "$ref": "#/components/schemas/EvalStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "tick_rate": {
+            "title": "Tick Rate",
+            "type": "number"
+          }
+        },
+        "required": [
+          "demo_id",
+          "round",
+          "player",
+          "player_name",
+          "side",
+          "result",
+          "tick_rate",
+          "steps",
+          "moments",
+          "decisive_idx"
+        ],
+        "title": "RoundReview",
+        "type": "object"
+      },
       "RoundRow": {
         "properties": {
           "death_tick": {
@@ -2968,6 +3304,62 @@
           "end_tick"
         ],
         "title": "RoundRow",
+        "type": "object"
+      },
+      "RoundSummary": {
+        "properties": {
+          "decisive": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisiveMoment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "label -> count of evaluated moments",
+            "title": "Labels",
+            "type": "object"
+          },
+          "moments": {
+            "title": "Moments",
+            "type": "integer"
+          },
+          "result": {
+            "enum": [
+              "win",
+              "loss"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "side": {
+            "enum": [
+              "CT",
+              "T"
+            ],
+            "title": "Side",
+            "type": "string"
+          }
+        },
+        "required": [
+          "round",
+          "side",
+          "result",
+          "moments",
+          "labels",
+          "decisive"
+        ],
+        "title": "RoundSummary",
         "type": "object"
       },
       "TagCompare": {
@@ -3143,6 +3535,276 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "road_to_donk__api__schemas__Moment": {
+        "description": "One moment of the player (moments.py). Keys are stable English identifiers; texts are in the locales.",
+        "properties": {
+          "after_round_end": {
+            "title": "After Round End",
+            "type": "boolean"
+          },
+          "clock_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clock S"
+          },
+          "context": {
+            "description": "other notable facts",
+            "items": {
+              "type": "string"
+            },
+            "title": "Context",
+            "type": "array"
+          },
+          "evaluated": {
+            "description": "false for grenade and no_contact: nothing in them is judged",
+            "title": "Evaluated",
+            "type": "boolean"
+          },
+          "first_seen_tick": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the linked engagement's first-seen tick",
+            "title": "First Seen Tick"
+          },
+          "goto_tick": {
+            "description": "for demo_gototick: REWIND_SECONDS before first-seen (or the moment)",
+            "title": "Goto Tick",
+            "type": "integer"
+          },
+          "grenade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grenade"
+          },
+          "idx": {
+            "description": "order within the round",
+            "title": "Idx",
+            "type": "integer"
+          },
+          "label": {
+            "enum": [
+              "blunder",
+              "mistake",
+              "inaccuracy",
+              "neutral",
+              "great",
+              "good"
+            ],
+            "title": "Label",
+            "type": "string"
+          },
+          "opponent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "name of the other player of a kill, death or duel",
+            "title": "Opponent"
+          },
+          "params": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "description": "key -> its numbers (reason and context keys)",
+            "title": "Params",
+            "type": "object"
+          },
+          "reasons": {
+            "description": "keys that made the label",
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "team_kill": {
+            "title": "Team Kill",
+            "type": "boolean"
+          },
+          "tick": {
+            "title": "Tick",
+            "type": "integer"
+          },
+          "trade": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gave",
+                  "received"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trade"
+          },
+          "type": {
+            "enum": [
+              "duel",
+              "kill",
+              "death",
+              "plant",
+              "grenade",
+              "no_contact"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "weapon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weapon"
+          },
+          "wp_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wp After"
+          },
+          "wp_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wp Before"
+          },
+          "wp_delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "wp_after - wp_before (player's team)",
+            "title": "Wp Delta"
+          },
+          "wp_n": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wp N"
+          }
+        },
+        "required": [
+          "idx",
+          "type",
+          "tick",
+          "clock_s",
+          "label",
+          "evaluated",
+          "reasons",
+          "context",
+          "params",
+          "wp_before",
+          "wp_after",
+          "wp_delta",
+          "wp_n",
+          "first_seen_tick",
+          "goto_tick",
+          "opponent",
+          "weapon",
+          "grenade",
+          "trade",
+          "team_kill",
+          "after_round_end"
+        ],
+        "title": "Moment",
+        "type": "object"
+      },
+      "road_to_donk__coach__Moment": {
+        "properties": {
+          "death_rank": {
+            "title": "Death Rank",
+            "type": "integer"
+          },
+          "goto_tick": {
+            "title": "Goto Tick",
+            "type": "integer"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "what_to_watch": {
+            "description": "apa yang harus diperhatikan saat menonton ulang",
+            "title": "What To Watch",
+            "type": "string"
+          }
+        },
+        "required": [
+          "death_rank",
+          "round",
+          "goto_tick",
+          "what_to_watch"
+        ],
+        "title": "Moment",
         "type": "object"
       }
     }
@@ -4225,6 +4887,131 @@
         "summary": "Round Replay",
         "tags": [
           "replay"
+        ]
+      }
+    },
+    "/api/review/{demo_id}": {
+      "get": {
+        "operationId": "match_review_api_review__demo_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demo_id",
+            "required": true,
+            "schema": {
+              "title": "Demo Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchReviewSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Match Review",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/review/{demo_id}/{round_num}": {
+      "get": {
+        "operationId": "round_review_api_review__demo_id___round_num__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demo_id",
+            "required": true,
+            "schema": {
+              "title": "Demo Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "round_num",
+            "required": true,
+            "schema": {
+              "title": "Round Num",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundReview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Round Review",
+        "tags": [
+          "review"
         ]
       }
     }

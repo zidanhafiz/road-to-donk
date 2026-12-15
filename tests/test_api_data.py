@@ -75,6 +75,52 @@ def test_ghosts_and_replay(client, matches):
               + "/ghosts?player=donk") == []
 
 
+def test_replay_fog_of_war(client, matches):
+    """Fog per enemy and frame for target players (pairs table); the states agree with the positions."""
+    demo = matches[0]["demo_id"]
+    rnd = ok(client, f"/api/matches/{demo}")["rounds"][0]["round_num"]
+    P = Replay.model_validate(ok(client, f"/api/replay/{demo}/{rnd}"))
+    assert P.fog is not None and P.fog.viewer == next(p.sid for p in P.players if p.target)
+    me = next(p for p in P.players if p.target)
+    enemies = {p.sid: p for p in P.players if p.team != me.team}
+    assert {e.sid for e in P.fog.enemies} == set(enemies)
+    for e in P.fog.enemies:
+        assert len(e.states) == len(P.frames) and set(e.states) <= set("0123")
+        pos = enemies[e.sid].pos
+        assert all(pos[i] is not None for i, s in enumerate(e.states) if s != "0")  # known enemies are alive
+        starts = [int(m[0]) for m in e.memory]
+        assert starts == sorted(starts) and all(e.states[i] == "1" for i in starts)
+        assert all(e.states[i] != "1" or any(s <= i for s in starts) for i in range(len(e.states)))
+
+
+def test_review_endpoints(client, matches):
+    from road_to_donk.api.schemas import MatchReviewSummary, RoundReview
+
+    demo = matches[0]["demo_id"]
+    rounds = ok(client, f"/api/matches/{demo}")["rounds"]
+    S = MatchReviewSummary.model_validate(ok(client, f"/api/review/{demo}"))
+    assert [r.round for r in S.rounds] == [r["round_num"] for r in rounds]
+    assert sum(S.labels.values()) == sum(sum(r.labels.values()) for r in S.rounds)
+    for r in rounds[:6]:
+        R = RoundReview.model_validate(ok(client, f"/api/review/{demo}/{r['round_num']}"))
+        assert R.side == r["side"] and R.result == r["result"]
+        assert R.steps[0].event == "freeze_end" and R.steps[-1].event == "round_end"
+        assert R.steps[-1].wp == (1.0 if r["result"] == "win" else 0.0)
+        assert [s.tick for s in R.steps] == sorted(s.tick for s in R.steps)
+        assert all(0.0 <= s.wp <= 1.0 for s in R.steps)
+        assert [m.idx for m in R.moments] == list(range(len(R.moments)))
+        summary = next(x for x in S.rounds if x.round == r["round_num"])
+        assert summary.moments == len(R.moments)
+        assert (summary.decisive.idx if summary.decisive else None) == R.decisive_idx
+        # the eval bar after a kill or death of the player is that moment's wp_after
+        for m in R.moments:
+            if m.type in ("kill", "death") and m.wp_after is not None and not m.after_round_end:
+                assert any(s.tick == m.tick and abs(s.wp - m.wp_after) < 1e-3 for s in R.steps), (r, m)
+    assert ok(client, f"/api/review/{demo}/{rounds[0]['round_num']}?player=jkowi")
+    for url in [f"/api/review/{demo}/999", "/api/review/nope", "/api/review/nope/1", f"/api/review/{demo}/1?player=x"]:
+        assert client.get(url).status_code in (404, 422), url
+
+
 def test_replay_page_sources(client, matches):
     """The Replay page's pickers and captions show what the data holds (the Streamlit page's sources,
     checked for parity in Phase 6.3): rounds without knife rounds, every death with killer and tags."""
