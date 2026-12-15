@@ -199,10 +199,14 @@ Selesai bila: semua fitur halaman Radar replay Streamlit ada; animasi mulus di 1
 
 Selesai bila: setara halaman Review match Streamlit, termasuk coach.
 
+**Hasil 6.4 (15 Des 2026).** Selesai. Bahasa review AI coach dikerjakan langsung (`12f9b43`): `lang` jadi parameter prompt dan kunci cache; prompt Indonesia byte identik sehingga versi prompt/input tidak dinaikkan (log keputusan); review lama tetap terbaca sebagai `id`, Markdown-nya identik. Halaman Review match dibuat agen paralel (cabang sendiri, lalu di-merge): KPI, tabel perbandingan mekanik, strip ronde (tiap ronde tautan ke replay di awal ronde), tabel penyebab kematian, kematian urut prioritas dengan catatan, `demo_gototick` yang bisa disalin dan tautan Radar ke tick-nya. Bagian coach: review tersimpan sesuai bahasa UI, buat review hanya setelah konfirmasi biaya di halaman, buat ulang di balik checkbox. Tidak ada panggilan berbayar selama pengerjaan (worktree tanpa `.env`).
+
 ### 6.5 Halaman lain (±3–4 hari)
 - Match (daftar), Progres (tren per match), Saya vs donk (filter map/senjata/appear), Ingest demo (daftar demo baru, tombol proses, upload demo ke `demos/` atau `demos/pro/`, import arsip `.rar` turnamen, sync FACEIT bila ada API key, progres job dari `jobs.py`). Match dan Progres menampilkan Elo dan match FACEIT yang demonya belum diunduh, seperti sekarang.
 
 Selesai bila: alur demo baru -> tombol proses -> review match berjalan tanpa terminal selain menyalakan server (kriteria Phase 3, sekarang di React).
+
+**Hasil 6.5 (15 Des 2026).** Selesai, oleh dua agen paralel. Progres dan Saya vs donk: semua grafik dan tabel Streamlit, filter dan pilihan metrik di URL, komponen grafik Recharts tanpa fetch (dipakai ulang tampilan OBS), Recharts dimuat lazy sehingga bundle awal tetap ±150 KB gzip. Ingest demo: demo baru, proses semua atau terpilih, upload (tanpa menimpa), import arsip `.rar`, sync FACEIT bila ada key, daftar job live; `JobInfo.demo_id` baru agar job selesai menautkan ke review match. Kriteria diuji ujung ke ujung di worktree terpisah dengan data kosong (demo FACEIT asli disalin): demo baru, proses, selesai ±10 detik, match muncul dan review-nya terbuka; file rusak gagal dengan pesan jelas. Data asli tidak tersentuh.
 
 ### 6.6 Tampilan OBS dan konten (±2–3 hari)
 - Route khusus ukuran tetap 1920×1080, tanpa navigasi, opsi latar transparan: `/obs/match-card/:demo_id`, `/obs/progress`, `/obs/vs-donk`, `/obs/replay/:demo_id/:round` (dengan parameter ghost).
@@ -210,6 +214,12 @@ Selesai bila: alur demo baru -> tombol proses -> review match berjalan tanpa ter
 - Grafik matplotlib di `output/konten/` tetap ada; dihapus hanya bila tampilan OBS menggantikannya.
 
 Selesai bila: keempat tampilan terlihat benar di OBS pada 1080p.
+
+**Hasil 6.6 (15 Des 2026).** Keempat tampilan dibuat agen paralel; uji di OBS sendiri menunggu Zidan (kriteria selesai). URL (semua menerima `?lang=en|id` dan `?transparent=1`):
+- `/obs/replay/<demo>/<ronde>`: parameter sama dengan `/replay` (`player`, `ghost`, `rank`, `t`) plus `autoplay=1`, `speed=`, `loop=1`, `from=`/`to=` (tick, untuk klip). Interact di OBS: spasi putar/jeda, R ulang.
+- `/obs/match-card/<demo>` (`?player=`): skor, K/D, mekanik match ini vs biasanya vs donk FACEIT vs donk di map ini, 3 penyebab kematian teratas (tanpa `not_traded`).
+- `/obs/progress?metric=&tag=` dan `/obs/vs-donk?map=&weapon=&appear=`: parameter sama dengan halaman aplikasi, jadi cukup salin URL halaman lalu tambah `/obs`.
+Diukur di iframe 1920×1080: semua muat tanpa scrollbar dalam dua bahasa (match card dicek di semua 10 match), replay tanpa frame terlewat. Checklist untuk OBS: Browser Source 1920×1080; "Refresh browser when scene becomes active" agar autoplay mulai dari awal; cek latar transparan, kehalusan di 30/60 fps, keterbacaan di output 720p; grafik muncul ±0,5 detik setelah dimuat (muat source sebelum live). Catatan teknis: `ChartBox` mewarnai ulang grafik untuk latar gelap lewat nama class Recharts; nanti lebih rapi dengan prop tema di komponen grafik.
 
 ### 6.7 Paritas dan lepas Streamlit (±1–2 hari)
 - Checklist paritas per halaman (fitur Streamlit vs React).
