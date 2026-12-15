@@ -12,6 +12,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from road_to_donk.coach import CoachReview
+from road_to_donk.labels import NOTE_MAX
 
 Result = Literal["win", "loss", "draw"]
 Side = Literal["CT", "T"]
@@ -123,6 +124,7 @@ class Death(BaseModel):
     priority: float
     facts: DeathFacts
     goto_tick: int = Field(description="5 s before the death, for the demo_gototick console command")
+    death_tick: int = Field(description="tick of the death; with the demo it names the death (labels)")
 
 
 class RoundRow(BaseModel):
@@ -171,6 +173,33 @@ class CoachState(BaseModel):
     model: str
     cost_hint: str | None = Field(description="rough price per review, shown before asking for confirmation")
     result: CoachResult | None
+
+
+# --- Death tag labels (Phase 7 G0, labels.py) ---------------------------------------------
+
+Verdict = Literal["correct", "wrong"]
+
+
+class DeathTagLabel(BaseModel):
+    """The user's verdict on one tag of one death (a row of labels/death_tags.csv)."""
+    round_num: int
+    death_tick: int
+    tag: str
+    verdict: Verdict = Field(description="correct: the tag describes what happened; wrong: it does not")
+    note: str | None
+    labeled_at: str = Field(description="UTC time of the last change")
+
+
+class DeathTagLabelSet(BaseModel):
+    round_num: int
+    death_tick: int
+    tag: str = Field(description="a tag the death carries")
+    verdict: Verdict | None = Field(description="null removes the label")
+    note: str | None = Field(None, max_length=NOTE_MAX * 2, description=f"trimmed to one line of {NOTE_MAX} characters")
+
+
+class LabelsUpdate(BaseModel):
+    labels: list[DeathTagLabelSet] = Field(min_length=1, max_length=500)
 
 
 # --- Ghost donk --------------------------------------------------------------------------

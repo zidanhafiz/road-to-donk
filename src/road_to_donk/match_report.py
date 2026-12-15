@@ -173,13 +173,14 @@ def note_text(f: dict, kill_type: str | None) -> str:
 
 def summary_text(s: dict) -> dict:
     """match_summary with Indonesian labels and death notes: the shape the Markdown report and the
-    AI coach input use (kept identical so cached coach reviews stay valid)."""
+    AI coach input use (kept identical so cached coach reviews stay valid: death_tick, added for
+    the labels API, is left out)."""
     return s | {
         "mechanics": [{"pembanding": compare_label(m["row"], s["map"]), **{k: v for k, v in m.items() if k != "row"}}
                       for m in s["mechanics"]],
         "death_tags": tag_compare_text(s["death_tags"]),
         "death_list": [{("note" if k == "facts" else k): (note_text(v, d["kill_type"]) if k == "facts" else v)
-                        for k, v in d.items()} for d in s["death_list"]],
+                        for k, v in d.items() if k != "death_tick"} for d in s["death_list"]],
     }
 
 
@@ -210,7 +211,7 @@ def match_summary(demo_id: str, player: str = "jkowi") -> dict:
             "rank": i, "round": r["round_num"], "time": f"{mm}:{ss:02d}", "side": r["side"],
             "killer": r["killer"], "killer_weapon": r["killer_weapon"], "headshot": r["headshot"],
             "kill_type": r["kill_type"], "tags": list(r["tags"]), "priority": r["priority"],
-            "facts": death_facts(r, tr), "goto_tick": r["goto_tick"],
+            "facts": death_facts(r, tr), "goto_tick": r["goto_tick"], "death_tick": r["death_tick"],
         })
 
     return {

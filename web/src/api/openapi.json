@@ -231,6 +231,11 @@
       },
       "Death": {
         "properties": {
+          "death_tick": {
+            "description": "tick of the death; with the demo it names the death (labels)",
+            "title": "Death Tick",
+            "type": "integer"
+          },
           "facts": {
             "$ref": "#/components/schemas/DeathFacts"
           },
@@ -337,7 +342,8 @@
           "tags",
           "priority",
           "facts",
-          "goto_tick"
+          "goto_tick",
+          "death_tick"
         ],
         "title": "Death",
         "type": "object"
@@ -473,6 +479,112 @@
           }
         },
         "title": "DeathFacts",
+        "type": "object"
+      },
+      "DeathTagLabel": {
+        "description": "The user's verdict on one tag of one death (a row of labels/death_tags.csv).",
+        "properties": {
+          "death_tick": {
+            "title": "Death Tick",
+            "type": "integer"
+          },
+          "labeled_at": {
+            "description": "UTC time of the last change",
+            "title": "Labeled At",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "round_num": {
+            "title": "Round Num",
+            "type": "integer"
+          },
+          "tag": {
+            "title": "Tag",
+            "type": "string"
+          },
+          "verdict": {
+            "description": "correct: the tag describes what happened; wrong: it does not",
+            "enum": [
+              "correct",
+              "wrong"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "round_num",
+          "death_tick",
+          "tag",
+          "verdict",
+          "note",
+          "labeled_at"
+        ],
+        "title": "DeathTagLabel",
+        "type": "object"
+      },
+      "DeathTagLabelSet": {
+        "properties": {
+          "death_tick": {
+            "title": "Death Tick",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "trimmed to one line of 200 characters",
+            "title": "Note"
+          },
+          "round_num": {
+            "title": "Round Num",
+            "type": "integer"
+          },
+          "tag": {
+            "description": "a tag the death carries",
+            "title": "Tag",
+            "type": "string"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "enum": [
+                  "correct",
+                  "wrong"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null removes the label",
+            "title": "Verdict"
+          }
+        },
+        "required": [
+          "round_num",
+          "death_tick",
+          "tag",
+          "verdict"
+        ],
+        "title": "DeathTagLabelSet",
         "type": "object"
       },
       "DonkReference": {
@@ -1466,6 +1578,24 @@
           "log"
         ],
         "title": "JobInfo",
+        "type": "object"
+      },
+      "LabelsUpdate": {
+        "properties": {
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/DeathTagLabelSet"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Labels",
+            "type": "array"
+          }
+        },
+        "required": [
+          "labels"
+        ],
+        "title": "LabelsUpdate",
         "type": "object"
       },
       "MatchDetail": {
@@ -3636,6 +3766,140 @@
         "summary": "Ghost Options",
         "tags": [
           "matches"
+        ]
+      }
+    },
+    "/api/matches/{demo_id}/labels": {
+      "get": {
+        "description": "Every death tag label of the match (labels/death_tags.csv).",
+        "operationId": "get_labels_api_matches__demo_id__labels_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demo_id",
+            "required": true,
+            "schema": {
+              "title": "Demo Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeathTagLabel"
+                  },
+                  "title": "Response Get Labels Api Matches  Demo Id  Labels Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Labels",
+        "tags": [
+          "labels"
+        ]
+      },
+      "put": {
+        "description": "Set (or with verdict null, remove) labels; each must name a death of the player in this match\nand a tag that death carries. Returns every label of the match.",
+        "operationId": "put_labels_api_matches__demo_id__labels_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demo_id",
+            "required": true,
+            "schema": {
+              "title": "Demo Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabelsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeathTagLabel"
+                  },
+                  "title": "Response Put Labels Api Matches  Demo Id  Labels Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Labels",
+        "tags": [
+          "labels"
         ]
       }
     },
