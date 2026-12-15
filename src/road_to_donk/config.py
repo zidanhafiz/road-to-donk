@@ -13,7 +13,7 @@ from pathlib import Path
 
 # Naikkan setiap kali definisi parse/engagement/metrik berubah.
 # Demo dengan versi lebih lama di data/ diproses ulang oleh `ingest`.
-PIPELINE_VERSION = 5  # 5: tabel economy dan bomb (konteks ghost)
+PIPELINE_VERSION = 6  # 5: tabel economy dan bomb; 6: granat yang dibawa di ticks (konteks ghost)
 
 DEMOS_DIR = Path("demos")
 DATA_DIR = Path("data")
@@ -99,7 +99,7 @@ DEATH_TAG_WEIGHTS = {
 
 # --- Ghost donk (lihat ghost.py untuk definisi konteks dan jarak) ---
 # Naikkan bila fitur konteks atau cara hitungnya berubah: cache context_<player>.parquet dibuat ulang.
-GHOST_CONTEXT_VERSION = 2  # 2: + equipment tim dan status bom
+GHOST_CONTEXT_VERSION = 3  # 2: + equipment tim dan status bom; 3: + granat yang dibawa
 # Skala jarak: selisih sebesar skala = 1 satuan jarak.
 GHOST_POS_SCALE = 300.0  # Hammer units, posisi pemain dan posisi musuh (3D)
 GHOST_Z_WEIGHT = 2.0  # selisih tinggi dikali ini (lantai berbeda di Nuke)
@@ -108,7 +108,11 @@ GHOST_ALIVE_SCALE = 1.5  # jumlah pemain hidup (per tim)
 GHOST_WEAPON_PENALTY = 1.0  # ditambahkan (dikuadratkan) bila kelas senjata berbeda
 GHOST_PISTOL_PENALTY = 2.0  # menggantikan di atas bila salah satunya pistol (ronde pistol/eco vs ronde beli)
 GHOST_EQUIP_SCALE = 1500.0  # $, rata-rata equipment tim sendiri saat freeze end
+GHOST_UTIL_SCALE = 0.75  # granat: jarak Euclid vektor (HE, flash, smoke, molotov) yang dibawa; 1 granat beda = 1,33
 GHOST_K = 3  # jumlah engagement donk yang ditampilkan per engagement
+# Di atas jarak ini ghost diberi catatan "kurang mirip": ±persentil 85 jarak ke yang paling mirip
+# (konteks v3: median 2,9, p85 3,7). Kalibrasi ulang bila suku jarak berubah.
+GHOST_LOOSE_DISTANCE = 3.75
 
 # --- AI coach (lihat coach.py) ---
 # Sonnet 5.5: review lebih jujur soal bukti dan latihan lebih konkret daripada Haiku 5.5

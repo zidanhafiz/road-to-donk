@@ -7,7 +7,8 @@ Hasil (lihat store.py untuk lokasi file):
   shots    semua tembakan
   smokes   smoke (untuk cek LOS)
   blinds   pemain terkena flash: tick, pelempar, korban, durasi (detik)
-  ticks    SEMUA pemain, hanya tick live ronde (freeze_end..end), kolom round_num
+  ticks    SEMUA pemain, hanya tick live ronde (freeze_end..end), kolom round_num.
+           util_he/util_flash/util_smoke/util_fire = granat yang sedang dibawa
   economy  per ronde x pemain: team_num dan nilai equipment saat freeze end (equip_freeze, $)
   bomb     bom selesai ditanam: tick, round_num, bombsite, steamid penanam, posisi
            (awpy 3.7 tidak memberi event defuse/meledak; ronde berakhir di end_tick)
@@ -47,7 +48,14 @@ TICK_PROPS = {
     "m_entitySpottedState.m_bSpottedByMask.0000": "spotted_mask",
     # Konstan sepanjang ronde; dipindah ke tabel economy dan dibuang dari ticks
     "m_unFreezetimeEndEquipmentValue": "equip_freeze",
+    # Jumlah granat yang dibawa (array ammo). Slot dicek terhadap event lempar di demo FACEIT
+    # dan pro (15 Des 2026): slot itu turun 1 saat granat jenis itu dilempar. Slot 17 = decoy (tidak dipakai).
+    "m_pWeaponServices.m_iAmmo.0013": "util_he",
+    "m_pWeaponServices.m_iAmmo.0014": "util_flash",
+    "m_pWeaponServices.m_iAmmo.0015": "util_smoke",
+    "m_pWeaponServices.m_iAmmo.0016": "util_fire",  # molotov / incendiary
 }
+UTIL_COLS = ("util_he", "util_flash", "util_smoke", "util_fire")
 
 _NUM = r"(-?[\d.]+(?:e-?\d+)?)"
 _QANGLE = rf"QAngle\({_NUM},\s*{_NUM},\s*{_NUM}\)"
@@ -143,6 +151,7 @@ def parse_demo(path: Path, source: str | None = None, file_time: str | None = No
         pl.col("eye_angles").str.extract(_QANGLE, 2).cast(pl.Float64).alias("yaw"),
         pl.col("spotted_mask").cast(pl.UInt64),
         pl.col("steamid").cast(pl.UInt64),
+        *(pl.col(c).cast(pl.Int8) for c in UTIL_COLS),
     ).drop("eye_angles")
     ticks = live_ticks(ticks, demo.rounds)
     economy = (

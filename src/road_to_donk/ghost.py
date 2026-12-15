@@ -11,10 +11,12 @@ KONTEKS ENGAGEMENT (semua di first_seen_tick)
   team_equip      rata-rata nilai equipment tim sendiri saat freeze end ($): jenis buy tim
                   (pistol/eco/force/full), terlihat di fase beli
   bomb_planted    1 bila bom sudah ditanam di ronde ini sebelum first-seen (diumumkan game)
+  util_he, util_flash, util_smoke, util_fire
+                  granat yang dibawa pemain sendiri (flash 0-2, lainnya 0-1; fire = molotov/incendiary)
   p_place, e_place  nama callout posisi pemain/musuh (awpy.callouts); hanya untuk tampilan,
                   tidak ikut jarak. Null bila posisi di luar semua volume callout (~20%).
-  Tidak dipakai: posisi musuh lain yang belum terlihat, HP musuh, dan ekonomi musuh
-  (pemain hanya bisa menebaknya), serta utility yang dibawa.
+  Tidak dipakai: posisi musuh lain yang belum terlihat, HP musuh, ekonomi musuh, dan granat
+  rekan setim (pemain hanya bisa menebak atau tahu sebagian).
 
 JARAK
   Kandidat hanya engagement donk di map, side, dan status bom yang sama, dengan engaged = True.
@@ -22,7 +24,7 @@ JARAK
   dipasangkan dengan situasi pre-plant; sebagai filter jarak median post-plant tetap 3,1.
   d^2 = (|dp| / POS)^2 + (|de| / POS)^2 + (d_round_time / TIME)^2
         + (d_mates / ALIVE)^2 + (d_enemies / ALIVE)^2 + W^2
-        + (d_team_equip / EQUIP)^2
+        + (d_team_equip / EQUIP)^2 + (|d_granat| / UTIL)^2
   W = 0 bila kelas senjata sama, PISTOL bila tepat satu di antaranya pistol, selain itu WEAPON.
   |dp| dan |de| jarak 3D dengan selisih z dikali Z_WEIGHT. Konstanta di config.GHOST_*.
   Pembacaan: d = 1 kira-kira "beda 300 unit posisi" atau "beda 20 detik jam ronde".
@@ -41,13 +43,15 @@ import polars as pl
 from awpy.callouts import Callouts
 
 from road_to_donk import store
+from road_to_donk.config import PLAYERS
 from road_to_donk.config import (
-    GHOST_ALIVE_SCALE, GHOST_CONTEXT_VERSION, GHOST_EQUIP_SCALE, GHOST_K,
+    GHOST_ALIVE_SCALE, GHOST_CONTEXT_VERSION, GHOST_EQUIP_SCALE, GHOST_K, GHOST_UTIL_SCALE,
     GHOST_PISTOL_PENALTY, GHOST_POS_SCALE,
     GHOST_TIME_SCALE, GHOST_WEAPON_PENALTY, GHOST_Z_WEIGHT,
 )
 
-FEATURES = ["px", "py", "pz", "ex", "ey", "ez", "round_time", "mates_alive", "enemies_alive", "team_equip"]
+UTIL = ["util_he", "util_flash", "util_smoke", "util_fire"]
+FEATURES = ["px", "py", "pz", "ex", "ey", "ez", "round_time", "mates_alive", "enemies_alive", "team_equip", *UTIL]
 GROUP = ["map", "side", "bomb_planted"]  # kandidat harus sama persis di kolom-kolom ini
 GHOST_PLAYER = "donk"
 
@@ -86,11 +90,14 @@ def build_context(demo_id: str, player: str, tick_rate: float, map_name: str) ->
         on=["first_seen_tick", "opponent_steamid"], how="left",
     )
     seen_ticks = eng["first_seen_tick"].unique().implode()
-    alive = (
-        pl.read_parquet(d / "ticks.parquet", columns=["tick", "team_num", "health"])
-        .filter(pl.col("tick").is_in(seen_ticks) & (pl.col("health") > 0))
-        .group_by("tick", "team_num").len()
+    seen = (
+        pl.read_parquet(d / "ticks.parquet", columns=["tick", "steamid", "team_num", "health", *UTIL])
+        .filter(pl.col("tick").is_in(seen_ticks))
     )
+    alive = seen.filter(pl.col("health") > 0).group_by("tick", "team_num").len()
+    own_util = seen.filter(pl.col("steamid") == PLAYERS[player].steamid).select(
+        pl.col("tick").alias("first_seen_tick"), *UTIL)
+    eng = eng.join(own_util, on="first_seen_tick", how="left")
     eng = (
         eng.join(alive.rename({"tick": "first_seen_tick", "team_num": "t_team", "len": "mates_alive"}),
                  on=["first_seen_tick", "t_team"], how="left")
@@ -172,6 +179,7 @@ def distances(q: np.ndarray, q_weapon: np.ndarray, c: np.ndarray, c_weapon: np.n
         + ((q[:, None, 8] - c[None, :, 8]) / GHOST_ALIVE_SCALE) ** 2
         + weapon_penalty(q_weapon, c_weapon) ** 2
         + ((q[:, None, 9] - c[None, :, 9]) / GHOST_EQUIP_SCALE) ** 2
+        + (np.linalg.norm(q[:, None, 10:14] - c[None, :, 10:14], axis=2) / GHOST_UTIL_SCALE) ** 2
     )
     return np.sqrt(d2)
 
@@ -211,7 +219,7 @@ def ghost_table(player: str = "jkowi", demo_id: str | None = None, k: int = GHOS
     qcols = q.join(M, on="engagement_id", how="left").select(
         pl.col("engagement_id").alias("query_id"), "demo_id", "map", "side", "round_num", "round_time",
         "first_seen_tick",
-        "mates_alive", "enemies_alive", "weapon_class", "team_equip", "bomb_planted",
+        "mates_alive", "enemies_alive", "weapon_class", "team_equip", "bomb_planted", *UTIL,
         "p_place", "e_place", "outcome", "ttd_ms",
     )
     gcols = c.join(M, on="engagement_id", how="left").select(
@@ -221,6 +229,7 @@ def ghost_table(player: str = "jkowi", demo_id: str | None = None, k: int = GHOS
         pl.col("p_place").alias("ghost_p_place"), pl.col("e_place").alias("ghost_e_place"),
         pl.col("weapon_class").alias("ghost_weapon_class"),
         pl.col("team_equip").alias("ghost_team_equip"), pl.col("bomb_planted").alias("ghost_bomb_planted"),
+        *(pl.col(u).alias(f"ghost_{u}") for u in UTIL),
         pl.col("outcome").alias("ghost_outcome"), pl.col("ttd_ms").alias("ghost_ttd_ms"),
     )
     return nn.join(qcols, on="query_id", how="left").join(gcols, on="ghost_id", how="left")
@@ -236,6 +245,14 @@ def fmt_situation(equip: float | None, bomb: int | None) -> str:
     """Mis. "tim $4.300, post-plant": jenis buy tim sendiri dan status bom."""
     out = "tim ?" if equip is None else f"tim ${equip:,.0f}".replace(",", ".")
     return out + (", post-plant" if bomb else "")
+
+
+def fmt_util(row: dict, prefix: str = "") -> str:
+    """Granat yang dibawa, mis. "util S F2 M" (Smoke, Flash x2, HE, Molotov) atau "tanpa util"."""
+    n = {k: row.get(f"{prefix}{k}") or 0 for k in UTIL}
+    parts = [f"{letter}{n[k] if n[k] > 1 else ''}" for k, letter in
+             (("util_smoke", "S"), ("util_flash", "F"), ("util_he", "H"), ("util_fire", "M")) if n[k] > 0]
+    return "util " + " ".join(parts) if parts else "tanpa util"
 
 
 def _fmt_ttd(ms: float | None) -> str:
@@ -285,7 +302,7 @@ def write_report(demo_id: str, player: str = "jkowi", k: int = GHOST_K,
             lines.append(
                 f"## R{q['round_num']} {q['round_time']:.0f}s {q['side']}: {_fmt_place(q['p_place'])} -> "
                 f"musuh di {_fmt_place(q['e_place'])} ({q['mates_alive']}v{q['enemies_alive']}, {q['weapon_class']}, "
-                f"{fmt_situation(q['team_equip'], q['bomb_planted'])})"
+                f"{fmt_situation(q['team_equip'], q['bomb_planted'])}, {fmt_util(q)})"
             )
             lines.append(f"Kamu: **{q['outcome']}**, time-to-damage {_fmt_ttd(q['ttd_ms'])}")
             lines.append("")
@@ -294,7 +311,8 @@ def write_report(demo_id: str, player: str = "jkowi", k: int = GHOST_K,
                     f"{r['rank']}. jarak {r['distance']:.2f}: donk ({r['ghost_source']}) "
                     f"{_fmt_place(r['ghost_p_place'])} -> {_fmt_place(r['ghost_e_place'])}, "
                     f"{r['ghost_round_time']:.0f}s, {r['ghost_weapon_class']}, "
-                    f"{fmt_situation(r['ghost_team_equip'], r['ghost_bomb_planted'])}: **{r['ghost_outcome']}**, "
+                    f"{fmt_situation(r['ghost_team_equip'], r['ghost_bomb_planted'])}, {fmt_util(r, 'ghost_')}: "
+                    f"**{r['ghost_outcome']}**, "
                     f"ttd {_fmt_ttd(r['ghost_ttd_ms'])} (`{r['ghost_demo']}` R{r['ghost_round']}, tick {r['ghost_tick']})"
                 )
             lines.append("")
