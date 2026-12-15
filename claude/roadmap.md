@@ -15,7 +15,9 @@ _Disusun 15 Des 2026. Dokumen kerja untuk Claude Code. Baca bersama `claude/rese
 4. **Metrik milidetik adalah perkiraan.** Demo merekam sudut pandang server. Time-to-damage bukan reaction time.
 5. **Demo tidak masuk git.** Data hasil parse bisa dibuat ulang dari demo.
 
-## 2. Kondisi sekarang (akhir Phase 0)
+## 2. Kondisi akhir Phase 0 (arsip)
+
+_Snapshot sebelum Phase 1. Script spike kini ada di `scripts/archive/`, dan sebagian besar utang di bawah sudah dibereskan. Kondisi terkini: tabel status di bagian 3 dan ringkasan hasil tiap phase di bagian 4._
 
 Spike berhasil dan sudah di-commit (`0049c12`).
 
@@ -50,7 +52,7 @@ Spike berhasil dan sudah di-commit (`0049c12`).
 | 1. Fondasi rapi | Satu perintah CLI: demo masuk → engagement + metrik konsisten | ±1 minggu | ✅ Selesai |
 | 2. Analisis | Benchmark vs donk + death review, output report | 1–2 minggu | ✅ Selesai (cek manual tag oleh Zidan menyusul) |
 | 3. Dashboard | Web lokal: match list, detail, progress, radar replay 2D | ±2 minggu | ✅ Selesai (tanpa Elo; FACEIT API ditunda) |
-| 4. Fitur AI | AI coach (LLM) + ghost donk | 2–3 minggu | Berikutnya |
+| 4. Fitur AI | AI coach (LLM) + ghost donk | 2–3 minggu | 🟡 Sebagian: AI coach selesai, ghost donk belum |
 | 5. Opsional | Auto-download demo, model win probability | nanti | |
 
 Tool dianggap **berguna** di akhir Phase 2 dan **jadi** di akhir Phase 3.
@@ -89,7 +91,7 @@ Kriteria selesai:
 - Test lulus.
 
 **Hasil Phase 1 (15 Des 2026)**
-- `uv run road-to-donk ingest|list|report` (lihat `README.md`). Ingest idempoten per `PIPELINE_VERSION` (sekarang 3), ±10–25 detik per demo.
+- `uv run road-to-donk ingest|list|report` (lihat `README.md`). Ingest idempoten per `PIPELINE_VERSION` (saat itu 3; kini 4), ±10–25 detik per demo.
 - Data: 20 demo = jkowi 10 FACEIT, donk 7 FACEIT + 3 pro (Spirit vs FURIA, Major, di `demos/pro/`). 1004 engagement; `engagements.parquet` dan `metrics.parquet` punya baris yang sama (join `engagement_id`).
 - Cek terhadap spike: 5 dari 6 demo spike identik (n engagement, set engaged, median crosshair, TTD, % kecepatan akurat). Inferno `3f23d3ec` +1 engagement: kontak ray-cast putus 77 tick di ronde 4 dan dulu disambung flag spotted (perubahan definisi yang disengaja, lihat log keputusan).
 - 17 unit test (geometri, demo_id, pembentukan engagement dan metrik dari data sintetis). Script spike dipindah ke `scripts/archive/`.
@@ -148,6 +150,15 @@ Kriteria selesai: alur upload/ingest demo → buka dashboard → lihat review ma
 - **AI coach.** Ringkasan terstruktur hasil Phase 2 (JSON) dikirim ke Claude API untuk menghasilkan review match: 3 kesalahan terbesar, momen yang perlu ditonton ulang (dengan tick), dan latihan minggu ini. Mulai dari Haiku (murah), naikkan ke Sonnet bila kualitasnya kurang. Batch API bila review tidak perlu instan. LLM tidak boleh mengarang angka: semua angka di output harus berasal dari input.
 - **Ghost donk.** Setiap engagement diubah jadi vektor konteks (map, zona, side, waktu ronde, jumlah pemain hidup, ekonomi, utility; hanya info yang diketahui pemain). Cari engagement donk paling mirip (nearest neighbor; pgvector atau cukup scikit-learn di awal). Tampilkan di radar replay sebagai ghost.
 - Data donk tambahan: utamanya demo pug FACEIT `donk666` yang dikumpulkan rutin sejak Phase 1. Demo turnamen bisa diunduh manual dari HLTV (jangan scrape), tapi simpan terpisah dari demo FACEIT karena server-nya berbeda. Dataset Hugging Face `KEDevO/CounterQuant-CS2-Demos` yang disebut di riset awal **tidak bisa diakses** (dicek 14 Des 2026, lihat research brief), dan belum ada pengganti yang dicek isi maupun lisensinya.
+
+**Hasil Phase 4 sejauh ini (15 Des 2026): AI coach**
+- `uv run road-to-donk coach [--match <id>] [--model ...] [--force] [--show-input]` dan bagian **Review AI coach** di halaman Review match dashboard (`dashboard/coach_section.py`).
+- Input = `match_report.match_summary()` dalam bentuk JSON plus definisi metrik dan tag, tanpa nickname pemain lain (`COACH_INPUT_VERSION` 3). Output terstruktur (`CoachReview`, Pydantic): 3 kesalahan terbesar dengan bukti tag/metrik, momen tonton ulang dengan `demo_gototick`, dan latihan minggu ini.
+- `check_review()` menegakkan aturan angka dan momen (lihat log keputusan). Bila gagal, review diulang sekali; bila tetap gagal, disimpan dengan `passed=false`.
+- Model default `claude-sonnet-5-5` (effort medium, ±$0,03 per match) dengan server-side fallback. Haiku tetap bisa lewat `--model` (±$0,003, lebih dangkal). Batch API belum dipakai.
+- Review di-cache per model di `data/coach/<demo_id>.json`, ditulis ke `output/coach/` (tidak di-commit). API key `LLM_API_KEY` di `.env`.
+- 35 unit test lulus (termasuk `test_coach.py`).
+- Belum: ghost donk (vektor konteks + nearest neighbor + tampilan di radar replay).
 
 ### Phase 5: Opsional
 
