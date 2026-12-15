@@ -43,7 +43,8 @@ def _ghost_picker(demo_id: str, player: str, rnd: int, v: tuple) -> dict | None:
             return "tanpa ghost"
         r = first[q]
         return (f"{r['round_time']:.0f}s · {r['p_place'] or '?'} → musuh di {r['e_place'] or '?'} · "
-                f"{r['mates_alive']}v{r['enemies_alive']} {r['weapon_class']} · kamu: {r['outcome']}")
+                f"{r['mates_alive']}v{r['enemies_alive']} {r['weapon_class']} · "
+                f"{gh.fmt_situation(r['team_equip'], r['bomb_planted'])} · kamu: {r['outcome']}")
 
     a, b = st.columns([3, 2])
     q = a.selectbox("Ghost donk untuk engagement", [None, *queries], format_func=qlabel, key=f"ghostq-{demo_id}-{rnd}")
@@ -51,7 +52,8 @@ def _ghost_picker(demo_id: str, player: str, rnd: int, v: tuple) -> dict | None:
         return None
     opts = [r for r in rows if r["query_id"] == q]
     pick = b.radio("Situasi donk", opts, horizontal=True, key=f"ghostr-{q}",
-                   format_func=lambda r: f"#{r['rank']} {r['ghost_outcome']} (jarak {r['distance']:.1f})")
+                   format_func=lambda r: f"#{r['rank']} {r['ghost_outcome']} (jarak {r['distance']:.1f}, "
+                                         f"{gh.fmt_situation(r['ghost_team_equip'], r['ghost_bomb_planted'])})")
     if pick["distance"] > LOOSE_DISTANCE:
         st.caption(f"Jarak {pick['distance']:.1f}: situasi donk ini cukup berbeda (posisi, waktu, jumlah hidup, "
                    "atau senjata). Anggap sebagai gambaran kasar, bukan pembanding langsung.")

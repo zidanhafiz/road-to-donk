@@ -13,7 +13,7 @@ from pathlib import Path
 
 # Naikkan setiap kali definisi parse/engagement/metrik berubah.
 # Demo dengan versi lebih lama di data/ diproses ulang oleh `ingest`.
-PIPELINE_VERSION = 4
+PIPELINE_VERSION = 5  # 5: tabel economy dan bomb (konteks ghost)
 
 DEMOS_DIR = Path("demos")
 DATA_DIR = Path("data")
@@ -99,7 +99,7 @@ DEATH_TAG_WEIGHTS = {
 
 # --- Ghost donk (lihat ghost.py untuk definisi konteks dan jarak) ---
 # Naikkan bila fitur konteks atau cara hitungnya berubah: cache context_<player>.parquet dibuat ulang.
-GHOST_CONTEXT_VERSION = 1
+GHOST_CONTEXT_VERSION = 2  # 2: + equipment tim dan status bom
 # Skala jarak: selisih sebesar skala = 1 satuan jarak.
 GHOST_POS_SCALE = 300.0  # Hammer units, posisi pemain dan posisi musuh (3D)
 GHOST_Z_WEIGHT = 2.0  # selisih tinggi dikali ini (lantai berbeda di Nuke)
@@ -107,6 +107,7 @@ GHOST_TIME_SCALE = 20.0  # detik jam ronde
 GHOST_ALIVE_SCALE = 1.5  # jumlah pemain hidup (per tim)
 GHOST_WEAPON_PENALTY = 1.0  # ditambahkan (dikuadratkan) bila kelas senjata berbeda
 GHOST_PISTOL_PENALTY = 2.0  # menggantikan di atas bila salah satunya pistol (ronde pistol/eco vs ronde beli)
+GHOST_EQUIP_SCALE = 1500.0  # $, rata-rata equipment tim sendiri saat freeze end
 GHOST_K = 3  # jumlah engagement donk yang ditampilkan per engagement
 
 # --- AI coach (lihat coach.py) ---

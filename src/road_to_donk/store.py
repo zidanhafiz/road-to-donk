@@ -2,7 +2,7 @@
 
 data/parsed/<demo_id>/
   meta.json                     info demo + pipeline_version + pemain yang selesai
-  rounds|kills|damages|shots|smokes|blinds|ticks.parquet   tabel tingkat demo
+  rounds|kills|damages|shots|smokes|blinds|ticks|economy|bomb.parquet   tabel tingkat demo
   pairs_<player>.parquet        visibility per tick (mahal: ray-cast)
   engagements_<player>.parquet
   metrics_<player>.parquet
@@ -23,7 +23,7 @@ import polars as pl
 
 from road_to_donk.config import DATA_DIR, PARSED_DIR, PIPELINE_VERSION
 
-DEMO_TABLES = ("rounds", "kills", "damages", "shots", "smokes", "blinds", "ticks")
+DEMO_TABLES = ("rounds", "kills", "damages", "shots", "smokes", "blinds", "ticks", "economy", "bomb")
 
 
 def demo_dir(demo_id: str) -> Path:

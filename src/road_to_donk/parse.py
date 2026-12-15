@@ -8,6 +8,9 @@ Hasil (lihat store.py untuk lokasi file):
   smokes   smoke (untuk cek LOS)
   blinds   pemain terkena flash: tick, pelempar, korban, durasi (detik)
   ticks    SEMUA pemain, hanya tick live ronde (freeze_end..end), kolom round_num
+  economy  per ronde x pemain: team_num dan nilai equipment saat freeze end (equip_freeze, $)
+  bomb     bom selesai ditanam: tick, round_num, bombsite, steamid penanam, posisi
+           (awpy 3.7 tidak memberi event defuse/meledak; ronde berakhir di end_tick)
   meta     map, tick rate, sumber (faceit/pro), slot spotted_mask per steamid, pemain target,
            build_num dan waktu file (perkiraan urutan match; demo tidak menyimpan tanggal)
 """
@@ -42,6 +45,8 @@ TICK_PROPS = {
     "m_flFlashDuration": "flash_duration",
     "m_entitySpottedState.m_bSpotted": "spotted",
     "m_entitySpottedState.m_bSpottedByMask.0000": "spotted_mask",
+    # Konstan sepanjang ronde; dipindah ke tabel economy dan dibuang dari ticks
+    "m_unFreezetimeEndEquipmentValue": "equip_freeze",
 }
 
 _NUM = r"(-?[\d.]+(?:e-?\d+)?)"
@@ -124,7 +129,7 @@ def controller_slots(demo: Demo) -> dict[int, int]:
 
 def parse_demo(path: Path, source: str | None = None, file_time: str | None = None) -> ParsedDemo:
     demo = Demo(path)
-    demo.load("rounds", "kills", "damages", "shots", "players", "smokes", "blinds")
+    demo.load("rounds", "kills", "damages", "shots", "players", "smokes", "blinds", "bomb")
     header = demo.header
 
     roster = {
@@ -140,6 +145,18 @@ def parse_demo(path: Path, source: str | None = None, file_time: str | None = No
         pl.col("steamid").cast(pl.UInt64),
     ).drop("eye_angles")
     ticks = live_ticks(ticks, demo.rounds)
+    economy = (
+        ticks.filter(pl.col("team_num").is_in([2, 3]) & (pl.col("steamid") > 0))
+        .sort("tick").group_by("round_num", "steamid", maintain_order=True)
+        .agg(pl.col("team_num").first(), pl.col("equip_freeze").first().cast(pl.Int32))
+        .sort("round_num", "steamid")
+    )
+    ticks = ticks.drop("equip_freeze")
+    bomb = live_ticks(
+        demo.bomb.filter(pl.col("event") == "finish_plant")
+        .select("tick", "bombsite", pl.col("steamid").cast(pl.UInt64), "x", "y", "z"),
+        demo.rounds,
+    )
 
     return ParsedDemo(
         demo_id=demo_id_from_path(path),
@@ -160,6 +177,8 @@ def parse_demo(path: Path, source: str | None = None, file_time: str | None = No
             "shots": demo.shots,
             "smokes": demo.smokes,
             "blinds": demo.blinds,
+            "economy": economy,
+            "bomb": bomb,
             "ticks": ticks,
         },
     )
