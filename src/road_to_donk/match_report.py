@@ -101,7 +101,11 @@ def death_note(r: dict, tr: float) -> str:
     return "; ".join(n for n in notes if n)
 
 
-def build_match_report(demo_id: str, player: str = "jkowi", out: Path = OUTPUT_DIR / "match") -> Path:
+def match_summary(demo_id: str, player: str = "jkowi") -> dict:
+    """Ringkasan satu match sebagai data biasa (dict/list/angka), sumber report Markdown dan AI coach.
+
+    Semua angka di sini dihitung kode; report dan coach hanya menampilkan/menerjemahkannya.
+    """
     demo_id = resolve_demo(demo_id, player)
     meta = store.read_meta(demo_id)
     tr = meta["tick_rate"]
@@ -115,38 +119,60 @@ def build_match_report(demo_id: str, player: str = "jkowi", out: Path = OUTPUT_D
     k = assign_round(tables["kills"], tables["rounds"])
     kills = k.filter((pl.col("attacker_steamid") == sid) & (pl.col("victim_side") != pl.col("attacker_side"))).height
     my_d = D.filter((pl.col("demo_id") == demo_id) & (pl.col("player") == player))
-    deaths = my_d.height
 
-    cmp = compare(A, demo_id, player, m["map"])
-    tags = tag_compare(D, demo_id, player)
-
-    lst = my_d.sort(["priority", "round_num"], descending=[True, False])
-    rows = []
-    for i, r in enumerate(lst.iter_rows(named=True), 1):
+    deaths = []
+    for i, r in enumerate(my_d.sort(["priority", "round_num"], descending=[True, False]).iter_rows(named=True), 1):
         mm, ss = divmod(int(r["time_in_round_s"]), 60)
-        rows.append({
-            "#": i, "ronde": r["round_num"], "waktu": f"{mm}:{ss:02d}",
-            "pembunuh": (f"{r['killer']} ({r['killer_weapon']}{', HS' if r['headshot'] else ''})"
-                         if r["killer"] else f"({r['killer_weapon']})"),
-            "tag": ", ".join(r["tags"]) or "-", "prioritas": r["priority"],
-            "catatan": death_note(r, tr), "tonton": f"`demo_gototick {r['goto_tick']}`",
+        deaths.append({
+            "rank": i, "round": r["round_num"], "time": f"{mm}:{ss:02d}", "side": r["side"],
+            "killer": r["killer"], "killer_weapon": r["killer_weapon"], "headshot": r["headshot"],
+            "kill_type": r["kill_type"], "tags": list(r["tags"]), "priority": r["priority"],
+            "note": death_note(r, tr), "goto_tick": r["goto_tick"],
         })
+
+    return {
+        "demo_id": demo_id,
+        "player": player,
+        "map": m["map"],
+        "source": m["source"],
+        "match_no": m["match_no"],
+        "playdemo": Path(meta["path"]).stem,
+        "rounds_won": m["rounds_won"],
+        "rounds_lost": m["rounds_lost"],
+        "kills": kills,
+        "deaths": my_d.height,
+        "mechanics": compare(A, demo_id, player, m["map"]).to_dicts(),
+        "death_tags": tag_compare(D, demo_id, player).to_dicts(),
+        "death_list": deaths,
+    }
+
+
+def build_match_report(demo_id: str, player: str = "jkowi", out: Path = OUTPUT_DIR / "match") -> Path:
+    s = match_summary(demo_id, player)
+    rows = [
+        {"#": d["rank"], "ronde": d["round"], "waktu": d["time"],
+         "pembunuh": (f"{d['killer']} ({d['killer_weapon']}{', HS' if d['headshot'] else ''})"
+                      if d["killer"] else f"({d['killer_weapon']})"),
+         "tag": ", ".join(d["tags"]) or "-", "prioritas": d["priority"],
+         "catatan": d["note"], "tonton": f"`demo_gototick {d['goto_tick']}`"}
+        for d in s["death_list"]
+    ]
     death_tbl = pl.DataFrame(rows) if rows else pl.DataFrame({"info": ["tidak ada kematian"]})
 
     out.mkdir(parents=True, exist_ok=True)
-    path = out / f"{demo_id}.md"
+    path = out / f"{s['demo_id']}.md"
     path.write_text(
-        f"# Review match {demo_id}: {m['map']} ({m['source']})\n\n"
-        f"Skor tim {player}: **{m['rounds_won']}-{m['rounds_lost']}** · K/D **{kills}/{deaths}** · "
-        f"match ke-{m['match_no']} (urutan perkiraan)\n\n"
+        f"# Review match {s['demo_id']}: {s['map']} ({s['source']})\n\n"
+        f"Skor tim {player}: **{s['rounds_won']}-{s['rounds_lost']}** · K/D **{s['kills']}/{s['deaths']}** · "
+        f"match ke-{s['match_no']} (urutan perkiraan)\n\n"
         "## Mekanik vs kamu sendiri vs donk (set engaged)\n\n"
         "xh = crosshair error saat musuh pertama terlihat (derajat, appear crosshair), ttd = time-to-damage, "
         "tts = time-to-first-shot (ms), acc = % tembakan pertama di kecepatan akurat, edge = % musuh muncul "
         "di tepi layar, duel_win = % engagement yang dimenangkan.\n\n"
-        + bm.md(cmp) +
-        "\n\n## Penyebab kematian\n\n" + bm.md(tags) +
+        + bm.md(pl.DataFrame(s["mechanics"])) +
+        "\n\n## Penyebab kematian\n\n" + bm.md(pl.DataFrame(s["death_tags"])) +
         "\n\n## Kematian, urut prioritas\n\n"
-        f"Buka demo di CS2 (`playdemo {Path(meta['path']).stem}`), lalu salin perintah di kolom *tonton* "
+        f"Buka demo di CS2 (`playdemo {s['playdemo']}`), lalu salin perintah di kolom *tonton* "
         "ke console (mulai 5 detik sebelum mati). *waktu* = detik sejak freeze time selesai.\n\n" + bm.md(death_tbl) + "\n",
         encoding="utf-8",
     )
