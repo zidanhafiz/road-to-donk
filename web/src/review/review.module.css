@@ -134,13 +134,19 @@
 
 /* radar + moments side by side; the panel takes the radar's height and scrolls */
 .stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  display: flex;
   gap: var(--space-3);
   align-items: stretch;
 }
 
+.stage > canvas {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 .panel {
+  flex: 1 1 300px;
+  max-width: 420px;
   position: relative;
   min-height: 240px;
   background: var(--surface);
@@ -316,7 +322,11 @@
 
 @media (max-width: 1100px) {
   .stage {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+  }
+
+  .panel {
+    max-width: none;
   }
 
   .panelInner {

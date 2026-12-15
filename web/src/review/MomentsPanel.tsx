@@ -37,7 +37,8 @@ export function MomentText({ m }: { m: Moment }) {
   const { t } = useTranslation();
   const grenade = m.grenade ? translated(t, `gameReview.grenade.${m.grenade}`, m.grenade) : null;
   const chips = [
-    ...m.reasons.map((k) => ({ key: `r-${k}`, text: translated(t, `gameReview.reason.${k}`, k), reason: true })),
+    // "no clear error" only repeats the neutral label's name
+    ...m.reasons.filter((k) => k !== "no_clear_error").map((k) => ({ key: `r-${k}`, text: translated(t, `gameReview.reason.${k}`, k), reason: true })),
     ...m.context
       .filter((k) => k !== "no_contact")
       .map((k) => ({
