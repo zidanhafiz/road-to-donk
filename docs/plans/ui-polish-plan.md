@@ -83,4 +83,4 @@ Langkah 1–6 selesai, satu commit per langkah (`UI polish 1` … `5`, lalu doku
 - Radar replay: toolbar dengan ikon, pemilih gaya filter bar, opsi ghost berbentuk pill.
 - Ingest: kartu berikon, drop zone (seluruh area adalah input file), pill status berikon.
 - Cek: 117 test lulus, `tsc -b` dan `oxlint` bersih, `npm run build` jalan, tangkapan layar tiap halaman dalam EN dan ID. Tampilan OBS tetap jalan; perubahan yang terlihat di OBS hanya font (Inter) dan tema grafik yang sudah gelap.
-- Catatan: bundle utama ±507 kB (peringatan Vite > 500 kB); tidak masalah untuk aplikasi lokal, bisa dipecah dengan lazy route bila perlu.
+- Bundle: setiap halaman dan tampilan OBS dimuat sebagai chunk terpisah (lazy route di `App.tsx`, Suspense di `Layout`). Bundle awal turun dari ±507 kB (gzip 159 kB, kena peringatan Vite > 500 kB) ke ±402 kB (gzip 129 kB); chunk terbesar kini Recharts (±396 kB), yang sudah lazy sejak 6.2.

@@ -1,20 +1,33 @@
+import { Suspense, lazy } from "react";
 import { useTranslation } from "react-i18next";
 import { Route, Routes } from "react-router";
 import { Layout } from "./components/Layout";
-import { Matches } from "./pages/Matches";
-import { Ingest } from "./pages/Ingest";
-import { MatchReview } from "./pages/MatchReview";
-import { ObsRoutes } from "./pages/obs/ObsRoutes";
 import { Placeholder } from "./pages/Placeholder";
-import { Progress } from "./pages/Progress";
-import { Replay } from "./pages/Replay";
-import { VsDonk } from "./pages/VsDonk";
+
+// Every page is its own chunk, loaded on first visit: the initial bundle holds only the shell (router,
+// query client, i18n, layout). The Layout's Suspense keeps the sidebar on screen while a page loads.
+const Matches = lazy(() => import("./pages/Matches").then((m) => ({ default: m.Matches })));
+const MatchReview = lazy(() => import("./pages/MatchReview").then((m) => ({ default: m.MatchReview })));
+const Progress = lazy(() => import("./pages/Progress").then((m) => ({ default: m.Progress })));
+const VsDonk = lazy(() => import("./pages/VsDonk").then((m) => ({ default: m.VsDonk })));
+const Replay = lazy(() => import("./pages/Replay").then((m) => ({ default: m.Replay })));
+const Ingest = lazy(() => import("./pages/Ingest").then((m) => ({ default: m.Ingest })));
+// OBS views never show the app layout, and the app never needs the OBS views
+const ObsRoutes = lazy(() => import("./pages/obs/ObsRoutes").then((m) => ({ default: m.ObsRoutes })));
 
 export function App() {
   const { t } = useTranslation();
   return (
     <Routes>
-      <Route path="obs/*" element={<ObsRoutes />} />
+      <Route
+        path="obs/*"
+        element={
+          // nothing while the chunk loads: an OBS capture shows a blank (or transparent) stage, not a spinner
+          <Suspense fallback={null}>
+            <ObsRoutes />
+          </Suspense>
+        }
+      />
       <Route element={<Layout />}>
         <Route index element={<Matches />} />
         <Route path="match/:demoId?" element={<MatchReview />} />

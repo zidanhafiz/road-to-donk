@@ -1,6 +1,8 @@
 import { ClipboardList, Crosshair, type LucideIcon, Radar, Swords, Target, TrendingUp, Upload } from "lucide-react";
+import { Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet } from "react-router";
+import { Card, Loading } from "../ui";
 import { LanguagePicker } from "./LanguagePicker";
 import styles from "./Layout.module.css";
 
@@ -65,7 +67,16 @@ export function Layout() {
         </div>
       </aside>
       <main className={styles.main}>
-        <Outlet />
+        {/* pages are lazy chunks (App.tsx): the sidebar stays while one loads */}
+        <Suspense
+          fallback={
+            <Card>
+              <Loading rows={6} />
+            </Card>
+          }
+        >
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );
