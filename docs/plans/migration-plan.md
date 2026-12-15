@@ -234,7 +234,7 @@ Selesai bila: orang lain bisa clone, isi konfigurasi, import demonya sendiri, da
 | ~~Bahasa UI~~ | **Diputuskan 15 Des 2026:** dua bahasa, Inggris default, Indonesia opsi | Selesai |
 | ~~Bahasa dokumentasi dan komentar kode~~ | **Diputuskan 15 Des 2026:** kode (docstring, komentar) Inggris saja; dokumen internal (`docs/`, `CLAUDE.md`) tetap Indonesia untuk sekarang; README pengguna dua bahasa | Selesai |
 | Simpan demo `.dem` setelah ingest | Simpan keduanya (sekarang, ±225 GB per 500 demo) / `.zst` saja (±92 GB per 500 demo) | Kapan saja; tidak memblokir Phase 6 |
-| Library grafik | Recharts / ECharts | 6.2 |
+| ~~Library grafik~~ | **Diputuskan 15 Des 2026: Recharts** (grafik sama dibandingkan di 6.2: tampilan setara setelah `padding` sumbu x dan `tickCount`; komponen React, 118 KB vs 177 KB gzip) | Selesai |
 | Puncak RAM ingest (13 GB untuk demo turnamen besar, 6.1) | Biarkan dan tulis syarat RAM di README / cari penyebab puncak dan turunkan (mis. kolom tick yang dibaca, pemrosesan per ronde); bila mengubah hasil parse, ikuti aturan `PIPELINE_VERSION` | Sebelum 6.8 (rilis publik); tidak memblokir 6.2–6.7 |
 | Distribusi build frontend | Release GitHub dari CI / unduh saat `serve` pertama | 6.8 |
 | Lisensi repo | mis. MIT | 6.8 |
