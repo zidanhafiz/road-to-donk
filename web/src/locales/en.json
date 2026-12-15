@@ -21,6 +21,10 @@
   },
   "matches": {
     "title": "My matches",
+    "sub": "Every analysed match, newest first, measured against donk on FACEIT.",
+    "record": "{{wins}} W · {{losses}} L",
+    "vsDonkTitle": "donk on FACEIT: {{value}}",
+    "colorHint": "Green = better than donk on FACEIT, red = worse; hover a number for donk's value.",
     "analysed": "Matches analysed",
     "elo": "FACEIT Elo",
     "eloHint": "last snapshot {{date}}, level {{level}}",

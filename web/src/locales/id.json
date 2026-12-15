@@ -21,6 +21,10 @@
   },
   "matches": {
     "title": "Match saya",
+    "sub": "Semua match yang sudah dianalisis, terbaru di atas, diukur terhadap donk di FACEIT.",
+    "record": "{{wins}} M · {{losses}} K",
+    "vsDonkTitle": "donk di FACEIT: {{value}}",
+    "colorHint": "Hijau = lebih baik dari donk di FACEIT, merah = lebih buruk; arahkan kursor ke angka untuk nilai donk.",
     "analysed": "Match dianalisis",
     "elo": "Elo FACEIT",
     "eloHint": "snapshot terakhir {{date}}, level {{level}}",

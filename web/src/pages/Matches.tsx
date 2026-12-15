@@ -1,29 +1,23 @@
+import { Crosshair, Swords, Timer, Trophy } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import type { Schemas } from "../api/client";
-import { useFaceit, useMatches } from "../api/queries";
+import { useFaceit, useMatches, useProgress } from "../api/queries";
 import { translated } from "../i18n/deathNote";
 import type { Format } from "../i18n/format";
 import { useFormat } from "../i18n/useFormat";
+import { Card, EmptyState, ErrorNotice, Loading, MapBadge, Meter, Notice, PageHeader, ResultBadge, StatTile, Tiles } from "../ui";
+import { compare, cx, toneClass, ui } from "../ui/helpers";
 import styles from "./Matches.module.css";
 
 type Row = Schemas["MatchRow"];
 type Recent = Schemas["RecentForm"];
+type Donk = Schemas["DonkReference"];
 
 /** "+12" / "-8": the sign is always shown, so the comparison reads at a glance. */
 const signed = (fmt: Format, v: number) => (v > 0 ? "+" : "") + fmt.number(v);
 
-function Kpi({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "better" | "worse" }) {
-  return (
-    <div className={styles.kpi}>
-      <div className={styles.kpiLabel}>{label}</div>
-      <div className={styles.kpiValue}>{value}</div>
-      {sub && <div className={`${styles.kpiSub} ${tone ? styles[tone] : ""}`}>{sub}</div>}
-    </div>
-  );
-}
-
-function Kpis({ count, recent }: { count: number; recent: Recent | null | undefined }) {
+function Kpis({ rows, recent }: { rows: Row[]; recent: Recent | null | undefined }) {
   const { t } = useTranslation();
   const fmt = useFormat();
   const faceit = useFaceit();
@@ -34,11 +28,14 @@ function Kpis({ count, recent }: { count: number; recent: Recent | null | undefi
   const ttdDelta = recent?.ttd_ms != null && recent.donk_ttd_ms != null ? recent.ttd_ms - recent.donk_ttd_ms : null;
   const accDelta = recent?.acc_pct != null && recent.donk_acc_pct != null ? recent.acc_pct - recent.donk_acc_pct : null;
   const n = recent?.matches ?? 0;
+  const wins = rows.filter((r) => r.result === "win").length;
+  const losses = rows.filter((r) => r.result === "loss").length;
 
   return (
-    <div className={styles.kpis}>
-      <Kpi label={t("matches.analysed")} value={fmt.number(count)} />
-      <Kpi
+    <Tiles>
+      <StatTile icon={Swords} label={t("matches.analysed")} value={fmt.number(rows.length)} sub={t("matches.record", { wins: fmt.number(wins), losses: fmt.number(losses) })} />
+      <StatTile
+        icon={Trophy}
         label={t("matches.elo")}
         value={fmt.number(last?.elo)}
         sub={
@@ -52,19 +49,21 @@ function Kpis({ count, recent }: { count: number; recent: Recent | null | undefi
               : t("matches.eloMissing")
         }
       />
-      <Kpi
+      <StatTile
+        icon={Timer}
         label={t("matches.ttdRecent", { n })}
         value={fmt.ms(recent?.ttd_ms)}
         sub={ttdDelta != null ? t("matches.vsDonkMs", { delta: signed(fmt, ttdDelta) }) : undefined}
-        tone={ttdDelta == null ? undefined : ttdDelta <= 0 ? "better" : "worse"} // lower is better
+        tone={ttdDelta == null || ttdDelta === 0 ? undefined : ttdDelta < 0 ? "better" : "worse"} // lower is better
       />
-      <Kpi
+      <StatTile
+        icon={Crosshair}
         label={t("matches.accRecent", { n })}
         value={fmt.percent(recent?.acc_pct)}
         sub={accDelta != null ? t("matches.vsDonkPoints", { delta: signed(fmt, accDelta) }) : undefined}
-        tone={accDelta == null ? undefined : accDelta >= 0 ? "better" : "worse"}
+        tone={accDelta == null || accDelta === 0 ? undefined : accDelta > 0 ? "better" : "worse"}
       />
-    </div>
+    </Tiles>
   );
 }
 
@@ -74,8 +73,8 @@ function MissingDemos() {
   const missing = useFaceit().data?.missing_demos ?? [];
   if (!missing.length) return null;
   return (
-    <div className={styles.notice} role="status">
-      {t("matches.missing", { count: missing.length })}
+    <Notice tone="warning" role="status">
+      <p>{t("matches.missing", { count: missing.length })}</p>
       <ul>
         {missing.slice(0, 10).map((m) => (
           <li key={m.match_id}>
@@ -90,31 +89,32 @@ function MissingDemos() {
           </li>
         ))}
       </ul>
-    </div>
+    </Notice>
   );
 }
 
-function MatchTable({ rows }: { rows: Row[] }) {
+function MatchTable({ rows, donk }: { rows: Row[]; donk: Donk | null | undefined }) {
   const { t } = useTranslation();
   const fmt = useFormat();
   const navigate = useNavigate();
-  const resultClass = { win: styles.win, loss: styles.loss, draw: styles.draw } as Record<string, string>;
+  /** Tooltip with donk's number, so the color is never the only way to read the comparison. */
+  const donkTitle = (v: number | null | undefined, text: (v: number) => string) => (v == null ? undefined : t("matches.vsDonkTitle", { value: text(v) }));
   return (
-    <div className={styles.tableWrap}>
-      <table className={styles.table}>
+    <div className={ui.tableWrap}>
+      <table className={ui.table}>
         <thead>
           <tr>
-            <th className={styles.n}>{t("matches.col.no")}</th>
-            <th>{t("matches.col.date")}</th>
+            <th className={ui.n}>{t("matches.col.no")}</th>
             <th>{t("matches.col.map")}</th>
+            <th>{t("matches.col.date")}</th>
             <th>{t("matches.col.score")}</th>
             <th>{t("matches.col.result")}</th>
-            <th className={styles.n}>{t("matches.col.kd")}</th>
-            <th className={styles.n}>{t("matches.col.duels")}</th>
-            <th className={styles.n}>{t("matches.col.duelWin")}</th>
-            <th className={styles.n}>{t("matches.col.crosshair")}</th>
-            <th className={styles.n}>{t("matches.col.ttd")}</th>
-            <th className={styles.n}>{t("matches.col.accuracy")}</th>
+            <th className={ui.n}>{t("matches.col.kd")}</th>
+            <th className={ui.n}>{t("matches.col.duels")}</th>
+            <th className={ui.c}>{t("matches.col.duelWin")}</th>
+            <th className={ui.n}>{t("matches.col.crosshair")}</th>
+            <th className={ui.n}>{t("matches.col.ttd")}</th>
+            <th className={ui.c}>{t("matches.col.accuracy")}</th>
             <th>{t("matches.col.topTag")}</th>
           </tr>
         </thead>
@@ -123,32 +123,58 @@ function MatchTable({ rows }: { rows: Row[] }) {
             const href = `/match/${encodeURIComponent(r.demo_id)}`;
             const result = r.result as "win" | "loss" | "draw";
             return (
-              <tr key={r.demo_id} className={styles.row} onClick={() => navigate(href)}>
-                <td className={styles.n}>
+              <tr key={r.demo_id} className={ui.clickRow} onClick={() => navigate(href)}>
+                <td className={cx(ui.n, styles.no)}>
                   {/* the link keeps the row reachable by keyboard; the row click is a mouse shortcut */}
-                  <Link className={styles.rowLink} to={href} onClick={(e) => e.stopPropagation()}>
+                  <Link className={ui.rowLink} to={href} onClick={(e) => e.stopPropagation()}>
                     {r.match_no}
                   </Link>
                 </td>
-                <td title={r.date_known ? undefined : t("common.estimatedDate")}>
+                <td>
+                  <MapBadge map={r.map} />
+                </td>
+                <td className={styles.date} title={r.date_known ? undefined : t("common.estimatedDate")}>
                   {r.date_known ? "" : "~"}
                   {fmt.date(r.date)}
                 </td>
-                <td>{r.map}</td>
+                <td className={cx(styles.score, result === "win" ? ui.good : result === "loss" ? ui.bad : undefined)}>
+                  {r.rounds_won}
+                  <span className={styles.colon}>:</span>
+                  {r.rounds_lost}
+                </td>
                 <td>
-                  {r.rounds_won}-{r.rounds_lost}
+                  <ResultBadge result={result}>{t(`result.${result}`)}</ResultBadge>
                 </td>
-                <td className={resultClass[result]}>{t(`result.${result}`)}</td>
-                <td className={styles.n}>
-                  {fmt.number(r.kills)}/{fmt.number(r.deaths)}
+                <td className={ui.n}>
+                  {fmt.number(r.kills)}
+                  <span className={styles.slash}>/</span>
+                  {fmt.number(r.deaths)}
                 </td>
-                <td className={styles.n}>{fmt.number(r.engaged)}</td>
-                <td className={styles.n}>{fmt.number(r.duel_win_pct)}</td>
-                <td className={styles.n}>{fmt.number(r.xh_deg, 1)}</td>
-                <td className={styles.n}>{fmt.number(r.ttd_ms)}</td>
-                <td className={styles.n}>{fmt.number(r.acc_pct)}</td>
-                <td className={styles.tag}>
-                  {r.top_tag ? `${translated(t, `tag.${r.top_tag}.label`, r.top_tag)} (${fmt.number(r.top_tag_n)})` : t("common.none")}
+                <td className={ui.n}>{fmt.number(r.engaged)}</td>
+                <td className={ui.c} title={donkTitle(donk?.duel_win_pct, fmt.percent)}>
+                  <Meter pct={r.duel_win_pct} tone={compare(r.duel_win_pct, donk?.duel_win_pct, false)}>
+                    {fmt.number(r.duel_win_pct)}
+                  </Meter>
+                </td>
+                <td className={cx(ui.n, toneClass(compare(r.xh_deg, donk?.xh_deg, true)))} title={donkTitle(donk?.xh_deg, (v) => fmt.number(v, 1))}>
+                  {fmt.number(r.xh_deg, 1)}
+                </td>
+                <td className={cx(ui.n, toneClass(compare(r.ttd_ms, donk?.ttd_ms, true)))} title={donkTitle(donk?.ttd_ms, fmt.ms)}>
+                  {fmt.number(r.ttd_ms)}
+                </td>
+                <td className={ui.c} title={donkTitle(donk?.acc_pct, fmt.percent)}>
+                  <Meter pct={r.acc_pct} tone={compare(r.acc_pct, donk?.acc_pct, false)}>
+                    {fmt.number(r.acc_pct)}
+                  </Meter>
+                </td>
+                <td>
+                  {r.top_tag ? (
+                    <span className={ui.chip}>
+                      {translated(t, `tag.${r.top_tag}.label`, r.top_tag)} <b>{fmt.number(r.top_tag_n)}</b>
+                    </span>
+                  ) : (
+                    t("common.none")
+                  )}
                 </td>
               </tr>
             );
@@ -163,28 +189,33 @@ function MatchTable({ rows }: { rows: Row[] }) {
 export function Matches() {
   const { t } = useTranslation();
   const q = useMatches();
+  const donk = useProgress().data?.donk;
   return (
-    <section>
-      <h1>{t("matches.title")}</h1>
+    <div className={ui.page}>
+      <PageHeader title={t("matches.title")} sub={t("matches.sub")} />
       {q.isPending ? (
-        <p>{t("common.loading")}</p>
+        <Card>
+          <Loading rows={6} />
+        </Card>
       ) : q.isError ? (
-        <p role="alert">{t("common.error", { message: q.error.message })}</p>
+        <ErrorNotice message={q.error.message} />
       ) : !q.data.matches.length ? (
-        <p>
-          <Link to="/ingest">{t("common.noData")}</Link>
-        </p>
+        <Card>
+          <EmptyState />
+        </Card>
       ) : (
         <>
-          <Kpis count={q.data.matches.length} recent={q.data.recent} />
+          <Kpis rows={q.data.matches} recent={q.data.recent} />
           <MissingDemos />
-          <p className={styles.caption}>
-            {t("matches.clickHint")}
+          <Card flush>
+            <MatchTable rows={q.data.matches} donk={donk} />
+          </Card>
+          <p className={ui.caption} style={{ marginTop: -12 }}>
+            {t("matches.clickHint")} {t("matches.colorHint")}
             {q.data.matches.some((m) => !m.date_known) && <> {t("matches.estimatedMark", { note: t("common.estimatedDate") })}</>}
           </p>
-          <MatchTable rows={q.data.matches} />
         </>
       )}
-    </section>
+    </div>
   );
 }
