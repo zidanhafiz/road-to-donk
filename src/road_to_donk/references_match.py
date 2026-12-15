@@ -40,6 +40,7 @@ CACHE (per match and player: data/parsed/<demo_id>/references_<player>.json)
 from __future__ import annotations
 
 import json
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -413,11 +414,30 @@ def build_for_match(meta: dict, player: str, index: RefIndex | None = None) -> d
     return doc
 
 
+_build_lock = threading.Lock()
+
+
 def load_references(demo_id: str, player: str) -> dict:
-    """References of one match and player, from cache; built when missing or stale (slow: seconds)."""
+    """References of one match and player, from cache; built when missing or stale (slow: seconds).
+    The text items are made again on every read (cheap), so a changed template never needs a rebuild."""
+    from road_to_donk import review_text as rt
+
     if is_fresh(demo_id, player):
-        return json.loads(_path(demo_id, player).read_text(encoding="utf-8"))
-    return build_for_match(store.read_meta(demo_id), player)
+        doc = json.loads(_path(demo_id, player).read_text(encoding="utf-8"))
+    else:
+        with _build_lock:  # the match page and the replay may ask at once: build once
+            if is_fresh(demo_id, player):
+                doc = json.loads(_path(demo_id, player).read_text(encoding="utf-8"))
+            else:
+                doc = build_for_match(store.read_meta(demo_id), player)
+    for c in doc["cases"]:
+        c["items"] = rt.case_items(c)
+    return doc
+
+
+def find_case(doc: dict, round_num: int, death_tick: int) -> dict | None:
+    """The case of one death (round and death tick) in a load_references document."""
+    return next((c for c in doc["cases"] if c["round"] == round_num and c["death_tick"] == death_tick), None)
 
 
 def build_all(force: bool = False, demo_ids: list[str] | None = None, log=print) -> list[dict]:

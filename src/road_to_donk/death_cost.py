@@ -26,6 +26,21 @@ MATCH SUMMARY
                   reads as "rounds lost through deaths" in expectation (1.0 = one whole round).
   deaths_with_wp  deaths that have a cost
   costliest       the DEATH_SUMMARY_TOP deaths with the highest wp_lost
+
+LABELS AND REFERENCES (G9b, add_review; match_report.match_summary(review=True))
+  label, moment_idx  the G3 death moment of the same round and tick (moments_<player>); null without one
+                     (e.g. a death after the round was decided has no evaluated moment row)
+  reference          the death's G5 case (references_match) in short, null without a case (not killed
+                     by an enemy, after the round end, no snapshot before the contact, the reference
+                     player): status (suggest | no_clear | not_enough), level, n, n_donk, own_choice,
+                     best, against, diff (mean wp_delta of best minus the comparison group),
+                     decision_tick (where the replay link and the ghost examples sync), map, examples
+                     (references_match RefExample rows) and text (review_text.short_items: one line)
+  Match summary adds:
+  labels             label -> deaths with that label (deaths without a label are not counted)
+  deaths_avoidable   deaths labelled AVOIDABLE_LABELS (mistake, blunder)
+  wp_lost_avoidable  sum of wp_lost over those with a cost: the part of wp_lost_total that came from
+                     avoidable deaths; null when no death has a cost (like wp_lost_total)
 """
 
 from __future__ import annotations
@@ -35,10 +50,12 @@ import math
 import polars as pl
 
 from road_to_donk import winprob
-from road_to_donk.config import DEATH_SUMMARY_TOP, WP_DISPLAY_STEP
+from road_to_donk.config import AVOIDABLE_LABELS, DEATH_SUMMARY_TOP, WP_DISPLAY_STEP
+from road_to_donk.moments import LABELS
 
 WP_KEYS = ("wp_before", "wp_after", "wp_lost", "wp_n")
 COST_KEYS = ("cost_rank", *WP_KEYS)  # keys this module adds to a death
+REVIEW_KEYS = ("label", "moment_idx", "reference")  # keys add_review adds (G9b)
 
 
 def death_wp(deaths: pl.DataFrame, events: pl.DataFrame) -> pl.DataFrame:
@@ -72,14 +89,48 @@ def order_by_cost(deaths: list[dict]) -> list[dict]:
 
 
 def summarize(deaths: list[dict], top: int = DEATH_SUMMARY_TOP) -> dict:
-    """Match summary of deaths already ordered by order_by_cost (see the module docstring)."""
+    """Match summary of deaths already ordered by order_by_cost (see the module docstring). The label
+    keys count only deaths that went through add_review (others have no label)."""
     costed = [d for d in deaths if d.get("wp_lost") is not None]
+    labels = [d.get("label") for d in deaths]
     return {
         "wp_lost_total": sum(d["wp_lost"] for d in costed) if costed else None,
         "deaths_with_wp": len(costed),
         "costliest": [{k: d[k] for k in ("cost_rank", "round", "time", "wp_before", "wp_after", "wp_lost")}
                       for d in costed[:top]],
+        "labels": {lb: labels.count(lb) for lb in LABELS if lb in labels},
+        "deaths_avoidable": sum(1 for lb in labels if lb in AVOIDABLE_LABELS),
+        "wp_lost_avoidable": sum(d["wp_lost"] for d in costed if d.get("label") in AVOIDABLE_LABELS) if costed else None,
     }
+
+
+def death_reference(case: dict, map_name: str) -> dict:
+    """A references_match case in short, for the death summary (module docstring, G9b)."""
+    from road_to_donk.review_text import short_items  # review_text imports this module
+
+    sug = case["suggestion"]
+    return {"status": sug["status"], "level": case["level"], "n": case["n"], "n_donk": case["n_donk"],
+            "own_choice": case["own"]["choice"], "best": sug["best"], "against": sug["against"],
+            "diff": sug["diff"], "decision_tick": case["decision_tick"], "map": map_name,
+            "examples": list(case["examples"]), "text": short_items(case)}
+
+
+def add_review(deaths: list[dict], moments: list[dict], cases: list[dict], map_name: str) -> list[dict]:
+    """Deaths (dicts with round, death_tick) with label, moment_idx and reference (module docstring, G9b).
+
+    moments: the player's death moments (round_num, tick, moment_idx, label); cases: the
+    references_match cases of the match (round, death_tick, ...); map_name: without de_.
+    """
+    mom = {(int(m["round_num"]), int(m["tick"])): m for m in moments}
+    by_death = {(int(c["round"]), int(c["death_tick"])): c for c in cases}
+    out = []
+    for d in deaths:
+        key = (int(d["round"]), int(d["death_tick"]))
+        m, c = mom.get(key), by_death.get(key)
+        out.append(d | {"label": m["label"] if m else None,
+                        "moment_idx": int(m["moment_idx"]) if m else None,
+                        "reference": death_reference(c, map_name) if c else None})
+    return out
 
 
 def pct_step(p: float | None, step: int = WP_DISPLAY_STEP) -> int | None:
@@ -122,6 +173,10 @@ def death_summary_md(s: dict) -> str:
         lines.append(
             f"Total peluang menang yang hilang dari {ds['deaths_with_wp']} kematian: "
             f"**{ds['wp_lost_total']:.2f} ronde** (jumlah penurunan peluang menang; 1 = satu ronde penuh).")
+        if ds.get("labels"):
+            lines += ["", f"Dari kematian bisa-dihindari ({' + '.join(AVOIDABLE_LABELS)}, "
+                          f"{ds['deaths_avoidable']} kematian): **{ds['wp_lost_avoidable']:.2f} ronde**. "
+                          "Label kematian (G3): " + ", ".join(f"{k} {v}" for k, v in ds["labels"].items()) + "."]
         lines += ["", f"{len(ds['costliest'])} kematian termahal:", "",
                   "| # | ronde | waktu | peluang menang | hilang (poin %) |", "|---|---|---|---|---|"]
         lines += [f"| {d['cost_rank']} | {d['round']} | {d['time']} | {before_after(d)} | {lost_text(d)} |"

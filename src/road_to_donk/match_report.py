@@ -11,7 +11,7 @@ import polars as pl
 
 from road_to_donk import benchmark as bm
 from road_to_donk import death_cost, moments, store
-from road_to_donk.config import OUTPUT_DIR, PLAYERS
+from road_to_donk.config import APP_URL, JUMP_BEFORE_SECONDS, OUTPUT_DIR, PLAYERS, REF_PLAYER
 from road_to_donk.deaths import TAGS, assign_round
 
 METRIC_COLS = ["engaged", "xh_med_deg", "ttd_med_ms", "tts_med_ms", "pct_acc_speed", "pct_edge", "pct_duel_win"]
@@ -174,8 +174,9 @@ def note_text(f: dict, kill_type: str | None) -> str:
 def summary_text(s: dict) -> dict:
     """match_summary with Indonesian labels and death notes: the shape the Markdown report and the
     AI coach input use. Kept identical so cached coach reviews stay valid: deaths in `rank`
-    (priority) order, without death_tick (labels API) and the win probability keys (G9a)."""
-    drop = {"death_tick", *death_cost.COST_KEYS}
+    (priority) order, without death_tick (labels API), the win probability keys (G9a) and the
+    labels and references (G9b)."""
+    drop = {"death_tick", *death_cost.COST_KEYS, *death_cost.REVIEW_KEYS}
     return s | {
         "mechanics": [{"pembanding": compare_label(m["row"], s["map"]), **{k: v for k, v in m.items() if k != "row"}}
                       for m in s["mechanics"]],
@@ -186,13 +187,34 @@ def summary_text(s: dict) -> dict:
     }
 
 
-def match_summary(demo_id: str, player: str = "jkowi") -> dict:
+def death_review(demo_id: str, player: str, deaths: list[dict]) -> tuple[list[dict], str | None]:
+    """Deaths with their G3 label and short G5 reference (death_cost.add_review), and why the
+    references are missing, if they are: a failed reference build never breaks the match review.
+    The reference player (donk) has no reference cases."""
+    from road_to_donk import references_match
+
+    meta = store.read_meta(demo_id)
+    m = moments.load_moments(demo_id, player).filter(pl.col("type") == "death")
+    rows = m.select("round_num", "tick", "moment_idx", "label").to_dicts()
+    cases, error = [], None
+    if player != REF_PLAYER:
+        try:
+            cases = references_match.load_references(demo_id, player)["cases"]
+        except Exception as e:  # noqa: BLE001  (no reference demos, a broken cache: report, keep the page)
+            error = f"{type(e).__name__}: {e}"
+    return death_cost.add_review(deaths, rows, cases, meta["map_name"].removeprefix("de_")), error
+
+
+def match_summary(demo_id: str, player: str = "jkowi", *, review: bool = False) -> dict:
     """One match as plain data (dict/list/numbers, English keys, no display text).
 
     Source of the API, the Markdown report and the AI coach (the last two via summary_text).
     Every number here is computed by code; the readers only display or translate it.
     `death_list` is ordered by win probability lost (death_cost.py); `rank` is the priority order
     the AI coach input uses, `cost_rank` the position in this list.
+    `review` (API, Markdown report; never the AI coach input): each death also gets its G3 label and
+    its short G5 reference (death_cost G9b), the death summary counts labels and avoidable deaths, and
+    `references_error` says why references are missing (null when they are not).
     """
     demo_id = resolve_demo(demo_id, player)
     meta = store.read_meta(demo_id)
@@ -221,8 +243,11 @@ def match_summary(demo_id: str, player: str = "jkowi") -> dict:
             **{k: cost.get((r["round_num"], r["death_tick"]), {}).get(k) for k in death_cost.WP_KEYS},
         })
     deaths = death_cost.order_by_cost(deaths)
+    refs_error = None
+    if review:
+        deaths, refs_error = death_review(demo_id, player, deaths)
 
-    return {
+    out = {
         "demo_id": demo_id,
         "player": player,
         "map": m["map"],
@@ -238,17 +263,49 @@ def match_summary(demo_id: str, player: str = "jkowi") -> dict:
         "death_list": deaths,
         "death_summary": death_cost.summarize(deaths),
     }
+    if review:
+        out["references_error"] = refs_error
+    return out
+
+
+def replay_url(demo_id: str, round_num: int, tick: int, player: str) -> str:
+    """Link to the app's radar replay of one round, starting at `tick` (as the review page links)."""
+    q = f"t={int(tick)}" + ("" if player == "jkowi" else f"&player={player}")
+    return f"{APP_URL}/replay/{demo_id}/{round_num}?{q}"
+
+
+def decision_start(d: dict, tick_rate: float) -> int | None:
+    """Where a replay link to a death's decision point starts: JUMP_BEFORE_SECONDS before it, like
+    every jump in the replay; None without a reference."""
+    ref = d.get("reference")
+    return None if ref is None else int(ref["decision_tick"] - JUMP_BEFORE_SECONDS * tick_rate)
+
+
+def reference_text(d: dict, lang: str = "id") -> str:
+    """The short G5 reference of a death as text (review_text.short_items rendered), '-' without one."""
+    from road_to_donk import review_text as rt
+
+    ref = d.get("reference")
+    return " ".join(rt.render(i, lang) for i in ref["text"]) if ref else "-"
 
 
 def build_match_report(demo_id: str, player: str = "jkowi", out: Path = OUTPUT_DIR / "match") -> Path:
-    raw = match_summary(demo_id, player)
+    raw = match_summary(demo_id, player, review=True)
     s = summary_text(raw)
+    tr = store.read_meta(raw["demo_id"])["tick_rate"]
+
+    def decision_link(d: dict) -> str:
+        t = decision_start(d, tr)
+        return "-" if t is None else f"[replay]({replay_url(raw['demo_id'], d['round'], t, player)})"
+
     rows = [  # cost order (raw), not the coach's priority order (s)
         {"#": d["cost_rank"], "ronde": d["round"], "waktu": d["time"],
          "pembunuh": (f"{d['killer']} ({d['killer_weapon']}{', HS' if d['headshot'] else ''})"
                       if d["killer"] else f"({d['killer_weapon']})"),
+         "label": d.get("label") or "-",
          "tag": ", ".join(d["tags"]) or "-", "peluang menang": death_cost.before_after(d),
-         "catatan": note_text(d["facts"], d["kill_type"]), "tonton": f"`demo_gototick {d['goto_tick']}`"}
+         "catatan": note_text(d["facts"], d["kill_type"]), "rujukan pro": reference_text(d),
+         "titik keputusan": decision_link(d), "tonton": f"`demo_gototick {d['goto_tick']}`"}
         for d in raw["death_list"]
     ]
     death_tbl = pl.DataFrame(rows) if rows else pl.DataFrame({"info": ["tidak ada kematian"]})
@@ -268,7 +325,11 @@ def build_match_report(demo_id: str, player: str = "jkowi", out: Path = OUTPUT_D
         "\n\n" + death_cost.death_summary_md(raw) +
         "\n## Kematian, urut peluang menang yang hilang\n\n"
         f"Buka demo di CS2 (`playdemo {s['playdemo']}`), lalu salin perintah di kolom *tonton* "
-        "ke console (mulai 5 detik sebelum mati). *waktu* = detik sejak freeze time selesai.\n\n" + bm.md(death_tbl) + "\n",
+        "ke console (mulai 5 detik sebelum mati). *waktu* = detik sejak freeze time selesai. "
+        "*label* = label momen kematian (G3). *rujukan pro* = yang biasanya berhasil di situasi serupa "
+        "pro/donk (G5), bukan jawaban pasti: pro punya komunikasi dan suara yang tidak ada di demo. "
+        "*titik keputusan* = replay di aplikasi, mulai sedikit sebelum titik keputusan "
+        "(`road-to-donk dashboard`).\n\n" + bm.md(death_tbl) + "\n",
         encoding="utf-8",
     )
     with path.open("a", encoding="utf-8") as f:  # Phase 7 G3: labelled moments per round

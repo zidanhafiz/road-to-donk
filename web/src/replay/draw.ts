@@ -30,12 +30,19 @@ export interface CanvasText {
   world: string;
   donkEnemy: string;
   donkGhost: string;
+  /** reference ghost (G10c): "<name> (ghost)" and its enemy; donk's words are used without them */
+  ghostOf?: (name: string) => string;
+  refEnemy?: string;
 }
 
 /** How to draw a frame. fog: off when undefined or when the payload has no fog data. */
 export interface DrawOptions {
   fog?: FogMode;
+  /** steamid of a player to follow (?follow=): highlighted, and never hidden by the fog */
+  follow?: string;
 }
+
+export const FOLLOW_COLOR = "#ffe14d";
 
 export interface Radars {
   upper: CanvasImageSource | null;
@@ -101,7 +108,8 @@ function drawGhost(ctx: CanvasRenderingContext2D, P: Replay, cur: number, text: 
     ctx.arc(x, y, 12, 0, 2 * Math.PI);
     ctx.stroke();
     ctx.setLineDash([]);
-    label(ctx, text.donkEnemy, x, y + 36, false); // below: the real player's label is above
+    const ref = G.kind === "reference";
+    label(ctx, ref && text.refEnemy ? text.refEnemy : text.donkEnemy, x, y + 36, false); // below: the real player's label is above
   }
   const d = posAt(G.donk, cur, G.frames, G.step, true);
   if (d) {
@@ -125,7 +133,7 @@ function drawGhost(ctx: CanvasRenderingContext2D, P: Replay, cur: number, text: 
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;
-    label(ctx, text.donkGhost, x, y + 42, true);
+    label(ctx, G.kind === "reference" && text.ghostOf ? text.ghostOf(G.name) : text.donkGhost, x, y + 42, true);
   }
 }
 
@@ -207,7 +215,8 @@ export function drawFrame(
   for (let i = P.players.length - 1; i >= 0; i--) {
     const p = P.players[i];
     const k = p.target ? null : known(p.sid, cur);
-    if (k && mode === "view") {
+    const followed = p.sid === opts.follow;
+    if (k && mode === "view" && !followed) {
       if (k.state === FOG.unknown) continue;
       if (k.state === FOG.memory) {
         if (k.last) drawLastKnown(ctx, p.team, p.name, k.last, fog!.memory_s);
@@ -220,7 +229,7 @@ export function drawFrame(
     const y = q[1];
     const a = (q[2] * Math.PI) / 180;
     // reality: an enemy the player did not know about at this moment is drawn faded, as hindsight
-    const hindsight = mode === "reality" && k?.state === FOG.unknown;
+    const hindsight = (mode === "reality" || followed) && k?.state === FOG.unknown;
     if (hindsight) ctx.globalAlpha = 0.45;
     if (p.target) {
       // field of view at 4:3 = +-45 degrees horizontally
@@ -258,9 +267,20 @@ export function drawFrame(
       ctx.stroke();
       ctx.setLineDash([]);
     }
+    if (followed) {
+      // the followed player: a bright double ring, drawn above the fog
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = FOLLOW_COLOR;
+      ctx.lineWidth = 3;
+      for (const rr of [r + 8, r + 13]) {
+        ctx.beginPath();
+        ctx.arc(x, y, rr, 0, 2 * Math.PI);
+        ctx.stroke();
+      }
+    }
     // your view: an enemy's health is not something the player knew
     const hp = p.target || (k && mode === "view") ? "" : ` ${q[3]}`;
-    label(ctx, `${p.name}${hp}`, x, y - r - 10, p.target);
+    label(ctx, `${p.name}${hp}`, x, y - r - (followed ? 18 : 10), p.target || followed);
     ctx.globalAlpha = 1;
   }
 

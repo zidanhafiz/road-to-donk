@@ -233,7 +233,7 @@ def _references(args) -> int:
         return 0
     from road_to_donk import references_match
 
-    stats = references_match.build_all(force=args.force, demo_ids=[args.demo] if args.demo else None)
+    stats = references_match.build_all(force=args.force, demo_ids=args.demo or None)
     if stats:
         print(references_match.summary_table(stats))
     return 0
@@ -340,7 +340,7 @@ def main(argv: list[str] | None = None) -> int:
     pmo.set_defaults(fn=_moments)
     pf = sub.add_parser("references", help="G5: pro references for every death of the target players "
                         "(cache per match); --spike MAP writes the check sheet output/g5_spike.md")
-    pf.add_argument("--demo", help="build only this demo_id (or a prefix of it)")
+    pf.add_argument("--demo", action="append", help="build only this demo_id (or a prefix of it); repeatable")
     pf.add_argument("--force", action="store_true", help="rebuild even when the cache is current")
     pf.add_argument("--spike", metavar="MAP", help="write the manual check sheet for one map (without de_, e.g. mirage)")
     pf.add_argument("--cases", type=int, default=20, help="cases of the player in the sheet (default 20)")

@@ -13,6 +13,7 @@ import { RoundCard } from "../review/RoundCard";
 import { cx } from "../ui/helpers";
 import { canvasSize, drawFrame } from "./draw";
 import { type Mark, type Replay, clampTick, clock, jumpBefore, timelineMarks } from "./engine";
+import { ghostInfo, ghostLegend } from "./ghostText";
 import { useCanvasText, useRadarImages } from "./hooks";
 import { type PreaimProps, drawPreaim } from "./preaim"; // G6 pre-aim layer
 import { PreaimToggle } from "./PreaimToggle";
@@ -190,6 +191,8 @@ function ReviewToggles({
  * the round card, and coaching mode (slow down before the moments worth a look, stop at each with a
  * coaching card); `options` say what is shown and `onOptions` changes them (the page keeps them in the
  * URL). `onNextRound` moves to the next round (coaching card, R key); undefined in the last round.
+ * `follow` highlights one player (?follow=). The coaching card shows G5 references when the page
+ * provides them (review/references ReferencesContext).
  */
 export function RadarPlayer({
   replay: P,
@@ -198,6 +201,7 @@ export function RadarPlayer({
   onOptions,
   onNextRound,
   preaim,
+  follow,
 }: {
   replay: Replay;
   review?: RoundReview | null;
@@ -206,6 +210,8 @@ export function RadarPlayer({
   onNextRound?: () => void;
   /** G6 pre-aim layer and its toggle (see preaim.ts) */
   preaim?: PreaimProps;
+  /** steamid of a player to highlight (?follow=) */
+  follow?: string;
 }) {
   const { t } = useTranslation();
   const fmt = useFormat();
@@ -232,9 +238,9 @@ export function RadarPlayer({
 
   const redraw = useCallback(() => {
     const ctx = canvasRef.current?.getContext("2d");
-    if (ctx) drawFrame(ctx, P, cur.current, radars.current, text, { fog });
+    if (ctx) drawFrame(ctx, P, cur.current, radars.current, text, { fog, follow });
     if (ctx) drawPreaim(ctx, P, cur.current, preaim?.layer);
-  }, [P, radars, text, fog, preaim?.layer]);
+  }, [P, radars, text, fog, follow, preaim?.layer]);
 
   const moveTo = useCallback(
     (to: number) => {
@@ -519,23 +525,13 @@ export function RadarPlayer({
         {G && (
           <span>
             <span className={styles.dot} style={{ background: "var(--c-ghost)" }} />
-            {t("replay.legendGhost")}
+            {ghostLegend(t, G)}
           </span>
         )}
         {fog === "reality" && <span>{t("gameReview.legendReality")}</span>}
         {fog === "view" && <span>{t("gameReview.legendView", { s: fmt.number(P.fog?.memory_s ?? 0, 0) })}</span>}
       </div>
-      {G && (
-        <div className={styles.legend}>
-          {t("replay.ghostInfo", {
-            who: translated(t, `group.donk ${G.source === "pro" ? "pro" : "FACEIT"}`, G.source),
-            demo: G.demo_id,
-            round: G.round,
-            outcome: translated(t, `duel.${G.outcome}`, G.outcome),
-            distance: fmt.number(G.distance, 2),
-          })}
-        </div>
-      )}
+      {G && <div className={styles.legend}>{ghostInfo(t, fmt, G)}</div>}
     </div>
   );
 }

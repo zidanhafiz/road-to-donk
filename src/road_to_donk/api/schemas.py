@@ -137,6 +137,10 @@ class Death(BaseModel):
     wp_lost: float | None = Field(description="wp_before - wp_after")
     wp_n: int | None = Field(description="state points in the table cell after the death; null when that "
                                          "state is terminal (last one alive on the team: round lost)")
+    label: MomentLabel | None = Field(description="G3 label of the death moment (G9b); null without one")
+    moment_idx: int | None = Field(description="the death moment's idx in its round (Game Review)")
+    reference: DeathReference | None = Field(description="the short G5 reference result (G9b); null when the "
+                                                         "death has no reference case")
 
 
 class DeathCost(BaseModel):
@@ -154,6 +158,10 @@ class DeathSummary(BaseModel):
                                                     "rounds lost through deaths in expectation (1 = one round)")
     deaths_with_wp: int
     costliest: list[DeathCost] = Field(description="the costliest deaths (config.DEATH_SUMMARY_TOP), costliest first")
+    labels: dict[str, int] = Field(description="G3 label -> deaths with that label (G9b)")
+    deaths_avoidable: int = Field(description="deaths labelled mistake or blunder (config.AVOIDABLE_LABELS)")
+    wp_lost_avoidable: float | None = Field(description="the part of wp_lost_total from avoidable deaths; null "
+                                                        "when no death has a win probability")
 
 
 class RoundRow(BaseModel):
@@ -180,6 +188,8 @@ class MatchDetail(BaseModel):
     deaths: list[Death]
     death_summary: DeathSummary
     rounds: list[RoundRow]
+    references_error: str | None = Field(description="why the deaths have no reference results (the build "
+                                                     "failed); null when they were read (raw tool output)")
 
 
 # --- AI coach ----------------------------------------------------------------------------
@@ -336,18 +346,27 @@ class GhostKill(BaseModel):
 
 
 class ReplayGhost(BaseModel):
+    """A player of another demo played over this round (replay.py: an engagement ghost of donk, or a
+    G5 reference example)."""
     frames: list[float] = Field(description="replay ticks of the ghost frames")
     step: float
-    seen: int = Field(description="replay tick where both first-seen moments line up")
-    donk: GhostTrack
-    enemy: GhostTrack
+    seen: int = Field(description="replay tick where the ghost is synced: both first-seen moments (engagement) "
+                                  "or both decision points (reference)")
+    donk: GhostTrack = Field(description="the ghost player (donk for an engagement ghost)")
+    enemy: GhostTrack = Field(description="the ghost player's enemy (engagement or first contact)")
     kills: list[GhostKill]
     shots: list[float]
     source: Literal["faceit", "pro"]
     demo_id: str
     round: int
-    outcome: str
+    outcome: str = Field(description="duel outcome (engagement ghost) or the example's choice (reference)")
     distance: float
+    kind: Literal["engagement", "reference"]
+    sync: Literal["first_seen", "decision"]
+    name: str = Field(description="the ghost player's name in its demo")
+    is_donk: bool
+    choice: RefChoice | None = Field(description="reference: the example's choice from its decision point")
+    wp_delta: float | None = Field(description="reference: the example's win probability change")
 
 
 class FogEnemy(BaseModel):
@@ -720,6 +739,22 @@ class RefExample(BaseModel):
     wp_delta: float
     choice: RefChoice
     replay_player: str | None = Field(description="target player whose view opens that demo's replay")
+
+
+class DeathReference(BaseModel):
+    """A death's reference result in short (G9b death summary; full case: GET /api/references)."""
+    status: Literal["suggest", "no_clear", "not_enough"]
+    level: RefLevel
+    n: int = Field(description="similar cases with contact")
+    n_donk: int
+    own_choice: RefChoice
+    best: RefChoice | None
+    against: Literal["own", "others"] | None
+    diff: float | None = Field(description="mean wp_delta of best minus the comparison group")
+    decision_tick: int = Field(description="the player's decision point: replay link and ghost sync")
+    map: str = Field(description="map of the match, without de_ (an example of another map has no ghost)")
+    examples: list[RefExample]
+    text: list[ReferenceTextItem] = Field(description="one line: what usually worked, or why there is no suggestion")
 
 
 class RefHindsight(BaseModel):

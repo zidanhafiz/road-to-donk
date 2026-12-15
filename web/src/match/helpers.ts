@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import { ApiError, type Schemas } from "../api/client";
 import type { Format } from "../i18n/format";
 import { LOCALE } from "../i18n/format";
+import { decisionStart } from "../review/referenceModel";
 
 export type Player = "donk" | "jkowi";
 export const DEFAULT_PLAYER: Player = "jkowi";
@@ -20,6 +21,20 @@ export function replayHref(demoId: string, round: number, tick: number, player: 
   const q = new URLSearchParams({ t: String(Math.round(tick)) });
   for (const [k, v] of carried(player, lang)) q.set(k, v);
   return `/replay/${encodeURIComponent(demoId)}/${round}?${q}`;
+}
+
+/**
+ * Replay of a death's round from a few seconds before its decision point (G9b); with `ex`, reference
+ * example ex of that death plays as the ghost, synced at the decision point (?ref=<death tick>&ex=).
+ */
+export function decisionHref(
+  ctx: { demoId: string; player: Player; lang?: string | null; tickRate?: number },
+  d: { round: number; death_tick: number },
+  decisionTick: number,
+  ex?: number,
+): string {
+  const href = replayHref(ctx.demoId, d.round, decisionStart(decisionTick, ctx.tickRate ?? 64), ctx.player, ctx.lang);
+  return ex == null ? href : `${href}&ref=${d.death_tick}&ex=${ex}`;
 }
 
 /** This page for another match, keeping the player and ?lang=. */

@@ -130,6 +130,7 @@ TEMPLATES: dict[str, tuple[str, ...]] = {
     "ref.you_did": ("choice", "wp_before_pct", "wp_after_pct", "horizon_s"),
     "ref.killer_radar.now": (),  # known to the player (team radar), so not hindsight
     "ref.killer_radar.recent": ("seconds",),
+    "ref.radar.all_known": ("alive",),  # every enemy on the team radar: known to the player, not hindsight
     "ref.similar": ("n", "n_donk", "level"),
     "ref.level_l3": (),
     "ref.choice_row.other": ("choice", "share_pct", "n", "delta_pp", "survived_pct"),
@@ -148,12 +149,16 @@ TEMPLATES: dict[str, tuple[str, ...]] = {
     "ref.avoidance.all_fought": ("n", "window_s"),
     "ref.avoidance.none_fought": ("n", "window_s", "avoid_delta_pp", "avoid_survived_pct"),
     "ref.caveat": (),
+    # short reference result of one death (G9b death summary, moments panel): one line
+    "ref.short.suggest_own": ("best", "diff_pp", "n", "level"),
+    "ref.short.suggest_others": ("best", "diff_pp", "n", "level"),
+    "ref.short.no_clear": ("n", "level"),
+    "ref.short.not_enough": ("n", "min_cases"),
     # hindsight: what the player did not know at that moment (kept apart, marked)
     "hindsight.crossfire.count": ("viewers",),
     "hindsight.crossfire.plain": (),
     "hindsight.radar.unknown": ("unknown", "alive"),
     "hindsight.radar.none_known": ("alive",),
-    "hindsight.radar.all_known": ("alive",),
     "hindsight.unknown_near": ("near", "radius_u"),
     "hindsight.killer.last_seen": ("seconds",),
     "hindsight.killer.never": (),
@@ -450,12 +455,18 @@ def reference_items(*, own_choice: str, wp_t0: float, wp_delta: float, level: st
 
 
 def known_items(h: dict | None) -> list[dict]:
-    """The killer was on the team radar at the decision point: a fact the player had (not hindsight)."""
-    if not h or h.get("killer_known") is not True:
+    """What the team radar told the player at the decision point (facts the player had, not hindsight):
+    the killer was on it, and / or every enemy alive was."""
+    if not h:
         return []
-    s = h.get("killer_last_seen_s")
-    return [_item("ref.killer_radar.now") if s is None or whole(s) == 0
-            else _item("ref.killer_radar.recent", seconds=whole(s))]
+    items = []
+    if h.get("killer_known") is True:
+        s = h.get("killer_last_seen_s")
+        items.append(_item("ref.killer_radar.now") if s is None or whole(s) == 0
+                     else _item("ref.killer_radar.recent", seconds=whole(s)))
+    if not h.get("unknown_enemies") and h.get("enemies_alive"):
+        items.append(_item("ref.radar.all_known", alive=int(h["enemies_alive"])))
+    return items
 
 
 def _suggestion_item(s: dict, own_choice: str) -> dict:
@@ -490,7 +501,8 @@ def avoidance_items(a: dict | None) -> list[dict]:
 def hindsight_items(h: dict) -> list[dict]:
     """The hindsight block of a reference result (references.hindsight): all items are marked.
 
-    A killer the team radar knew is not hindsight: known_items (in reference_items) says it.
+    What the radar did show (a killer on it, every enemy on it) is not hindsight: known_items (in
+    reference_items) says it.
     """
     items = []
     if h["unknown_enemies"]:
@@ -498,8 +510,6 @@ def hindsight_items(h: dict) -> list[dict]:
         items.append(_item("hindsight.radar.none_known", alive=alive) if unknown == alive
                      else _item("hindsight.radar.unknown", unknown=unknown, alive=alive))
         items.append(_item("hindsight.unknown_near", near=int(h["unknown_near"]), radius_u=whole(REF_HINDSIGHT_UNITS)))
-    elif h["enemies_alive"]:
-        items.append(_item("hindsight.radar.all_known", alive=int(h["enemies_alive"])))
     if h.get("killer_known") is False:
         s = h.get("killer_last_seen_s")
         items.append(_item("hindsight.killer.never") if s is None else _item("hindsight.killer.last_seen", seconds=whole(s)))
@@ -514,6 +524,19 @@ def case_items(case: dict) -> list[dict]:
                            level=case["level"], n=case["n"], n_donk=case["n_donk"], agg=case["choices"],
                            suggestion=suggestion, avoid=case["avoidance"], hindsight=case["hindsight"]
                            ) + hindsight_items(case["hindsight"])
+
+
+def short_items(case: dict) -> list[dict]:
+    """The reference result of one case in one line (G9b death summary, moments panel): what usually
+    worked with its margin, or no clearly better choice, or not enough similar cases; with n and level."""
+    sug, level, n = case["suggestion"], case["level"], int(case["n"])
+    if sug["status"] == "not_enough":
+        return [_item("ref.short.not_enough", n=int(sug["n"]), min_cases=REF_MIN_CASES)]
+    if sug["status"] == "suggest":
+        if sug["against"] == "own":
+            return [_item("ref.short.suggest_own", best=sug["best"], diff_pp=pp(sug["diff"]), n=n, level=level)]
+        return [_item("ref.short.suggest_others", best=sug["best"], diff_pp=pp(sug["diff"]), n=n, level=level)]
+    return [_item("ref.short.no_clear", n=n, level=level)]
 
 
 def reference_items_from_case(res: dict) -> list[dict]:

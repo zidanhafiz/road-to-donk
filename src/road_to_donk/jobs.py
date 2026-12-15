@@ -5,6 +5,14 @@ One worker thread runs the jobs one at a time, in the order they were submitted:
   goes back to the OS when the child exits;
 - nothing else rewrites the combined tables (data/*.parquet) while an ingest does.
 State lives in memory only; a server restart forgets finished jobs (the data itself is on disk).
+
+REFERENCES PREBUILD (Phase 7 G9b/G10c, optional: `prebuild`)
+  After an ingest job succeeds and no other ingest is queued, the references cache of the demos
+  ingested since the last prebuild is built in one child process (`road-to-donk references --demo
+  ...`, only demos with a target player other than donk get cases), so the first match review is not
+  slow. Waiting for the queue to drain builds once per batch: every ingest changes the win
+  probability table, which makes the caches of the earlier demos of the batch stale. Its output goes
+  to the ingest job's log; a failure or timeout is logged and never fails the ingest.
 """
 
 from __future__ import annotations
@@ -62,6 +70,11 @@ def ingest_command(path: Path) -> list[str]:
     return [sys.executable, "-m", "road_to_donk.cli", "ingest", str(path)]
 
 
+def references_command(demo_ids: list[str]) -> list[str]:
+    """Child process that builds the references cache of these demos (module docstring)."""
+    return [sys.executable, "-m", "road_to_donk.cli", "references", *[a for d in demo_ids for a in ("--demo", d)]]
+
+
 def pending_demos() -> list[Path]:
     """Demos under demos/ not yet processed with the current PIPELINE_VERSION."""
     done = {m["demo_id"] for m in store.all_metas() if m.get("pipeline_version") == config.PIPELINE_VERSION}
@@ -69,9 +82,14 @@ def pending_demos() -> list[Path]:
 
 
 class JobQueue:
-    def __init__(self, command: Callable[[Path], list[str]] = ingest_command, timeout_s: float = INGEST_TIMEOUT_S):
+    def __init__(self, command: Callable[[Path], list[str]] = ingest_command, timeout_s: float = INGEST_TIMEOUT_S,
+                 prebuild: Callable[[list[str]], list[str]] | None = None,
+                 prebuild_timeout_s: float = config.REF_PREBUILD_TIMEOUT_S):
         self._command = command
         self._timeout_s = timeout_s
+        self._prebuild = prebuild  # None: no references prebuild (tests); the app passes references_command
+        self._prebuild_timeout_s = prebuild_timeout_s
+        self._prebuild_ids: list[str] = []  # ingested since the last prebuild
         self._jobs: dict[str, Job] = {}
         self._queue: queue.Queue[Job | None] = queue.Queue()
         self._lock = threading.Lock()
@@ -104,7 +122,9 @@ class JobQueue:
             last = self._run_process(job, self._command(path))
             # pipeline.ingest prefixes its lines with "<demo_id>: "; the last one is the result
             # ("selesai", "dilewati", ...), not the CLI's closing hint lines
-            return next((ln for ln in reversed(job.log) if ln.startswith(f"{demo_id}: ")), last)
+            result = next((ln for ln in reversed(job.log) if ln.startswith(f"{demo_id}: ")), last)
+            self._after_ingest(job, demo_id)
+            return result
 
         return self.submit("ingest", path.name, run, key=f"ingest:{demo_id}", demo_id=demo_id)
 
@@ -122,6 +142,23 @@ class JobQueue:
             store.rebuild_combined()
             return msg
         return self.submit("faceit_sync", "FACEIT sync", run, key="faceit_sync")
+
+    def _after_ingest(self, job: Job, demo_id: str) -> None:
+        """References prebuild (module docstring): once the queue holds no other ingest."""
+        if self._prebuild is None:
+            return
+        if demo_id not in self._prebuild_ids:
+            self._prebuild_ids.append(demo_id)
+        with self._lock:
+            more = any(j.kind == "ingest" and j.status == "queued" for j in self._jobs.values())
+        if more or self._stopping:
+            return
+        ids, self._prebuild_ids = self._prebuild_ids, []
+        job.log.append(f"references: building the cache of {', '.join(ids)}")
+        try:
+            self._run_process(job, self._prebuild(ids), timeout_s=self._prebuild_timeout_s)
+        except Exception as e:  # never fails the ingest: the first request builds instead (slower)
+            job.log.append(f"references: prebuild failed ({e}); built on the first request instead")
 
     # --- read ----------------------------------------------------------------------------
 
@@ -150,7 +187,7 @@ class JobQueue:
             finally:
                 job.finished_at = now()
 
-    def _run_process(self, job: Job, cmd: list[str]) -> str | None:
+    def _run_process(self, job: Job, cmd: list[str], timeout_s: float | None = None) -> str | None:
         """Run a child, keeping both output streams in the job log. On failure the message is the
         last stderr line (the error, or an exception's last traceback line), whatever stdout printed after."""
         env = os.environ | {"PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
@@ -167,7 +204,7 @@ class JobQueue:
 
             err_reader = threading.Thread(target=read_stderr, daemon=True)
             err_reader.start()
-            timer = threading.Timer(self._timeout_s, proc.kill)
+            timer = threading.Timer(self._timeout_s if timeout_s is None else timeout_s, proc.kill)
             timer.start()
             try:
                 for line in proc.stdout:

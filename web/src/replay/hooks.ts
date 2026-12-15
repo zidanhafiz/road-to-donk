@@ -56,6 +56,8 @@ export function useCanvasText(): CanvasText {
       world: t("replay.world"),
       donkEnemy: t("replay.donkEnemy"),
       donkGhost: t("replay.donkGhost"),
+      ghostOf: (name: string) => t("references.ghostOf", { name }),
+      refEnemy: t("references.refEnemy"),
     }),
     [t],
   );

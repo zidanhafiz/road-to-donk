@@ -110,6 +110,9 @@
       "now": "Your killer was on your team's radar at the decision point.",
       "recent": "Your killer was on your team's radar at the decision point (last spotted {{seconds}} s before)."
     },
+    "radar": {
+      "all_known": "Every enemy alive ({{alive}}) was on your team's radar at the decision point."
+    },
     "similar": "Similar situations that also led to a fight: {{n}} (donk: {{n_donk}}), matched on $t(enum.level.{{level}}).",
     "level_l3": "This map had too few similar spots, so these cases come from every map and match only the situation (time, players alive, money, grenades, teammates nearby, enemies on radar), not the position.",
     "choice_row": {
@@ -134,7 +137,13 @@
       "all_fought": "Context: all {{n}} similar spots led to a fight within {{window_s}} s.",
       "none_fought": "Context: none of the {{n}} similar spots led to a fight within {{window_s}} s; they averaged {{avoid_delta_pp}} pp and survived {{avoid_survived_pct}}%."
     },
-    "caveat": "Pros have comms and sound that a demo does not show. This is what usually worked, not the one right answer."
+    "caveat": "Pros have comms and sound that a demo does not show. This is what usually worked, not the one right answer.",
+    "short": {
+      "suggest_own": "What usually worked here: $t(enum.choice.{{best}}), {{diff_pp}} pp compared with your choice ({{n}} similar cases, $t(enum.level.{{level}})).",
+      "suggest_others": "What usually worked here: $t(enum.choice.{{best}}), {{diff_pp}} pp compared with the other choices ({{n}} similar cases, $t(enum.level.{{level}})).",
+      "no_clear": "No clearly better choice in {{n}} similar cases ($t(enum.level.{{level}})).",
+      "not_enough": "Not enough similar cases yet ({{n}} of the {{min_cases}} needed)."
+    }
   },
   "hindsight": {
     "crossfire": {
@@ -143,8 +152,7 @@
     },
     "radar": {
       "unknown": "At the decision point, {{unknown}} of the {{alive}} enemies alive were not on your radar.",
-      "none_known": "At the decision point, none of the {{alive}} enemies alive were on your radar.",
-      "all_known": "Every enemy alive ({{alive}}) was on your radar at the decision point."
+      "none_known": "At the decision point, none of the {{alive}} enemies alive were on your radar."
     },
     "unknown_near": "Of those, within {{radius_u}} units of where the fight happened: {{near}}.",
     "killer": {
