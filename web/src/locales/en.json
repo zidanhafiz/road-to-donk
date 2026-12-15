@@ -128,6 +128,19 @@
     "copyTitle": "Click to copy, then paste into the CS2 console while the demo plays",
     "copied": "copied"
   },
+  "labels": {
+    "correct": "{{tag}}: correct",
+    "wrong": "{{tag}}: wrong",
+    "correctTitle": "{{tag}} fits what happened (click again to remove the label)",
+    "wrongTitle": "{{tag}} does not fit what happened (click again to remove the label)",
+    "noteTitle": "Note on the {{tag}} label",
+    "notePlaceholder": "Note on {{tag}} (optional)",
+    "save": "Save",
+    "cancel": "Cancel",
+    "hint": "Check each tag while you rewatch: ✓ it fits what happened, ✗ it does not. Labels are saved in labels/death_tags.csv; the report (summary.md) shows how often each tag is right.",
+    "progress": "{{done}}/{{total}} tags labelled.",
+    "error": "The label was not saved: {{message}}"
+  },
   "coach": {
     "title": "AI coach review",
     "intro": "Claude reads this match's numbers (without other players' nicknames) and writes the 3 biggest mistakes, moments to rewatch and drills for this week.",

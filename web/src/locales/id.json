@@ -128,6 +128,19 @@
     "copyTitle": "Klik untuk menyalin, lalu tempel di konsol CS2 saat demo diputar",
     "copied": "tersalin"
   },
+  "labels": {
+    "correct": "{{tag}}: benar",
+    "wrong": "{{tag}}: salah",
+    "correctTitle": "{{tag}} sesuai dengan yang terjadi (klik lagi untuk menghapus label)",
+    "wrongTitle": "{{tag}} tidak sesuai dengan yang terjadi (klik lagi untuk menghapus label)",
+    "noteTitle": "Catatan untuk label {{tag}}",
+    "notePlaceholder": "Catatan untuk {{tag}} (opsional)",
+    "save": "Simpan",
+    "cancel": "Batal",
+    "hint": "Cek tiap tag sambil menonton ulang: ✓ sesuai dengan yang terjadi, ✗ tidak sesuai. Label disimpan di labels/death_tags.csv; report (summary.md) menampilkan seberapa sering tiap tag benar.",
+    "progress": "{{done}}/{{total}} tag sudah dilabeli.",
+    "error": "Label tidak tersimpan: {{message}}"
+  },
   "coach": {
     "title": "Review AI coach",
     "intro": "Claude membaca angka match ini (tanpa nickname pemain lain) dan menulis 3 kesalahan terbesar, momen untuk ditonton ulang, dan latihan minggu ini.",

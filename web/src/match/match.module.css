@@ -190,6 +190,98 @@
   font-size: 13.5px;
 }
 
+/* --- death tag labels: ✓ / ✗ per tag (icon, pressed state and strike-through carry the meaning) --- */
+
+.labelChip {
+  gap: 2px;
+  padding-right: 3px;
+}
+
+.labelName {
+  margin-right: 4px;
+}
+
+.verdict {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+
+.verdict:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.verdict:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.correct[aria-pressed="true"] {
+  background: rgba(60, 207, 106, 0.2);
+  border-color: rgba(60, 207, 106, 0.45);
+  color: var(--c-good);
+}
+
+.wrong[aria-pressed="true"] {
+  background: rgba(255, 93, 93, 0.2);
+  border-color: rgba(255, 93, 93, 0.45);
+  color: var(--c-critical);
+}
+
+.hasNote {
+  color: var(--accent);
+}
+
+.isCorrect {
+  border-color: rgba(60, 207, 106, 0.35);
+  background: rgba(60, 207, 106, 0.06);
+}
+
+.isWrong {
+  border-color: var(--line-2);
+  background: var(--surface-2);
+}
+
+.isWrong .labelName {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+
+.noteForm {
+  flex-basis: 100%;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.noteInput {
+  flex: 1;
+  min-width: 0;
+  max-width: 420px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+}
+
+.labelError {
+  margin-top: var(--space-3);
+}
+
 .cardActions {
   display: flex;
   flex-direction: column;

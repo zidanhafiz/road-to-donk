@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, unwrap } from "./client";
+import { type Schemas, api, unwrap } from "./client";
 
 /** Query keys, one tree per area, so a whole area can be invalidated after a write (e.g. an ingest). */
 export const keys = {
@@ -8,6 +8,7 @@ export const keys = {
   matches: (player?: string) => [...keys.all, "matches", player ?? "default"] as const,
   match: (demoId: string, player?: string) => [...keys.all, "match", demoId, player ?? "default"] as const,
   coach: (demoId: string, lang: Lang, player?: string) => [...keys.all, "coach", demoId, lang, player ?? "default"] as const,
+  labels: (demoId: string, player?: string) => [...keys.all, "labels", demoId, player ?? "default"] as const,
   ghosts: (demoId: string, player?: string, round?: number) =>
     [...keys.all, "ghosts", demoId, player ?? "default", round ?? "all"] as const,
   replay: (demoId: string, round: number, p: ReplayParams) => [...keys.all, "replay", demoId, round, p] as const,
@@ -60,6 +61,15 @@ export const useCoach = (demoId: string | undefined, lang: Lang, player?: Player
       unwrap(
         await api.GET("/api/matches/{demo_id}/coach", { params: { path: { demo_id: demoId! }, query: { player, lang } } }),
       ),
+  });
+
+/** The user's verdicts on the death tags of a match (labels/death_tags.csv). */
+export const useLabels = (demoId: string | undefined, player?: Player) =>
+  useQuery({
+    queryKey: keys.labels(demoId ?? "", player),
+    enabled: !!demoId,
+    queryFn: async () =>
+      unwrap(await api.GET("/api/matches/{demo_id}/labels", { params: { path: { demo_id: demoId! }, query: { player } } })),
   });
 
 export const useGhosts = (demoId: string | undefined, round?: number, player?: Player) =>
@@ -130,6 +140,38 @@ export function useCoachMutation(demoId: string, lang: Lang, player?: Player) {
         }),
       ),
     onSuccess: (state) => qc.setQueryData(keys.coach(demoId, lang, player), state),
+  });
+}
+
+type Label = Schemas["DeathTagLabel"];
+export type LabelSet = Schemas["DeathTagLabelSet"];
+
+const sameLabel = (a: { round_num: number; death_tick: number; tag: string }, b: typeof a) =>
+  a.round_num === b.round_num && a.death_tick === b.death_tick && a.tag === b.tag;
+
+/**
+ * Set death tag labels (verdict null removes one). The list updates at once and rolls back if the
+ * API refuses the change; the API's answer (every label of the match) then replaces it.
+ */
+export function useLabelMutation(demoId: string, player?: Player) {
+  const qc = useQueryClient();
+  const key = keys.labels(demoId, player);
+  return useMutation({
+    mutationFn: async (labels: LabelSet[]) =>
+      unwrap(
+        await api.PUT("/api/matches/{demo_id}/labels", { params: { path: { demo_id: demoId }, query: { player } }, body: { labels } }),
+      ),
+    onMutate: async (labels) => {
+      await qc.cancelQueries({ queryKey: key });
+      const before = qc.getQueryData<Label[]>(key);
+      const now = new Date().toISOString();
+      const kept = (before ?? []).filter((l) => !labels.some((n) => sameLabel(l, n)));
+      const added = labels.flatMap((n) => (n.verdict ? [{ ...n, verdict: n.verdict, note: n.note ?? null, labeled_at: now }] : []));
+      qc.setQueryData<Label[]>(key, [...kept, ...added]);
+      return { before };
+    },
+    onError: (_e, _v, ctx) => qc.setQueryData(key, ctx?.before),
+    onSuccess: (labels) => qc.setQueryData(key, labels),
   });
 }
 

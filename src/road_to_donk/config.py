@@ -172,3 +172,10 @@ HOLD_MAX_SPEED = 100.0
 # distances (500-1500 u) it accepts shots aimed within ~1-3 body widths of the chest.
 PREFIRE_SECONDS = 0.5
 PREFIRE_MAX_DEG = 5.0
+
+# --- Phase 7 G0: labels ---
+# Hand labels cannot be rebuilt from the demos, so they live outside data/ and are committed
+# (no player nicknames in them). See labels.py.
+LABELS_DIR = ROOT / "labels"
+# A death tag whose labelled precision (correct / labelled) is below this is flagged for fixing.
+TAG_PRECISION_MIN = 0.70

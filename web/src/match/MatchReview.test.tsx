@@ -37,7 +37,7 @@ const detail: Schemas["MatchDetail"] = {
   death_tags: [{ tag: "crossfire", n_this: 3, deaths_this: 14, pct_this: 21, pct_other_matches: 15, pct_donk_faceit: 10 }],
   deaths: [
     { rank: 1, round: 12, time: "1:40", side: "T", killer: EVIL, killer_weapon: "awp", headshot: true, kill_type: "enemy",
-      tags: ["lost_first_sight", "crossfire"], priority: 5, facts, goto_tick: 83909 },
+      tags: ["lost_first_sight", "crossfire"], priority: 5, facts, goto_tick: 83909, death_tick: 84229 },
   ],
   rounds: [
     { round_num: 1, side: "T", result: "win", kills: 2, died: false, tags: [], death_tick: null, goto_tick: null,
@@ -71,12 +71,22 @@ const coach: Schemas["CoachState"] = {
   },
 };
 
-function render(lang: "en" | "id", state: Schemas["CoachState"] = coach, url = `/match/${DEMO}`): string {
+const labels: Schemas["DeathTagLabel"][] = [
+  { round_num: 12, death_tick: 84229, tag: "crossfire", verdict: "wrong", note: `one enemy ${EVIL}`, labeled_at: "2026-12-15T08:00:00+00:00" },
+];
+
+function render(
+  lang: "en" | "id",
+  state: Schemas["CoachState"] = coach,
+  url = `/match/${DEMO}`,
+  tagLabels: Schemas["DeathTagLabel"][] | null = labels, // null: not loaded yet
+): string {
   void i18n.changeLanguage(lang);
   const qc = new QueryClient();
   qc.setQueryData(keys.matches("jkowi"), { player: "jkowi", matches: [row], recent: null });
   qc.setQueryData(keys.match(DEMO, "jkowi"), detail);
   qc.setQueryData(keys.coach(DEMO, lang, "jkowi"), state);
+  if (tagLabels) qc.setQueryData(keys.labels(DEMO, "jkowi"), tagLabels);
   return renderToString(
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={[url]}>
@@ -155,6 +165,23 @@ describe("MatchReview markup", () => {
     expect(html).toContain("No AI review of this match in English yet.");
     expect(html).toContain("Create AI review (±$0.03)");
     expect(html).not.toContain("Yes, create it"); // the confirmation step needs a click first
+  });
+
+  it("shows each tag's label as pressed ✓ / ✗ buttons with the note, and counts the labelled tags", () => {
+    const html = render("en");
+    expect(html).toMatch(/aria-pressed="false" aria-label="Saw first, lost the duel: correct"/);
+    expect(html).toMatch(/aria-pressed="false" aria-label="Saw first, lost the duel: wrong"/);
+    expect(html).toMatch(/aria-pressed="true" aria-label="Caught in a crossfire: wrong"/);
+    expect(html).toContain(`title="one enemy ${ESCAPED}"`); // the note, as text
+    expect(html).not.toContain("disabled=\"\" aria-label=\"Saw first"); // loaded: buttons usable
+    expect(html).toContain("1/2 tags labelled.");
+    expect(render("id")).toContain("1/2 tag sudah dilabeli.");
+  });
+
+  it("waits for the labels before the ✓ / ✗ buttons can be used", () => {
+    const html = render("en", coach, `/match/${DEMO}`, null);
+    expect(html).toMatch(/aria-pressed="false"[^>]*disabled=""/);
+    expect(html).toContain("0/2 tags labelled.");
   });
 
   it("speaks Indonesian with Indonesian number formats", () => {
