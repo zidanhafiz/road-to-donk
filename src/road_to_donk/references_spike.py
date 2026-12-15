@@ -320,6 +320,12 @@ def write_sheet(results, sample, dist_rows, pool_df, map_name, n_cases, load_s, 
     cand_choices = pl.concat([r["cands"].select("demo_id", "round_num", "tick", "steamid", "choice")
                               for r in results if r["cands"].height]).unique()["choice"].to_list()
     rules = pl.Series([r["rule"] for r in results]).value_counts().sort("count", descending=True)
+    pooled = pl.concat([r["cands"].select("choice", "wp_delta", "survived", "contact_tick")
+                        for r in results if r["cands"].height], how="vertical_relaxed")
+    split = (pooled.with_columns(pl.col("contact_tick").is_not_null().alias("contact"))
+             .group_by("contact", "choice").agg(pl.len().alias("n"), pl.col("wp_delta").mean(), pl.col("survived").mean())
+             .sort("contact", "n", descending=[True, True]))
+    n_cands = np.array([r["cands"].height for r in results])
     leads = np.array([(r["case"]["contact_tick"] - r["t0"]) / 64.0 for r in results])
     k15 = []
     for r in results:
@@ -358,8 +364,20 @@ def write_sheet(results, sample, dist_rows, pool_df, map_name, n_cases, load_s, 
         f"- Candidate choices (all cases, unique): {_dist(cand_choices)}.",
         f"- Random safe pro snapshots ({len(dist_rows)}): {_dist([r['choice'] for r in dist_rows])}.",
         "",
+        "## Selection check: candidates with and without contact",
+        "",
+        "Your decision points always lead to a contact (that is how cases are picked); candidates are any safe "
+        f"moment. Pooled over all cases (a candidate counted once per case): {pooled.height} candidate rows, "
+        f"{pooled['contact_tick'].is_not_null().mean():.0%} with a contact in the {CHOICE_HORIZON_SECONDS:.0f} s window.",
+        "",
+        "| Contact in window | Choice | n | Mean Δwp 10 s | Survived |",
+        "|---|---|---|---|---|",
+        *(f"| {'yes' if c else 'no'} | {ch} | {n} | {_pp(w)} | {_pct(sv)} |" for c, ch, n, w, sv in split.iter_rows()),
+        "",
         "## Calibration notes",
         "",
+        f"- Similar cases per decision point: median {np.median(n_cands):.0f}, min {n_cands.min()}, max {n_cands.max()} "
+        f"(cap REF_K {REF_K}).",
         f"- Distance of the {REF_MIN_CASES}th nearest candidate (L1, one per demo/round/player, k = {REF_K}, "
         f"max {REF_MAX_DISTANCE}): " + (f"median {np.median(k15[np.isfinite(k15)]):.2f}, " if np.isfinite(k15).any() else "")
         + f"{int((~np.isfinite(k15)).sum())} of {len(k15)} cases had fewer than {REF_MIN_CASES} within the max "
