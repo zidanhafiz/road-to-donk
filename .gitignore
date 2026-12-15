@@ -23,6 +23,9 @@ demos/*
 data/
 *.parquet
 
+# Review per match: berisi nickname pemain lain, bisa dibuat ulang (report --match all)
+output/match/
+
 # Secrets (mis. FACEIT Data API key)
 .env
 .env.*

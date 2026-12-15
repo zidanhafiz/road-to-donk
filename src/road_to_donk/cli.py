@@ -26,6 +26,7 @@ def _ingest(args) -> int:
     E, _ = store.rebuild_combined()
     print(f"data/engagements.parquet: {E.height} engagement dari "
           f"{E['demo_id'].n_unique() if E.height else 0} demo")
+    print("review match terbaru: uv run road-to-donk report --match latest")
     return 1 if failed else 0
 
 
@@ -35,7 +36,14 @@ def _report(args) -> int:
     if args.match:
         from road_to_donk.match_report import build_match_report
 
-        print(f"{build_match_report(args.match, player=args.player)} dibuat")
+        if args.match == "all":
+            from road_to_donk import store
+
+            ids = store.load_matches().filter(pl.col("player") == args.player).sort("match_no")["demo_id"]
+            for demo_id in ids:
+                print(f"{build_match_report(demo_id, player=args.player)} dibuat")
+        else:
+            print(f"{build_match_report(args.match, player=args.player)} dibuat")
         return 0
     from road_to_donk.benchmark import Filters
     from road_to_donk.report import build_report
@@ -79,7 +87,7 @@ def main(argv: list[str] | None = None) -> int:
     pi.set_defaults(fn=_ingest)
 
     pr = sub.add_parser("report", help="buat ulang output/ dari data/, atau review satu match")
-    pr.add_argument("--match", help="demo_id (boleh awalannya) atau 'latest': tulis output/match/<demo_id>.md")
+    pr.add_argument("--match", help="demo_id (boleh awalannya), 'latest', atau 'all': tulis output/match/<demo_id>.md")
     pr.add_argument("--player", default="jkowi", choices=sorted(PLAYERS), help="pemain untuk --match")
     pr.add_argument("--map", help="filter report gabungan, mis. mirage")
     pr.add_argument("--weapon", choices=["rifle", "sniper", "pistol", "smg", "heavy"], help="filter kelas senjata")

@@ -149,5 +149,8 @@ def build_report(out: Path = OUTPUT_DIR, filters: Filters = Filters()) -> dict[s
     )
     if not filtered:
         charts(A, out)
+        from road_to_donk.charts import content_charts
+
+        content_charts(A, D, X, out / "konten")
     tabs["_path"] = target
     return tabs
