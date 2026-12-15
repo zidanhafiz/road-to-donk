@@ -1,6 +1,6 @@
 # Phase 6: migrasi ke aplikasi web lokal (FastAPI + React)
 
-_Disusun 15 Des 2026. Rencana kerja untuk Claude Code. Keputusan ringkasnya ada di log keputusan `docs/roadmap.md`; dokumen ini berisi alasan, arsitektur target, dan tahapan._
+_Disusun 15 Des 2026, diperbarui hari yang sama setelah dicek terhadap kode (keamanan endpoint, teks Indonesia di data API, fitur Ingest yang belum terpetakan, cache API). Rencana kerja untuk Claude Code. Keputusan ringkasnya ada di log keputusan `docs/roadmap.md`; dokumen ini berisi alasan, arsitektur target, dan tahapan._
 
 ## 1. Keputusan
 
@@ -25,8 +25,17 @@ Opsi yang ditolak:
 - **Penyimpanan tetap Parquet** + `meta.json` per demo. DuckDB hanya ditambahkan bila API butuh SQL. Tidak ada server database.
 - **Streamlit tetap jalan** sampai React setara (tahap 6.7). Tool harus bisa dipakai setiap habis main selama migrasi.
 - **Hanya listen di localhost** (keputusan lama tetap berlaku). CORS hanya untuk mode dev.
+- **Localhost saja tidak cukup untuk endpoint yang mengubah sesuatu.** Halaman web lain yang terbuka di browser yang sama bisa mengirim request ke `127.0.0.1:<port>`: form POST biasa tidak kena preflight CORS, dan DNS rebinding bisa membaca endpoint GET. Padahal `POST /coach` berbayar dan `POST /ingest` menjalankan proses. Maka:
+  - tolak request yang header `Host`-nya bukan `127.0.0.1` atau `localhost` (mis. `TrustedHostMiddleware`);
+  - semua POST wajib `Content-Type: application/json` (memaksa preflight, yang ditolak karena CORS mati di mode biasa);
+  - `POST /ingest` menerima `demo_id` dari daftar `GET /api/demos/pending`, bukan path bebas. Upload hanya menulis ke `demos/` atau `demos/pro/` dengan nama file yang sudah dibersihkan.
 - **Pengguna tidak butuh Node.js.** Node hanya untuk pengembangan frontend. Hasil build React disajikan oleh FastAPI.
 - **UI dua bahasa: Inggris (default) dan Indonesia** (keputusan Zidan, 15 Des 2026). API mengirim kunci stabil berbahasa Inggris (mis. tag `moving_shot`, nama kolom), bukan label terjemahan; frontend yang menerjemahkan. Pilihan bahasa disimpan di browser; tampilan OBS menerima `?lang=id|en`.
+  - Kode sekarang masih menghasilkan teks Indonesia di dalam data. Semuanya harus menjadi field terstruktur sebelum dipakai API (6.1):
+    - `match_report.death_note()` → `match_summary()["death_list"][].note` berupa kalimat ("kamu lihat … dtk lebih dulu", "kena flash rekan"). Ganti dengan field angka/kunci (selisih first-seen dalam detik, `flashed_by`, `crossfire_viewers`, `teammates_alive`, dst.); kalimatnya disusun frontend. `death_note` tetap dipakai report Markdown.
+    - `dashboard/common.match_table`: nilai `Menang/Kalah/Seri` dan kolom `tanggal` → `result: win|loss|draw` dan `date` (+ penanda tanggal perkiraan dari `file_time`).
+    - `ghost.fmt_situation`, `ghost.fmt_util`, dan `replay.build_ghost()["info"]` ("jarak …") → kirim angka mentah (`team_equip`, `bomb_planted`, granat, `distance`).
+    - Label dan definisi metrik di `coach.METRICS`/`coach.TAG_DEFS` ikut bahasa prompt (6.4).
 
 ## 3. Kondisi awal (diukur 15 Des 2026, 20 demo)
 
@@ -63,7 +72,7 @@ data/ (Parquet, tidak berubah)        demos/ (.dem/.zst, tidak berubah)
 src/road_to_donk/          analisis (tidak berubah)
 src/road_to_donk/api/      baru: FastAPI
   app.py                   app, mount static, startup
-  routes/                  matches, match, progress, benchmark, replay, ghost, coach, ingest
+  routes/                  matches, match, progress, benchmark, replay, maps, ghost, coach, faceit, ingest
   schemas.py               model Pydantic untuk respons (sumber tipe TypeScript)
   jobs.py                  antrean ingest (subprocess, satu per satu, status in-memory)
   static/                  hasil build React (tidak di-commit; lihat 6.8)
@@ -75,7 +84,7 @@ src/road_to_donk/dashboard/   Streamlit, dihapus di 6.7
 
 - **React + TypeScript + Vite.** TypeScript karena kontrak data cukup banyak dan tipe bisa dibuat otomatis dari OpenAPI FastAPI (`openapi-typescript`), sehingga backend dan frontend tidak diam-diam berbeda.
 - **TanStack Query** untuk fetch dan cache, **React Router** untuk halaman dan URL OBS.
-- **Library grafik** dipilih di tahap 6.2 (kandidat: Recharts, ECharts). Kriteria: rapi di 1920×1080, label Bahasa Indonesia, warna jkowi vs donk konsisten dengan grafik matplotlib sekarang.
+- **Library grafik** dipilih di tahap 6.2 (kandidat: Recharts, ECharts). Kriteria: rapi di 1920×1080, format angka dan tanggal per locale (`en`/`id`, mis. `0.5` vs `0,5`), warna jkowi vs donk konsisten dengan grafik matplotlib sekarang.
 - **Radar replay** tetap canvas 2D sendiri (port dari `replay_player.html`), bukan library peta. Beban kecil: ±10 pemain × 16 Hz × ±115 detik ≈ 18 ribu titik per ronde.
 
 ### Endpoint awal (dipetakan ke fungsi yang sudah ada)
@@ -88,15 +97,28 @@ src/road_to_donk/dashboard/   Streamlit, dihapus di 6.7
 | `POST /api/matches/{demo_id}/coach` | `coach.review` (**berbayar**, butuh konfirmasi eksplisit di UI) | Review match |
 | `GET /api/progress` | tren per match (`report`) | Progres |
 | `GET /api/benchmark?map=&weapon=&appear=` | `benchmark` | Saya vs donk |
-| `GET /api/replay/{demo_id}/{round}` | `dashboard/replay.py` (sudah lazy per ronde, 16 Hz) | Radar replay |
+| `GET /api/replay/{demo_id}/{round}` | `dashboard/replay.py` (sudah lazy per ronde, 16 Hz), tanpa gambar radar | Radar replay |
+| `GET /api/maps/{map}/radar.png?lower=` | `awpy.data.radar_path` | Radar replay |
 | `GET /api/ghost/{demo_id}/{engagement_id}` | `ghost` + `replay.ghost_to_replay_tick` | Radar replay |
-| `GET /api/demos/pending`, `POST /api/ingest`, `GET /api/jobs/{id}` | `pipeline.discover`, `importer`, `jobs.py` | Ingest demo |
+| `GET /api/faceit/elo`, `GET /api/faceit/history` | `faceit.elo_history`, `faceit.history` | Match, Progres |
+| `POST /api/faceit/sync` | `faceit.sync` (butuh `FACEIT_API_KEY`) | Ingest demo |
+| `GET /api/demos/pending`, `POST /api/ingest`, `GET /api/jobs/{id}` | `pipeline.discover`, `jobs.py` | Ingest demo |
+| `POST /api/demos/upload` | tulis ke `demos/` atau `demos/pro/`, lalu antre ingest | Ingest demo |
+| `POST /api/import` | `importer.import_new` (arsip `.rar` demo turnamen), lalu antre ingest | Ingest demo |
 
-Logika yang sekarang ada di `dashboard/common.py` dan `dashboard/replay.py` dipindah ke modul non-Streamlit (mis. `road_to_donk/views.py` dan `road_to_donk/replay.py`) supaya bisa dipakai API dan Streamlit sekaligus selama transisi.
+Endpoint yang bergantung pada pemain menerima parameter `player` (default dari `config`, sekarang `jkowi`), tidak memakai `PLAYER`/`"jkowi"` yang di-hardcode. Halaman Radar replay sekarang sudah bisa memilih donk sebagai pemain, dan 6.8 memindahkan identitas ke file konfigurasi; dengan parameter sejak awal, skema API tidak perlu berubah nanti.
+
+Logika yang sekarang ada di `dashboard/common.py` dan `dashboard/replay.py` dipindah ke modul non-Streamlit (mis. `road_to_donk/views.py` dan `road_to_donk/replay.py`) supaya bisa dipakai API dan Streamlit sekaligus selama transisi. `render_html` dan `replay_player.html` tetap di `dashboard/` karena khusus Streamlit.
+
+**Cache di API.** Streamlit memakai `st.cache_data` dengan kunci `common.data_version()` (mtime file gabungan). API butuh pengganti: cache in-memory kecil (mis. dict per fungsi) dengan kunci yang sama, dicek setiap request. Tanpa cache, `kills_per_match` membaca `kills` dan `rounds` semua demo di setiap request dan target <200 ms lewat begitu jumlah demo bertambah. Setiap proses anak ingest memanggil `store.rebuild_combined()` (lewat CLI `ingest`), jadi mtime berubah dan cache otomatis basi; tidak perlu invalidasi manual.
+
+**Path data.** `config.DATA_DIR`/`DEMOS_DIR` relatif terhadap direktori kerja (`Path("data")`). Server yang dijalankan dari folder lain diam-diam tampil "belum ada data". Path di-resolve dari root proyek (atau konfigurasi, 6.8).
 
 ## 5. Tahapan
 
 Perkiraan dalam hari kerja efektif, dikerjakan di sela main. Setiap tahap: satu tugas per langkah, tunjukkan hasil, commit kecil (aturan `CLAUDE.md`).
+
+Total 6.0–6.7 ±17,5–23,5 hari efektif, ditambah 6.8 ±3–5 hari. Bila dikerjakan di sela main, perkirakan ±1,5–2 bulan kalender, bukan "beberapa minggu".
 
 ### 6.0 Persiapan (±0,5 hari)
 - Pasang Node LTS untuk pengembangan. Tambah `web/node_modules/`, `web/dist/`, dan `src/road_to_donk/api/static/` ke `.gitignore`.
@@ -105,18 +127,22 @@ Perkiraan dalam hari kerja efektif, dikerjakan di sela main. Setiap tahap: satu 
 Selesai bila: `uv run` dan `npm run dev` jalan di mesin Zidan.
 
 ### 6.1 Lapisan API (±3–4 hari)
-- Pindahkan logika baca data dari `dashboard/common.py` dan `dashboard/replay.py` ke modul non-Streamlit. Streamlit memakai modul baru itu (tidak ada perubahan tampilan).
-- FastAPI dengan endpoint read-only di bagian 4 dan skema Pydantic per respons.
+- Pindahkan logika baca data dari `dashboard/common.py` dan `dashboard/replay.py` ke modul non-Streamlit. Streamlit memakai modul baru itu (tidak ada perubahan tampilan). Perbarui import di `tests/test_replay.py`.
+- Ganti teks Indonesia di data dengan field terstruktur (daftar di bagian 2). Report Markdown dan Streamlit tetap menampilkan kalimat yang sama.
+- FastAPI dengan endpoint di bagian 4 dan skema Pydantic per respons, termasuk parameter `player`.
+- Cache API berkunci `data_version()` dan resolve path data dari root proyek (bagian 4).
+- Gambar radar lewat endpoint sendiri dengan header cache, bukan base64 di payload replay (sekarang `_map()` menyisipkan PNG ±100–220 KB, dua kali untuk Nuke/Train/Vertigo, di setiap ronde).
+- Keamanan: cek header `Host`, POST wajib JSON, ingest hanya menerima `demo_id` dari daftar pending (bagian 2). Test bahwa request dengan `Host` asing dan POST non-JSON ditolak.
 - `jobs.py`: ingest sebagai proses anak, satu per satu, status (antre, jalan, selesai, gagal + pesan) yang bisa di-poll.
-- `road-to-donk serve` menjalankan API di 127.0.0.1 (Streamlit tetap lewat `dashboard`).
+- `road-to-donk serve` menjalankan API di 127.0.0.1 (Streamlit tetap lewat `dashboard`). `serve` hanya untuk masa transisi; di 6.7 `dashboard` menjalankan FastAPI + React dan `serve` dihapus, supaya pengguna hanya kenal satu perintah.
 - Test dengan `fastapi.testclient` di atas data sintetis kecil, tanpa demo.
-- Ukur ulang: RAM proses API saat idle dan setelah membuka replay, ukuran payload replay per ronde, puncak RAM parse demo terbesar.
+- Ukur ulang: RAM proses API saat idle dan setelah membuka replay, ukuran payload replay per ronde (tanpa radar), puncak RAM parse demo terbesar.
 
-Selesai bila: semua data yang dipakai 6 halaman Streamlit tersedia lewat API; Streamlit masih jalan; test lulus; angka ukuran dicatat di dokumen ini.
+Selesai bila: semua data yang dipakai 6 halaman Streamlit tersedia lewat API, tanpa teks Indonesia di respons; Streamlit masih jalan; test lulus; angka ukuran dicatat di dokumen ini.
 
 ### 6.2 Kerangka frontend (±2 hari)
 - Vite + React + TypeScript di `web/`, routing, layout, navigasi, token warna (jkowi, donk, ghost ungu seperti sekarang).
-- i18n: library terjemahan (kandidat: react-i18next), file `web/src/locales/en.json` dan `id.json`, pemilih bahasa, format angka per locale (`0.5` vs `0,5`). Label tag kematian dan nama metrik pindah dari `match_report.TAG_LABEL` (Indonesia) ke file terjemahan. Test yang gagal bila sebuah kunci ada di satu bahasa tapi tidak di bahasa lain.
+- i18n: library terjemahan (kandidat: react-i18next), file `web/src/locales/en.json` dan `id.json`, pemilih bahasa, format angka per locale (`0.5` vs `0,5`). Label tag kematian dan nama metrik pindah dari `match_report.TAG_LABEL` dan `dashboard/common.TAG_ID` (Indonesia) ke file terjemahan, begitu juga kalimat catatan kematian, label situasi ghost, dan hasil match (bagian 2). Test yang gagal bila sebuah kunci ada di satu bahasa tapi tidak di bahasa lain.
 - Tipe TypeScript dibuat dari OpenAPI. Lapisan fetch dengan TanStack Query.
 - Pilih library grafik (kriteria di bagian 4).
 - Mode dev: Vite proxy ke API. Mode biasa: FastAPI menyajikan `web/dist`.
@@ -128,17 +154,18 @@ Selesai bila: satu halaman contoh (daftar match) tampil dengan data asli lewat A
 - Overlay ghost donk: pilih engagement lalu salah satu dari 3 situasi terdekat, track donk ungu putus-putus, catatan "kurang mirip".
 - Tombol salin `demo_gototick` untuk tick yang sedang tampil.
 
-Selesai bila: semua fitur halaman Radar replay Streamlit ada; animasi mulus di 1920×1080; escape nama pemain tetap ditest (setara `test_replay.py`).
+Selesai bila: semua fitur halaman Radar replay Streamlit ada; animasi mulus di 1920×1080; nama pemain (input dari demo orang lain) selalu dirender sebagai teks (JSX atau `fillText` canvas), tidak pernah lewat `dangerouslySetInnerHTML`, dan ini ditest. Pengganti test escape `<` di `test_replay.py`, yang hanya relevan untuk HTML Streamlit.
 
 ### 6.4 Review match + AI coach (±2–3 hari)
 - Ringkasan metrik match vs match lain vs donk, tabel ronde, kematian bertag urut prioritas, tautan ke replay di tick kematian.
 - Bagian AI coach: tampilkan cache; tombol buat review menampilkan perkiraan biaya (`COACH_COST_HINT`) dan meminta konfirmasi sebelum `POST`.
 - Review coach mengikuti bahasa UI: bahasa jadi parameter prompt (sekarang prompt mewajibkan Bahasa Indonesia) dan bagian dari kunci cache, supaya review Inggris dan Indonesia tidak saling menimpa. Mengubah prompt berarti menaikkan `COACH_INPUT_VERSION` dan dicatat di log keputusan.
+- Migrasi cache coach: `coach.cache_path(demo_id, model)` sekarang tanpa bahasa. Review lama yang tidak punya bahasa dianggap `id`, supaya review berbayar yang sudah ada tetap terbaca.
 
 Selesai bila: setara halaman Review match Streamlit, termasuk coach.
 
 ### 6.5 Halaman lain (±3–4 hari)
-- Match (daftar), Progres (tren per match), Saya vs donk (filter map/senjata/appear), Ingest demo (daftar demo baru, tombol proses dan import, progres job dari `jobs.py`).
+- Match (daftar), Progres (tren per match), Saya vs donk (filter map/senjata/appear), Ingest demo (daftar demo baru, tombol proses, upload demo ke `demos/` atau `demos/pro/`, import arsip `.rar` turnamen, sync FACEIT bila ada API key, progres job dari `jobs.py`). Match dan Progres menampilkan Elo dan match FACEIT yang demonya belum diunduh, seperti sekarang.
 
 Selesai bila: alur demo baru -> tombol proses -> review match berjalan tanpa terminal selain menyalakan server (kriteria Phase 3, sekarang di React).
 
@@ -151,7 +178,7 @@ Selesai bila: keempat tampilan terlihat benar di OBS pada 1080p.
 
 ### 6.7 Paritas dan lepas Streamlit (±1–2 hari)
 - Checklist paritas per halaman (fitur Streamlit vs React).
-- `road-to-donk dashboard` menjalankan FastAPI + React. Hapus `dashboard/` Streamlit dan dependency `streamlit`.
+- `road-to-donk dashboard` menjalankan FastAPI + React; hapus perintah `serve`. Hapus `dashboard/` Streamlit (termasuk `render_html`, `replay_player.html`, dan test escape-nya) dan dependency `streamlit`.
 - Perbarui `README.md`, `CLAUDE.md`, roadmap (tabel status + ringkasan hasil Phase 6).
 
 Selesai bila: Streamlit hilang dari kode dan dependency, test lulus, Zidan sudah memakai versi React untuk minimal satu sesi main.
@@ -173,8 +200,8 @@ Selesai bila: orang lain bisa clone, isi konfigurasi, import demonya sendiri, da
 | Bagian | Target | Cara |
 |---|---|---|
 | Proses API idle | < 300 MB RAM | Tidak memuat `ticks`/`pairs` utuh; tabel gabungan kecil boleh di-cache |
-| Respons halaman (selain replay) | < 200 ms | Tabel gabungan ±170 KB, dibaca Polars dalam milidetik |
-| Payload replay | satu ronde per request, target ±1–2 MB (ukur di 6.1) | `scan_parquet` + filter ronde + 16 Hz seperti sekarang; kirim kolom sebagai array, bukan objek per titik |
+| Respons halaman (selain replay) | < 200 ms | Tabel gabungan ±170 KB, dibaca Polars dalam milidetik; hasil olahan (mis. `match_table`, `kills_per_match`) di-cache dengan kunci `data_version()` |
+| Payload replay | satu ronde per request, target ±1–2 MB (ukur di 6.1) | `scan_parquet` + filter ronde + 16 Hz seperti sekarang; kirim kolom sebagai array, bukan objek per titik; gambar radar terpisah dan di-cache browser |
 | Ingest | satu demo per proses anak, tidak paralel | Puncak 3–6 GB di proses anak, dilepas saat selesai |
 | Frontend | animasi replay mulus di 1080p | Canvas 2D + `requestAnimationFrame`; tidak perlu WebGL |
 | Disk | usulan: simpan `.zst` saja setelah ingest (bagian 7) | Pipeline sudah dekompresi sesuai kebutuhan |
@@ -197,3 +224,6 @@ Selesai bila: orang lain bisa clone, isi konfigurasi, import demonya sendiri, da
 - **Kontrak API berubah diam-diam.** Mitigasi: tipe TypeScript dibuat dari OpenAPI; test API di backend.
 - **Puncak RAM parse pada demo besar.** Belum diukur untuk demo terbesar. Mitigasi: ukur di 6.1; proses anak satu per satu.
 - **Lisensi aset map** bisa membatasi rilis publik. Mitigasi: cek di 6.8 sebelum publik, bukan setelahnya.
+- **Halaman web lain memicu endpoint berbayar atau ingest** lewat browser pengguna (form POST lintas situs, DNS rebinding). Mitigasi: cek `Host`, POST wajib JSON, ingest hanya dengan `demo_id` (bagian 2), ditest di 6.1.
+- **Teks Indonesia ikut terkunci di skema API.** Bila `death_note` dan label lain masuk respons apa adanya, versi Inggris butuh perubahan skema. Mitigasi: ubah ke field terstruktur di 6.1, sebelum frontend dibangun.
+- **Jadwal molor.** Total ±21–28 hari efektif termasuk 6.8. Mitigasi: urutan tahap tetap memprioritaskan replay + ghost dan review match; 6.8 boleh ditunda.

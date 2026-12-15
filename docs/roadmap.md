@@ -93,7 +93,7 @@ Kriteria selesai:
 - Test lulus.
 
 **Hasil Phase 1 (15 Des 2026)**
-- `uv run road-to-donk ingest|list|report` (lihat `README.md`). Ingest idempoten per `PIPELINE_VERSION` (saat itu 3; kini 4), ±10–25 detik per demo.
+- `uv run road-to-donk ingest|list|report` (lihat `README.md`). Ingest idempoten per `PIPELINE_VERSION` (saat itu 3; kini 6), ±10–25 detik per demo.
 - Data: 20 demo = jkowi 10 FACEIT, donk 7 FACEIT + 3 pro (Spirit vs FURIA, Major, di `demos/pro/`). 1004 engagement; `engagements.parquet` dan `metrics.parquet` punya baris yang sama (join `engagement_id`).
 - Cek terhadap spike: 5 dari 6 demo spike identik (n engagement, set engaged, median crosshair, TTD, % kecepatan akurat). Inferno `3f23d3ec` +1 engagement: kontak ray-cast putus 77 tick di ronde 4 dan dulu disambung flag spotted (perubahan definisi yang disengaja, lihat log keputusan).
 - 17 unit test (geometri, demo_id, pembentukan engagement dan metrik dari data sintetis). Script spike dipindah ke `scripts/archive/`.
