@@ -153,3 +153,21 @@ def env_value(name: str, env_file: Path = ENV_FILE) -> str | None:
 
 def player_by_steamid(steamid: int) -> Player | None:
     return next((p for p in PLAYERS.values() if p.steamid == steamid), None)
+
+
+# --- Phase 7 G2: win probability ---
+# See winprob.py for the state key, backoff, and edge-case rules.
+# Bump when the state key, buckets, thresholds, or counting rules change: data/models/winprob.parquet
+# is rebuilt on the next load.
+WINPROB_VERSION = 1
+WINPROB_PATH = DATA_DIR / "models" / "winprob.parquet"
+WP_TEAM_SIZE = 5  # alive at freeze end for both teams (empty slots are bot-filled; coaches excluded)
+# Buy class from the team's mean equipment value at freeze end ($, players with equipment > 0, so
+# coaches with 0 are left out). Pistol round (~$800) and saves are eco; AK + helmet + pistol = $3,900,
+# M4 + helmet + pistol = $4,100, so a team mean >= $3,500 is a full buy even with one weaker loadout.
+WP_BUY_ECO_MAX = 1500.0  # mean < this -> eco
+WP_BUY_FULL_MIN = 3500.0  # mean >= this -> full; in between -> force
+# Time bucket edges (seconds). Before a plant: since freeze end (round timer 115 s): early / mid / late.
+# After a plant: since the plant (bomb timer 40 s); >= 30 s means < 10 s left, too late to defuse without a kit.
+WP_TIME_BUCKETS = {"pre_plant": (35.0, 80.0), "post_plant": (15.0, 30.0)}
+WP_MIN_CELL = 30  # state points needed in a cell before it is used; otherwise back off one level
