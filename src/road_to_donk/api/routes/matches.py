@@ -49,7 +49,7 @@ def match_detail(demo_id: str, player: PlayerParam = DEFAULT_PLAYER):
     return {
         "match": m, "playdemo": s["playdemo"], "tick_rate": store.read_meta(demo_id)["tick_rate"],
         "mechanics": s["mechanics"], "death_tags": s["death_tags"], "deaths": s["death_list"],
-        "rounds": R.to_dicts(),
+        "death_summary": s["death_summary"], "rounds": R.to_dicts(),
     }
 
 

@@ -87,3 +87,20 @@ export function labelProgress(deaths: readonly Schemas["Death"][], labels: reado
   }
   return { done, total };
 }
+
+/** Anchor of a death card (by cost_rank), so a summary tile can point at it. */
+export const deathAnchor = (costRank: number) => `death-${costRank}`;
+
+/** Win probability is shown rounded to this many percentage points (config.WP_DISPLAY_STEP, plan G2). */
+export const WP_STEP = 5;
+
+/** A win probability (0-1) as whole percent rounded to WP_STEP, halves up (death_cost.pct_step). */
+export const wpPct = (p: number | null | undefined): number | null => (p == null ? null : Math.floor((p * 100) / WP_STEP + 0.5) * WP_STEP);
+
+/**
+ * The number a death has on this page (cost_rank). The AI coach refers to deaths by `rank` (its input's
+ * priority order, kept so cached reviews stay valid); this maps that number to the page's. Unknown: as is.
+ */
+export function deathNumber(deaths: readonly Schemas["Death"][], coachRank: number): number {
+  return deaths.find((d) => d.rank === coachRank)?.cost_rank ?? coachRank;
+}

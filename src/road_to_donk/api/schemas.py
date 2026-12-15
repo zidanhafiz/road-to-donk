@@ -112,7 +112,10 @@ class DeathFacts(BaseModel):
 
 
 class Death(BaseModel):
-    rank: int = Field(description="1 = most worth rewatching (priority, then round)")
+    """One death of the player. The list is ordered by `cost_rank` (win probability lost, G9a)."""
+    rank: int = Field(description="the death's number in the AI coach input (tag priority, then round); "
+                                  "coach reviews refer to deaths by it")
+    cost_rank: int = Field(description="1 = costliest: position by win probability lost (the list order)")
     round: int
     time: str = Field(description="m:ss since freeze time ended")
     side: Side | None
@@ -125,6 +128,30 @@ class Death(BaseModel):
     facts: DeathFacts
     goto_tick: int = Field(description="5 s before the death, for the demo_gototick console command")
     death_tick: int = Field(description="tick of the death; with the demo it names the death (labels)")
+    wp_before: float | None = Field(description="win probability (0-1) of the player's team just before the "
+                                                "death; null when the death has no win probability (after "
+                                                "the round was decided)")
+    wp_after: float | None = Field(description="the same just after the death")
+    wp_lost: float | None = Field(description="wp_before - wp_after")
+    wp_n: int | None = Field(description="state points in the table cell after the death; null when that "
+                                         "state is terminal (last one alive on the team: round lost)")
+
+
+class DeathCost(BaseModel):
+    cost_rank: int
+    round: int
+    time: str
+    wp_before: float
+    wp_after: float
+    wp_lost: float
+
+
+class DeathSummary(BaseModel):
+    """What the deaths of the match cost in win probability (death_cost.py)."""
+    wp_lost_total: float | None = Field(description="sum of wp_lost over deaths with a win probability: "
+                                                    "rounds lost through deaths in expectation (1 = one round)")
+    deaths_with_wp: int
+    costliest: list[DeathCost] = Field(description="the costliest deaths (config.DEATH_SUMMARY_TOP), costliest first")
 
 
 class RoundRow(BaseModel):
@@ -149,6 +176,7 @@ class MatchDetail(BaseModel):
     mechanics: list[MechanicsRow]
     death_tags: list[TagCompare]
     deaths: list[Death]
+    death_summary: DeathSummary
     rounds: list[RoundRow]
 
 

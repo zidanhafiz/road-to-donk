@@ -7,6 +7,7 @@ import { useMatch, useMatches } from "../api/queries";
 import { translated } from "../i18n/deathNote";
 import { useFormat } from "../i18n/useFormat";
 import { CoachSection } from "../match/CoachSection";
+import { DeathSummaryTiles } from "../match/DeathCost";
 import { DEFAULT_PLAYER, isPlayer, matchHref } from "../match/helpers";
 import { DeathList, DeathTagsTable, type LinkCtx, MechanicsTable, RoundStrip } from "../match/MatchSections";
 import { Card, EmptyState, ErrorNotice, Loading, MapBadge, SelectField, StatTile, Tiles } from "../ui";
@@ -131,6 +132,7 @@ function Review({ d, ctx }: { d: Detail; ctx: LinkCtx }) {
           </>
         }
       >
+        <DeathSummaryTiles summary={d.death_summary} deaths={d.deaths} />
         <DeathList deaths={d.deaths} ctx={ctx} />
       </Card>
     </>

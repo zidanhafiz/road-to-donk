@@ -211,3 +211,8 @@ SNAPSHOT_HZ = 2  # samples per second, from freeze end to round end
 RADAR_MEMORY_SECONDS = 5.0
 MATE_NEAR_UNITS = 800.0  # Hammer units (3D): an alive teammate this close counts in mates_near
 SNAPSHOT_KNOWN_SCALE = 1.0  # NN demo distance: difference in enemies_known / mates_near counted as 1 unit
+
+# --- Phase 7 G9a: death summary ---
+# See death_cost.py. Deaths are ordered by win probability lost (wp_lost), not by DEATH_TAG_WEIGHTS.
+DEATH_SUMMARY_TOP = 3  # costliest deaths listed in the match summary
+WP_DISPLAY_STEP = 5  # win probability is shown rounded to this many percentage points (plan G2)

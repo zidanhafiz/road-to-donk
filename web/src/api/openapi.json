@@ -230,7 +230,13 @@
         "type": "object"
       },
       "Death": {
+        "description": "One death of the player. The list is ordered by `cost_rank` (win probability lost, G9a).",
         "properties": {
+          "cost_rank": {
+            "description": "1 = costliest: position by win probability lost (the list order)",
+            "title": "Cost Rank",
+            "type": "integer"
+          },
           "death_tick": {
             "description": "tick of the death; with the demo it names the death (labels)",
             "title": "Death Tick",
@@ -294,7 +300,7 @@
             "type": "number"
           },
           "rank": {
-            "description": "1 = most worth rewatching (priority, then round)",
+            "description": "the death's number in the AI coach input (tag priority, then round); coach reviews refer to deaths by it",
             "title": "Rank",
             "type": "integer"
           },
@@ -328,10 +334,59 @@
             "description": "m:ss since freeze time ended",
             "title": "Time",
             "type": "string"
+          },
+          "wp_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the same just after the death",
+            "title": "Wp After"
+          },
+          "wp_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "win probability (0-1) of the player's team just before the death; null when the death has no win probability (after the round was decided)",
+            "title": "Wp Before"
+          },
+          "wp_lost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "wp_before - wp_after",
+            "title": "Wp Lost"
+          },
+          "wp_n": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "state points in the table cell after the death; null when that state is terminal (last one alive on the team: round lost)",
+            "title": "Wp N"
           }
         },
         "required": [
           "rank",
+          "cost_rank",
           "round",
           "time",
           "side",
@@ -343,9 +398,51 @@
           "priority",
           "facts",
           "goto_tick",
-          "death_tick"
+          "death_tick",
+          "wp_before",
+          "wp_after",
+          "wp_lost",
+          "wp_n"
         ],
         "title": "Death",
+        "type": "object"
+      },
+      "DeathCost": {
+        "properties": {
+          "cost_rank": {
+            "title": "Cost Rank",
+            "type": "integer"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "time": {
+            "title": "Time",
+            "type": "string"
+          },
+          "wp_after": {
+            "title": "Wp After",
+            "type": "number"
+          },
+          "wp_before": {
+            "title": "Wp Before",
+            "type": "number"
+          },
+          "wp_lost": {
+            "title": "Wp Lost",
+            "type": "number"
+          }
+        },
+        "required": [
+          "cost_rank",
+          "round",
+          "time",
+          "wp_before",
+          "wp_after",
+          "wp_lost"
+        ],
+        "title": "DeathCost",
         "type": "object"
       },
       "DeathFacts": {
@@ -479,6 +576,42 @@
           }
         },
         "title": "DeathFacts",
+        "type": "object"
+      },
+      "DeathSummary": {
+        "description": "What the deaths of the match cost in win probability (death_cost.py).",
+        "properties": {
+          "costliest": {
+            "description": "the costliest deaths (config.DEATH_SUMMARY_TOP), costliest first",
+            "items": {
+              "$ref": "#/components/schemas/DeathCost"
+            },
+            "title": "Costliest",
+            "type": "array"
+          },
+          "deaths_with_wp": {
+            "title": "Deaths With Wp",
+            "type": "integer"
+          },
+          "wp_lost_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "sum of wp_lost over deaths with a win probability: rounds lost through deaths in expectation (1 = one round)",
+            "title": "Wp Lost Total"
+          }
+        },
+        "required": [
+          "wp_lost_total",
+          "deaths_with_wp",
+          "costliest"
+        ],
+        "title": "DeathSummary",
         "type": "object"
       },
       "DeathTagLabel": {
@@ -1600,6 +1733,9 @@
       },
       "MatchDetail": {
         "properties": {
+          "death_summary": {
+            "$ref": "#/components/schemas/DeathSummary"
+          },
           "death_tags": {
             "items": {
               "$ref": "#/components/schemas/TagCompare"
@@ -1648,6 +1784,7 @@
           "mechanics",
           "death_tags",
           "deaths",
+          "death_summary",
           "rounds"
         ],
         "title": "MatchDetail",

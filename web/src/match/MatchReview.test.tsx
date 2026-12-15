@@ -35,10 +35,23 @@ const detail: Schemas["MatchDetail"] = {
     { row: "donk_faceit_map", engaged: 80, xh_med_deg: 2.25, ttd_med_ms: 400, tts_med_ms: 300, pct_acc_speed: 70, pct_edge: 4, pct_duel_win: 60 },
   ],
   death_tags: [{ tag: "crossfire", n_this: 3, deaths_this: 14, pct_this: 21, pct_other_matches: 15, pct_donk_faceit: 10 }],
+  // API order: costliest first. The coach knows the round-12 death as #1 (its priority rank); the page calls it #2.
   deaths: [
-    { rank: 1, round: 12, time: "1:40", side: "T", killer: EVIL, killer_weapon: "awp", headshot: true, kill_type: "enemy",
-      tags: ["lost_first_sight", "crossfire"], priority: 5, facts, goto_tick: 83909, death_tick: 84229 },
+    { rank: 2, cost_rank: 1, round: 5, time: "0:45", side: "T", killer: "Enemy", killer_weapon: "ak47", headshot: false,
+      kill_type: "enemy", tags: [], priority: 0, facts, goto_tick: 30000, death_tick: 30320,
+      wp_before: 0.62, wp_after: 0.18, wp_lost: 0.44, wp_n: 143 },
+    { rank: 1, cost_rank: 2, round: 12, time: "1:40", side: "T", killer: EVIL, killer_weapon: "awp", headshot: true, kill_type: "enemy",
+      tags: ["lost_first_sight", "crossfire"], priority: 5, facts, goto_tick: 83909, death_tick: 84229,
+      wp_before: 0.41, wp_after: 0.12, wp_lost: 0.29, wp_n: null },
   ],
+  death_summary: {
+    wp_lost_total: 0.73,
+    deaths_with_wp: 2,
+    costliest: [
+      { cost_rank: 1, round: 5, time: "0:45", wp_before: 0.62, wp_after: 0.18, wp_lost: 0.44 },
+      { cost_rank: 2, round: 12, time: "1:40", wp_before: 0.41, wp_after: 0.12, wp_lost: 0.29 },
+    ],
+  },
   rounds: [
     { round_num: 1, side: "T", result: "win", kills: 2, died: false, tags: [], death_tick: null, goto_tick: null,
       duels: 3, duels_won: 2, freeze_end_tick: 4767, end_tick: 9096 },
@@ -121,11 +134,30 @@ describe("MatchReview markup", () => {
     expect(html).toContain("donk FACEIT on nuke");
     expect(html).toContain(">2.2<"); // crosshair 2.25 with 1 decimal, halfEven like Python
     expect(html).toContain("3/14");
-    expect(html).toContain("#1 · Round 12 · 1:40");
+    expect(html).toContain("#2 · Round 12 · 1:40");
     expect(html).toContain("Saw first, lost the duel, Caught in a crossfire");
     expect(html).toContain("you saw them 0.55 s first; 2 enemies saw you; not traded (1 teammates alive)");
     expect(html).toContain("demo_gototick 83909");
     expect(html).toContain("playdemo 1-x-1-1");
+  });
+
+  it("orders deaths by win probability lost and sums up what they cost", () => {
+    const html = render("en");
+    const first = html.indexOf('id="death-1"');
+    const second = html.indexOf('id="death-2"');
+    expect(first).toBeGreaterThan(-1);
+    expect(second).toBeGreaterThan(first);
+    expect(html.slice(first, second)).toContain("#1 · Round 5 · 0:45");
+    expect(html.slice(second)).toContain("#2 · Round 12 · 1:40");
+    expect(html).toContain("≈ 0.7 rounds");
+    expect(html).toContain("over 2 deaths");
+    expect(html).toContain('href="#death-1"'); // costliest tile -> its card
+    expect(html).toContain("−40%"); // 60% -> 20%, rounded to 5%
+    expect(html).toContain("60% → 20%");
+    expect(html).toContain("60% before this death, 20% after (from 143 similar game states");
+    expect(html).toContain("40% before this death, 10% after: you were the last one alive");
+    // the coach moment keeps its replay link and shows the page's number
+    expect(html).toMatch(/#2 · Round 12 · 1:40[\s\S]*#2 · Round 12 · 1:40/);
   });
 
   it("links rounds and deaths to the radar replay at the right tick", () => {
@@ -146,7 +178,7 @@ describe("MatchReview markup", () => {
     const html = render("en");
     expect(html).toContain("older prompt or input version");
     expect(html).toContain("failed the number/reference check");
-    expect(html).toContain("(deaths #1)");
+    expect(html).toContain("(deaths #2)"); // the coach's #1 is the page's #2
     expect(html).toContain("claude-sonnet-5-5 (fallback to claude-opus-5-5) · attempts: 2 · tokens in/out: 6,701/2,618");
     // no key: no regenerate control
     expect(html).not.toContain("Regenerate review");
@@ -188,7 +220,8 @@ describe("MatchReview markup", () => {
     const html = render("id", { ...coach, available: true, result: null });
     expect(html).toContain("Belum ada review AI untuk match ini dalam Bahasa Indonesia.");
     expect(html).toContain("Buat review AI (±$0,03)");
-    expect(html).toContain("#1 · Ronde 12 · 1:40");
+    expect(html).toContain("#2 · Ronde 12 · 1:40");
+    expect(html).toContain("≈ 0,7 ronde");
     expect(html).toContain("kamu lihat");
     expect(html).toContain(">2,2<");
   });
