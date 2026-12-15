@@ -34,11 +34,12 @@ from road_to_donk.config import (
 from road_to_donk.match_report import TAG_LABEL, match_summary
 
 # Naikkan bila bentuk/isi input berubah, supaya review lama bisa dibedakan.
-COACH_INPUT_VERSION = 1
+COACH_INPUT_VERSION = 3
 
 METRICS = {
     "engaged": "jumlah engagement di mana pemain menembak ke musuh itu atau memberi damage",
-    "xh_med_deg": "median crosshair error (derajat) saat musuh pertama terlihat, hanya musuh yang muncul "
+    "xh_med_deg": "median crosshair error (derajat) saat musuh pertama terlihat: sudut total antara arah "
+                  "pandang dan musuh (kiri-kanan dan atas-bawah, bukan hanya tinggi), hanya musuh yang muncul "
                   "dekat crosshair (appear crosshair); makin kecil makin baik",
     "ttd_med_ms": "median time-to-damage (ms): dari musuh pertama terlihat sampai damage pertama; makin kecil "
                   "makin baik. Perkiraan dari sudut pandang server, bukan reaction time",
@@ -55,7 +56,9 @@ TAG_DEFS = {
     "seen_from_edge": "pembunuh tidak pernah terlihat, atau pertama terlihat di tepi layar",
     "crossfire": ">= 2 musuh melihat pemain dalam 1 detik sebelum mati",
     "flashed": "pemain sedang terkena flash saat mati",
-    "not_traded": "tidak ada rekan yang membunuh pembunuh dalam 5 detik, padahal masih ada rekan hidup",
+    "not_traded": "tidak ada rekan yang membunuh pembunuh dalam 5 detik, padahal masih ada rekan hidup. "
+                  "Bergantung terutama pada posisi rekan, dan sekitar 70% di semua kelompok termasuk donk, "
+                  "jadi lemah sebagai tanda kesalahan pemain",
 }
 
 
@@ -66,7 +69,10 @@ def coach_input(demo_id: str, player: str = "jkowi") -> dict:
         "version": COACH_INPUT_VERSION,
         "match": {
             "demo_id": s["demo_id"], "map": s["map"], "source": s["source"],
-            "match_no": s["match_no"], "score": f"{s['rounds_won']}-{s['rounds_lost']}",
+            "match_no": s["match_no"],
+            "result": ("menang" if s["rounds_won"] > s["rounds_lost"]
+                       else "kalah" if s["rounds_won"] < s["rounds_lost"] else "seri"),
+            "rounds_won": s["rounds_won"], "rounds_lost": s["rounds_lost"],
             "kills": s["kills"], "deaths": s["deaths"],
         },
         "definitions": {
@@ -95,7 +101,7 @@ def coach_input_json(demo_id: str, player: str = "jkowi") -> str:
 # --- Review oleh Claude ---
 
 # Naikkan bila SYSTEM_PROMPT atau skema CoachReview berubah.
-COACH_PROMPT_VERSION = 1
+COACH_PROMPT_VERSION = 2
 MAX_ATTEMPTS = 2
 
 SYSTEM_PROMPT = """Kamu pelatih CS2 untuk jkowi, pemain FACEIT level rendah yang sedang mengejar level 10 dan \
@@ -114,22 +120,33 @@ Cara menilai:
 - Kesalahan = pola yang didukung data match ini: metrik baris 'Match ini' yang lebih buruk dari baris \
 'Kamu, semua match lain' atau jauh dari donk, dan tag kematian yang lebih sering dari biasanya dan dari donk. \
 Tag yang sama seringnya pada donk bukan prioritas.
+- `not_traded` bukan kesalahan pemain (lihat definisinya): jangan jadikan salah satu dari 3 kesalahan.
 - Tulis tepat 3 kesalahan, urut dari yang paling bisa diperbaiki sendiri dan paling berdampak. Untuk tiap \
-kesalahan, isi `death_ranks` dengan rank kematian di `deaths` yang jadi contohnya (boleh kosong bila \
-kesalahannya dari metrik saja).
+kesalahan isi `evidence_metrics` (kolom metrik yang mendukung) dan `evidence_tags` (tag kematian yang mendukung). \
+`death_ranks` hanya boleh berisi kematian yang punya minimal satu tag dari `evidence_tags`; bila kesalahan hanya \
+dari metrik, `evidence_tags` dan `death_ranks` kosong.
+- Jangan menyimpulkan penyebab kematian di luar tag dan catatan (`note`) kematian itu. Kematian tanpa tag \
+artinya penyebabnya belum diketahui: boleh disarankan untuk ditonton, tapi jangan tebak penyebabnya.
 - Momen tonton ulang: 3 sampai 5 kematian dari `deaths`. Salin `death_rank`, `round`, dan `goto_tick` persis. \
-Jelaskan apa yang harus diperhatikan saat menonton (crosshair, gerakan sebelum menembak, dari mana musuh datang).
-- Latihan minggu ini: 2 atau 3 latihan konkret (mis. map workshop, deathmatch dengan satu fokus), masing-masing \
-untuk satu kesalahan di atas.
+Pilih yang prioritasnya tinggi atau yang jadi contoh kesalahan di atas. Jelaskan apa yang harus diperhatikan \
+saat menonton (crosshair, gerakan sebelum menembak, dari mana musuh datang), berdasarkan tag dan note kematian itu.
+- Latihan minggu ini: 2 atau 3 latihan konkret yang bisa dilakukan sendiri (map workshop seperti aim/prefire/\
+counter-strafe, deathmatch, atau review demo dengan satu fokus), masing-masing untuk satu kesalahan di atas. \
+Deathmatch tidak punya rekan setim, jadi jangan latih hal tim di sana.
 - Data hanya berisi yang ada di JSON. Jangan mengarang posisi, callout, atau utility yang tidak disebut.
 
-Gaya: Bahasa Indonesia santai, sapa dengan "kamu", langsung ke poin. `summary` paling banyak 3 kalimat."""
+Gaya: Bahasa Indonesia santai yang wajar dan benar tata bahasanya, sapa dengan "kamu", langsung ke poin. \
+Istilah CS2 (crosshair, peek, trade, counter-strafe, prefire) boleh tetap bahasa Inggris. Tulis metrik dengan \
+kata biasa, bukan nama kolom (mis. "akurasi tembakan pertama", bukan "pct_acc_speed"). `summary` paling banyak \
+3 kalimat."""
 
 
 class Mistake(BaseModel):
     title: str = Field(description="judul singkat kesalahan")
     explanation: str = Field(description="kenapa ini kesalahan, dengan angka yang dikutip dari input")
-    death_ranks: list[int] = Field(description="rank kematian di `deaths` yang jadi contoh")
+    evidence_metrics: list[str] = Field(description="nama kolom metrik pendukung, mis. pct_acc_speed")
+    evidence_tags: list[str] = Field(description="tag kematian pendukung, mis. moving_shot")
+    death_ranks: list[int] = Field(description="rank kematian contoh; masing-masing harus punya tag dari evidence_tags")
 
 
 class Moment(BaseModel):
@@ -173,6 +190,17 @@ def check_review(r: CoachReview, inp: dict) -> list[str]:
         bad = [k for k in m.death_ranks if k not in deaths]
         if bad:
             problems.append(f"kesalahan '{m.title}' menunjuk rank kematian yang tidak ada: {bad}")
+        if unknown := [t for t in m.evidence_tags if t not in TAG_DEFS]:
+            problems.append(f"kesalahan '{m.title}': tag tidak dikenal {unknown}")
+        if unknown := [c for c in m.evidence_metrics if c not in METRICS]:
+            problems.append(f"kesalahan '{m.title}': metrik tidak dikenal {unknown}")
+        if "not_traded" in m.evidence_tags:
+            problems.append(f"kesalahan '{m.title}': not_traded tidak boleh jadi dasar kesalahan")
+        if not m.evidence_tags and not m.evidence_metrics:
+            problems.append(f"kesalahan '{m.title}' tanpa bukti (evidence_metrics dan evidence_tags kosong)")
+        untagged = [k for k in m.death_ranks if k in deaths and not set(deaths[k]["tags"]) & set(m.evidence_tags)]
+        if untagged:
+            problems.append(f"kesalahan '{m.title}': kematian {untagged} tidak punya tag {m.evidence_tags}")
     for m in r.moments:
         d = deaths.get(m.death_rank)
         if d is None:
@@ -224,8 +252,8 @@ def _ask(client, inp_json: str, feedback: list[str], model: str, effort: str):
     return resp
 
 
-def cache_path(demo_id: str):
-    return COACH_DIR / f"{demo_id}.json"
+def cache_path(demo_id: str, model: str = COACH_MODEL):
+    return COACH_DIR / f"{demo_id}.{model}.json"
 
 
 def review(demo_id: str, player: str = "jkowi", *, force: bool = False,
@@ -233,7 +261,7 @@ def review(demo_id: str, player: str = "jkowi", *, force: bool = False,
     """Review match oleh Claude. Dari cache bila sudah ada (kecuali force)."""
     inp = coach_input(demo_id, player)
     demo_id = inp["match"]["demo_id"]
-    path = cache_path(demo_id)
+    path = cache_path(demo_id, model)
     if path.exists() and not force:
         return json.loads(path.read_text(encoding="utf-8")) | {"cached": True}
 
@@ -265,7 +293,8 @@ def review(demo_id: str, player: str = "jkowi", *, force: bool = False,
 def render_md(out: dict) -> str:
     r, m = out["review"], out["input"]["match"]
     deaths = {d["rank"]: d for d in out["input"]["deaths"]}
-    lines = [f"# Review AI coach: {m['demo_id']} ({m['map']}, {m['score']}, K/D {m['kills']}/{m['deaths']})", ""]
+    lines = [f"# Review AI coach: {m['demo_id']} ({m['map']}, {m['result']} {m['rounds_won']}-{m['rounds_lost']}, "
+             f"K/D {m['kills']}/{m['deaths']})", ""]
     if not out["passed"]:
         lines += ["> **Peringatan:** review ini tidak lolos cek angka/rujukan. Masalah:", ">"]
         lines += [f"> - {p}" for p in out["attempts"][-1]["problems"]] + [""]
@@ -291,6 +320,8 @@ def render_md(out: dict) -> str:
 
 def write_md(out: dict):
     COACH_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    path = COACH_OUTPUT_DIR / f"{out['demo_id']}.md"
+    # model default -> <demo_id>.md; model lain (perbandingan) -> <demo_id>.<model>.md
+    suffix = "" if out["model"] == COACH_MODEL else f".{out['model']}"
+    path = COACH_OUTPUT_DIR / f"{out['demo_id']}{suffix}.md"
     path.write_text(render_md(out), encoding="utf-8")
     return path

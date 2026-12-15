@@ -35,7 +35,7 @@ def test_no_other_player_names(summary):
 
 def test_numbers_pass_through(summary):
     c = coach.coach_input("abcd1234")
-    assert c["match"]["score"] == "13-9"
+    assert (c["match"]["result"], c["match"]["rounds_won"], c["match"]["rounds_lost"]) == ("menang", 13, 9)
     assert c["mechanics"] == summary["mechanics"]
     assert [d["goto_tick"] for d in c["deaths"]] == [5000, 9000]
     assert set(c["definitions"]["death_tags"]) == set(coach.TAG_DEFS)
@@ -47,10 +47,16 @@ def test_nan_rejected(summary):
         coach.coach_input_json("abcd1234")
 
 
+def _mistake(title, **kw):
+    base = dict(title=title, explanation="xh 2.5 derajat", evidence_metrics=["xh_med_deg"],
+                evidence_tags=["moving_shot"], death_ranks=[1])
+    return coach.Mistake(**(base | kw))
+
+
 def _review(**kw):
     base = dict(
         summary="Match oke, skor 13-9.",
-        mistakes=[coach.Mistake(title=f"k{i}", explanation="xh 2.5 derajat", death_ranks=[1]) for i in range(3)],
+        mistakes=[_mistake(f"k{i}") for i in range(3)],
         moments=[coach.Moment(death_rank=1, round=4, goto_tick=5000, what_to_watch="lihat crosshair")],
         drills=[coach.Drill(name="dm", how="20 menit, 3x seminggu", for_mistake="k0"),
                 coach.Drill(name="prefire", how="10 menit", for_mistake="k1")],
@@ -83,3 +89,18 @@ def test_check_moment_must_match_death(summary):
 def test_check_counts(summary):
     p = coach.check_review(_review(mistakes=[], drills=[]), coach.coach_input("abcd1234"))
     assert any("3 kesalahan" in x for x in p) and any("latihan" in x for x in p)
+
+
+def test_check_death_must_carry_evidence_tag(summary):
+    # kematian rank 2 tidak punya tag: tidak boleh dijadikan contoh kesalahan
+    r = _review(mistakes=[_mistake("a", death_ranks=[1, 2]), _mistake("b"), _mistake("c")])
+    p = coach.check_review(r, coach.coach_input("abcd1234"))
+    assert len(p) == 1 and "[2]" in p[0]
+
+
+def test_check_not_traded_and_unknown_evidence(summary):
+    r = _review(mistakes=[_mistake("a", evidence_tags=["not_traded"], death_ranks=[]),
+                          _mistake("b", evidence_metrics=["kd_ratio"]),
+                          _mistake("c", evidence_metrics=[], evidence_tags=[], death_ranks=[])])
+    p = " | ".join(coach.check_review(r, coach.coach_input("abcd1234")))
+    assert "not_traded" in p and "kd_ratio" in p and "tanpa bukti" in p
