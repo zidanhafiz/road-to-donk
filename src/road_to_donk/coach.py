@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field
 from road_to_donk.config import (
     COACH_DIR,
     COACH_EFFORT,
+    COACH_FALLBACK_MODELS,
     COACH_KEY_ENV,
     COACH_MODEL,
     COACH_OUTPUT_DIR,
@@ -235,16 +236,16 @@ def _ask(client, inp_json: str, feedback: list[str], model: str, effort: str):
     if feedback:
         content += ("\n\nReview sebelumnya ditolak karena:\n- " + "\n- ".join(feedback)
                     + "\nTulis ulang review dengan memperbaiki semua masalah di atas.")
-    resp = client.messages.parse(
-        model=model,
-        max_tokens=16000,
-        system=SYSTEM_PROMPT,
-        output_config={"effort": effort},
-        messages=[{"role": "user", "content": content}],
-        output_format=CoachReview,
-    )
+    kw = dict(model=model, max_tokens=16000, system=SYSTEM_PROMPT, output_config={"effort": effort},
+              messages=[{"role": "user", "content": content}], output_format=CoachReview)
+    if model in COACH_FALLBACK_MODELS:
+        # Bila model menolak (refusal), server mengulang request di model cadangan pilihan Anthropic.
+        resp = client.beta.messages.parse(**kw, betas=["server-side-fallback-2026-07-01"], fallbacks="default")
+    else:
+        resp = client.messages.parse(**kw)
     if resp.stop_reason == "refusal":
-        raise RuntimeError(f"model menolak (request {resp._request_id})")
+        cat = resp.stop_details.category if resp.stop_details else None
+        raise RuntimeError(f"model menolak (kategori {cat}, request {resp._request_id})")
     if resp.stop_reason == "max_tokens":
         raise RuntimeError(f"jawaban terpotong di max_tokens (request {resp._request_id})")
     if resp.parsed_output is None:
@@ -272,7 +273,7 @@ def review(demo_id: str, player: str = "jkowi", *, force: bool = False,
         resp = _ask(client, inp_json, feedback, model, effort)
         r = resp.parsed_output
         feedback = check_review(r, inp)
-        attempts.append({"request_id": resp._request_id, "problems": feedback,
+        attempts.append({"request_id": resp._request_id, "served_by": resp.model, "problems": feedback,
                          "input_tokens": resp.usage.input_tokens, "output_tokens": resp.usage.output_tokens})
         if not feedback:
             break

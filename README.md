@@ -50,9 +50,10 @@ LLM_API_KEY=sk-ant-...
 `road-to-donk coach` mengirim ringkasan match (angka hasil kode, tanpa nickname pemain lain)
 ke Claude dan menulis review: 3 kesalahan terbesar, momen tonton ulang dengan `demo_gototick`,
 dan latihan minggu ini. Setiap angka di review dicek otomatis terhadap data match; review yang
-tidak lolos diulang sekali, lalu ditandai bila tetap gagal. Model default `claude-haiku-5-5`
-(±$0,003 per match), diatur di `config.py`. Review disimpan di `data/coach/` dan tidak dibuat
-ulang tanpa `--force`.
+tidak lolos diulang sekali, lalu ditandai bila tetap gagal. Model default `claude-sonnet-5-5`
+(±$0,03 per match), diatur di `config.py`; `--model claude-haiku-5-5` lebih murah (±$0,003)
+tapi reviewnya lebih dangkal. Review disimpan di `data/coach/` per model dan tidak dibuat ulang
+tanpa `--force`. Review model non-default ditulis ke `output/coach/<demo_id>.<model>.md`.
 
 ## Pemakaian (CLI)
 

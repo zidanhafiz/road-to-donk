@@ -98,9 +98,12 @@ DEATH_TAG_WEIGHTS = {
 }
 
 # --- AI coach (lihat coach.py) ---
-# Mulai dari Haiku (murah); naikkan ke Sonnet bila kualitas review kurang (roadmap Phase 4).
-COACH_MODEL = "claude-haiku-5-5"
+# Sonnet 5.5: review lebih jujur soal bukti dan latihan lebih konkret daripada Haiku 5.5
+# (perbandingan 15 Des 2026, ±$0,03 vs ±$0,003 per match). Haiku tetap bisa dipakai via --model.
+COACH_MODEL = "claude-sonnet-5-5"
 COACH_EFFORT = "medium"  # low | medium | high | xhigh | max
+# Model yang mendukung server-side fallback bila model menolak (refusal). Haiku 5.5 tidak.
+COACH_FALLBACK_MODELS = ("claude-sonnet-5-5", "claude-opus-5-5")
 COACH_KEY_ENV = "LLM_API_KEY"  # nama variabel API key Anthropic di .env
 COACH_DIR = DATA_DIR / "coach"  # cache review JSON (berbayar, jangan dibuat ulang tanpa --force)
 COACH_OUTPUT_DIR = OUTPUT_DIR / "coach"
