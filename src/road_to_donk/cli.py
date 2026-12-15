@@ -1,4 +1,4 @@
-"""Entry point: `road-to-donk ingest|report|list`."""
+"""Entry point: `road-to-donk import|ingest|report|list|coach|dashboard`."""
 
 from __future__ import annotations
 
@@ -9,6 +9,15 @@ from pathlib import Path
 import polars as pl
 
 from road_to_donk.config import DEMOS_DIR, PLAYERS, SOURCES
+
+
+def _import(args) -> int:
+    from road_to_donk import importer
+
+    created = importer.import_new(Path(args.inbox))
+    print(f"{len(created)} demo baru dari arsip; lanjut ingest semua demo yang belum diproses")
+    args.demos, args.player, args.source, args.force = [], None, None, False
+    return _ingest(args)
 
 
 def _ingest(args) -> int:
@@ -114,6 +123,10 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8", errors="replace")
     ap =argparse.ArgumentParser(prog="road-to-donk", description="Analisis demo CS2: jkowi vs donk.")
     sub = ap.add_subparsers(dest="cmd", required=True)
+
+    pm = sub.add_parser("import", help="ekstrak arsip HLTV (.rar) di demos/ ke demos/pro/, lalu ingest semua demo baru")
+    pm.add_argument("--inbox", default=str(DEMOS_DIR), help="folder yang dicek untuk .rar (default: demos/)")
+    pm.set_defaults(fn=_import)
 
     pi = sub.add_parser("ingest", help="proses demo baru (default: semua di demos/, rekursif)")
     pi.add_argument("demos", nargs="*", help="file .dem atau .dem.zst")
