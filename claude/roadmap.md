@@ -156,7 +156,7 @@ Kriteria selesai: alur upload/ingest demo → buka dashboard → lihat review ma
 - Input = `match_report.match_summary()` dalam bentuk JSON plus definisi metrik dan tag, tanpa nickname pemain lain (`COACH_INPUT_VERSION` 3). Output terstruktur (`CoachReview`, Pydantic): 3 kesalahan terbesar dengan bukti tag/metrik, momen tonton ulang dengan `demo_gototick`, dan latihan minggu ini.
 - `check_review()` menegakkan aturan angka dan momen (lihat log keputusan). Bila gagal, review diulang sekali; bila tetap gagal, disimpan dengan `passed=false`.
 - Model default `claude-sonnet-5-5` (effort medium, ±$0,03 per match) dengan server-side fallback. Haiku tetap bisa lewat `--model` (±$0,003, lebih dangkal). Batch API belum dipakai.
-- Review di-cache per model di `data/coach/<demo_id>.json`, ditulis ke `output/coach/` (tidak di-commit). API key `LLM_API_KEY` di `.env`.
+- Review di-cache per model di `data/coach/<demo_id>.<model>.json`, ditulis ke `output/coach/` (tidak di-commit). API key `LLM_API_KEY` di `.env`.
 - 35 unit test lulus (termasuk `test_coach.py`).
 - Belum: ghost donk (vektor konteks + nearest neighbor + tampilan di radar replay).
 
