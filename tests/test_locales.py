@@ -56,3 +56,18 @@ def test_every_death_fact_has_a_sentence(loc):
     }
     assert set(used_by_fact) == set(DeathFacts.model_fields)
     assert set(used_by_fact.values()) <= set(loc["death"])
+
+
+def test_game_review_keys(loc):
+    # review.py / moments.py send these stable keys; the Replay page's Game Review shows each one
+    from road_to_donk.moments import GRENADE_WEAPON, LABELS, TYPES
+    from road_to_donk.review import CONTEXT_KEYS, REASON_KEYS
+    from road_to_donk.winprob import EVENTS
+
+    g = loc["gameReview"]
+    assert set(g["label"]) == set(LABELS)
+    assert set(g["type"]) == set(TYPES)
+    assert set(g["reason"]) == set(REASON_KEYS)
+    assert set(g["context"]) == set(CONTEXT_KEYS)
+    assert set(g["event"]) == set(EVENTS)
+    assert set(g["grenade"]) == set(GRENADE_WEAPON.values())

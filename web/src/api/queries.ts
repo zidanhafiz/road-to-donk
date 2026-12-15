@@ -12,6 +12,8 @@ export const keys = {
   ghosts: (demoId: string, player?: string, round?: number) =>
     [...keys.all, "ghosts", demoId, player ?? "default", round ?? "all"] as const,
   replay: (demoId: string, round: number, p: ReplayParams) => [...keys.all, "replay", demoId, round, p] as const,
+  review: (demoId: string, player?: string, round?: number) =>
+    [...keys.all, "review", demoId, player ?? "default", round ?? "all"] as const,
   progress: (player?: string) => [...keys.all, "progress", player ?? "default"] as const,
   benchmark: (f: BenchmarkFilters) => [...keys.all, "benchmark", f] as const,
   faceit: () => [...keys.all, "faceit"] as const,
@@ -93,6 +95,28 @@ export const useReplay = (demoId: string | undefined, round: number | undefined,
           params: { path: { demo_id: demoId!, round_num: round! }, query: p },
         }),
       ),
+  });
+
+/** Game Review of one round: eval bar steps and the player's moments (Phase 7 G10). */
+export const useRoundReview = (demoId: string | undefined, round: number | undefined, player?: Player) =>
+  useQuery({
+    queryKey: keys.review(demoId ?? "", player, round ?? -1),
+    enabled: !!demoId && round != null,
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/api/review/{demo_id}/{round_num}", {
+          params: { path: { demo_id: demoId!, round_num: round! }, query: { player } },
+        }),
+      ),
+  });
+
+/** Per-round Game Review summary of a match: label counts and the decisive moment per round. */
+export const useMatchReview = (demoId: string | undefined, player?: Player) =>
+  useQuery({
+    queryKey: keys.review(demoId ?? "", player),
+    enabled: !!demoId,
+    queryFn: async () =>
+      unwrap(await api.GET("/api/review/{demo_id}", { params: { path: { demo_id: demoId! }, query: { player } } })),
   });
 
 export const useProgress = (player?: Player) =>

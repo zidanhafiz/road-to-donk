@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { canvasSize, drawFrame } from "./draw";
 import type { Replay } from "./engine";
+import type { FogMode } from "./fog";
 import { useCanvasText, useRadarImages } from "./hooks";
 import { type Clip, type Playhead, step } from "./playback";
 
@@ -18,6 +19,8 @@ export interface RadarCanvasProps {
   width: number;
   height: number;
   className?: string;
+  /** fog of war mode (off when undefined or without fog data) */
+  fog?: FogMode;
   /** called on every drawn frame with the tick shown (keep it cheap: it runs at the display's frame rate) */
   onTick?: (tick: number) => void;
 }
@@ -26,7 +29,7 @@ export interface RadarCanvasProps {
  * The radar replay canvas alone, without controls (OBS views). Plays with requestAnimationFrame;
  * space toggles play/pause and R restarts the clip (OBS "Interact"). Names are drawn with fillText only.
  */
-export function RadarCanvas({ replay: P, clip, autoplay = false, speed = 1, loop = false, width, height, className, onTick }: RadarCanvasProps) {
+export function RadarCanvas({ replay: P, clip, autoplay = false, speed = 1, loop = false, fog, width, height, className, onTick }: RadarCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const head = useRef<Playhead>({ tick: clip.from, heldMs: 0 });
   const [playing, setPlaying] = useState(autoplay);
@@ -36,9 +39,9 @@ export function RadarCanvas({ replay: P, clip, autoplay = false, speed = 1, loop
 
   const redraw = useCallback(() => {
     const ctx = canvasRef.current?.getContext("2d");
-    if (ctx) drawFrame(ctx, P, head.current.tick, radars.current, text);
+    if (ctx) drawFrame(ctx, P, head.current.tick, radars.current, text, { fog });
     onTick?.(head.current.tick);
-  }, [P, radars, text, onTick]);
+  }, [P, radars, text, onTick, fog]);
 
   // A new round or clip: back to the clip start (play state is kept; remount with a key to reset it)
   useEffect(() => {

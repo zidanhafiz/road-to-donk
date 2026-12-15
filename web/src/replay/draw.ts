@@ -10,6 +10,7 @@ import {
   targetSid,
   xOf,
 } from "./engine";
+import { FOG, type FogInfo, type FogMode, fogAt, memoryAlpha } from "./fog";
 
 export const COLORS = {
   CT: "#257de0",
@@ -29,6 +30,11 @@ export interface CanvasText {
   world: string;
   donkEnemy: string;
   donkGhost: string;
+}
+
+/** How to draw a frame. fog: off when undefined or when the payload has no fog data. */
+export interface DrawOptions {
+  fog?: FogMode;
 }
 
 export interface Radars {
@@ -123,13 +129,46 @@ function drawGhost(ctx: CanvasRenderingContext2D, P: Replay, cur: number, text: 
   }
 }
 
+/** An enemy the player only remembers from the radar: a faded dashed ring with "?" at the last known position. */
+function drawLastKnown(ctx: CanvasRenderingContext2D, team: string, name: string, last: NonNullable<FogInfo["last"]>, memoryS: number) {
+  const x = xOf(last.px, last.lvl);
+  const y = last.py;
+  ctx.globalAlpha = memoryAlpha(last.ageS, memoryS);
+  ctx.fillStyle = "rgba(0,0,0,0.45)";
+  ctx.beginPath();
+  ctx.arc(x, y, 12, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.setLineDash([5, 4]);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = teamColor(team);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = "bold 18px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#fff";
+  ctx.fillText("?", x, y + 6);
+  label(ctx, name, x, y - 22, false);
+  ctx.globalAlpha = 1;
+}
+
 /** Draw the round at tick `cur`. */
-export function drawFrame(ctx: CanvasRenderingContext2D, P: Replay, cur: number, radars: Radars, text: CanvasText) {
+export function drawFrame(
+  ctx: CanvasRenderingContext2D,
+  P: Replay,
+  cur: number,
+  radars: Radars,
+  text: CanvasText,
+  opts: DrawOptions = {},
+) {
   const { width: W } = canvasSize(P);
   const two = P.has_lower;
   const step = frameStep(P.frames);
   const me = targetSid(P);
   const bySid = new Map(P.players.map((p) => [p.sid, p]));
+  const fog = opts.fog && P.fog ? P.fog : null;
+  const mode = opts.fog;
+  /** What the player knew about another player (null: fog off, a teammate or the player). */
+  const known = (sid: string, at: number) => (fog ? fogAt(fog, sid, at, P.frames, P.tick_rate) : null);
 
   ctx.clearRect(0, 0, W, RADAR);
   if (radars.upper) ctx.drawImage(radars.upper, 0, 0, RADAR, RADAR);
@@ -155,6 +194,9 @@ export function drawFrame(ctx: CanvasRenderingContext2D, P: Replay, cur: number,
   }
   for (const s of P.shots) {
     if (cur - s.tick >= 0 && cur - s.tick < SHOT_TICKS) {
+      // your view: no shot lines of enemies you could not place
+      const k = mode === "view" ? known(s.s, s.tick) : null;
+      if (k && k.state < FOG.radar) continue;
       const p = bySid.get(s.s);
       const q = p && posAt(p, s.tick, P.frames, step);
       if (q) shotLine(ctx, xOf(q[0], q[4]), q[1], q[2], COLORS.shot);
@@ -164,11 +206,22 @@ export function drawFrame(ctx: CanvasRenderingContext2D, P: Replay, cur: number,
   // the target player comes first in the payload and is drawn last (on top)
   for (let i = P.players.length - 1; i >= 0; i--) {
     const p = P.players[i];
+    const k = p.target ? null : known(p.sid, cur);
+    if (k && mode === "view") {
+      if (k.state === FOG.unknown) continue;
+      if (k.state === FOG.memory) {
+        if (k.last) drawLastKnown(ctx, p.team, p.name, k.last, fog!.memory_s);
+        continue;
+      }
+    }
     const q = posAt(p, cur, P.frames, step);
     if (!q) continue;
     const x = xOf(q[0], q[4]);
     const y = q[1];
     const a = (q[2] * Math.PI) / 180;
+    // reality: an enemy the player did not know about at this moment is drawn faded, as hindsight
+    const hindsight = mode === "reality" && k?.state === FOG.unknown;
+    if (hindsight) ctx.globalAlpha = 0.45;
     if (p.target) {
       // field of view at 4:3 = +-45 degrees horizontally
       ctx.fillStyle = "rgba(255,255,255,0.13)";
@@ -195,7 +248,20 @@ export function drawFrame(ctx: CanvasRenderingContext2D, P: Replay, cur: number,
     ctx.lineWidth = p.target ? 5 : 2;
     ctx.strokeStyle = p.target ? "#fff" : "rgba(0,0,0,0.6)";
     ctx.stroke();
-    label(ctx, p.target ? p.name : `${p.name} ${q[3]}`, x, y - r - 10, p.target);
+    if (hindsight || (mode === "view" && k?.state === FOG.seen)) {
+      // hindsight: dashed ring; your view: solid white ring = you see this enemy yourself
+      ctx.setLineDash(hindsight ? [5, 4] : []);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(x, y, r + 5, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    // your view: an enemy's health is not something the player knew
+    const hp = p.target || (k && mode === "view") ? "" : ` ${q[3]}`;
+    label(ctx, `${p.name}${hp}`, x, y - r - 10, p.target);
+    ctx.globalAlpha = 1;
   }
 
   drawGhost(ctx, P, cur, text);

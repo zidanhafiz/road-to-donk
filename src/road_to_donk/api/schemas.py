@@ -348,6 +348,21 @@ class ReplayGhost(BaseModel):
     distance: float
 
 
+class FogEnemy(BaseModel):
+    """What the target player knew about one enemy, per frame (replay.build_fog)."""
+    sid: str
+    states: str = Field(description="one digit per frame: 0 unknown, 1 radar memory (drawn at the last known "
+                                    "position), 2 on the team radar now, 3 seen by the player (ray-cast)")
+    memory: list[list[float]] = Field(description="[frame, px, py, lvl, tick] where a radar-memory stretch starts or "
+                                                  "its last known position changes; holds until the next entry")
+
+
+class ReplayFog(BaseModel):
+    viewer: str = Field(description="steamid of the player whose knowledge this is (the target)")
+    memory_s: float = Field(description="seconds a radar contact is remembered (RADAR_MEMORY_SECONDS)")
+    enemies: list[FogEnemy]
+
+
 class Replay(BaseModel):
     map: str
     round: int
@@ -366,6 +381,93 @@ class Replay(BaseModel):
     has_lower: bool = Field(description="the map has a lower-level radar (two radars side by side)")
     smoke_r: float = Field(description="smoke radius in radar pixels")
     ghost: ReplayGhost | None
+    fog: ReplayFog | None = Field(description="fog of war of the target player; null when the demo has no "
+                                              "visibility data for this player")
+
+
+# --- Game review (Phase 7 G10, review.py) ----------------------------------------------------
+
+MomentType = Literal["duel", "kill", "death", "plant", "grenade", "no_contact"]
+MomentLabel = Literal["blunder", "mistake", "inaccuracy", "neutral", "great", "good"]
+ParamValue = float | int | str | bool | None
+
+
+class EvalStep(BaseModel):
+    """One step of the eval bar: the player's team win probability from this tick to the next step."""
+    tick: int
+    clock_s: float = Field(description="seconds since freeze end")
+    event: Literal["freeze_end", "kill", "plant", "round_end"]
+    wp: float = Field(description="win probability (0-1) of the player's team; round_end: 1 won, 0 lost")
+    wp_n: int | None = Field(description="state points in the table cell; null for a terminal state")
+    wp_level: int = Field(description="backoff level of the cell (0 = full key); -1 = terminal (decided by rule)")
+    alive_own: int
+    alive_enemy: int
+    bomb_planted: bool
+
+
+class ReviewMoment(BaseModel):
+    """One moment of the player (moments.py). Keys are stable English identifiers; texts are in the locales."""
+    idx: int = Field(description="order within the round")
+    type: MomentType
+    tick: int
+    clock_s: float | None
+    label: MomentLabel
+    evaluated: bool = Field(description="false for grenade and no_contact: nothing in them is judged")
+    reasons: list[str] = Field(description="keys that made the label")
+    context: list[str] = Field(description="other notable facts")
+    params: dict[str, dict[str, ParamValue]] = Field(description="key -> its numbers (reason and context keys)")
+    wp_before: float | None
+    wp_after: float | None
+    wp_delta: float | None = Field(description="wp_after - wp_before (player's team)")
+    wp_n: int | None
+    first_seen_tick: int | None = Field(description="the linked engagement's first-seen tick")
+    goto_tick: int = Field(description="for demo_gototick: REWIND_SECONDS before first-seen (or the moment)")
+    opponent: str | None = Field(description="name of the other player of a kill, death or duel")
+    weapon: str | None
+    grenade: str | None
+    trade: Literal["gave", "received"] | None
+    team_kill: bool
+    after_round_end: bool
+
+
+class RoundReview(BaseModel):
+    demo_id: str
+    round: int
+    player: str
+    player_name: str
+    side: Side | None
+    result: Literal["win", "loss"] | None
+    tick_rate: float
+    steps: list[EvalStep] = Field(description="eval bar; empty for a round without win probability (knife round)")
+    moments: list[ReviewMoment]
+    decisive_idx: int | None = Field(description="idx of the evaluated moment with the largest |wp_delta|")
+
+
+class DecisiveMoment(BaseModel):
+    idx: int
+    type: MomentType
+    label: MomentLabel
+    tick: int
+    clock_s: float | None
+    wp_before: float | None
+    wp_after: float | None
+    wp_delta: float | None
+
+
+class RoundSummary(BaseModel):
+    round: int
+    side: Side
+    result: Literal["win", "loss"]
+    moments: int
+    labels: dict[str, int] = Field(description="label -> count of evaluated moments")
+    decisive: DecisiveMoment | None
+
+
+class MatchReviewSummary(BaseModel):
+    demo_id: str
+    player: str
+    labels: dict[str, int] = Field(description="label -> count of evaluated moments in the match")
+    rounds: list[RoundSummary]
 
 
 # --- Progress, vs donk, FACEIT ---------------------------------------------------------------

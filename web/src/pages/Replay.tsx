@@ -1,11 +1,12 @@
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams, useSearchParams } from "react-router";
-import { useGhosts, useMatch, useMatches, usePlayers, useReplay } from "../api/queries";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { useGhosts, useMatch, useMatchReview, useMatches, usePlayers, useReplay, useRoundReview } from "../api/queries";
 import { translated } from "../i18n/deathNote";
 import { useFormat } from "../i18n/useFormat";
 import { engagementLabel, ghostOptionLabel, groupByEngagement } from "../replay/ghostText";
 import { RadarPlayer } from "../replay/RadarPlayer";
+import { BAD_LABELS, parseReviewOptions, withReviewOptions } from "../review/model";
 import { Ghost, Skull } from "lucide-react";
 import { Card, ErrorNotice, Loading, Notice, PageHeader, SelectField } from "../ui";
 import { ui } from "../ui/helpers";
@@ -19,11 +20,13 @@ const intOrUndefined = (v: string | null | undefined) => (v != null && /^\d+$/.t
 /**
  * Radar replay page. Everything that picks what is shown lives in the URL, so a link (or an OBS
  * browser source) opens the same view: /replay/<demo>/<round>?player=&ghost=<query>&rank=&t=<tick>
+ * plus the Game Review options ?eval=0 (no eval bar), ?moments=0 (no moments panel), ?fog=view.
  */
 export function Replay() {
   const { t } = useTranslation();
   const fmt = useFormat();
   const navigate = useNavigate();
+  const location = useLocation();
   const params = useParams();
   const [search] = useSearchParams();
 
@@ -71,6 +74,23 @@ export function Replay() {
     { player, start, ...(ghost ? { ghost_query: ghost.query_id, ghost_rank: ghost.rank } : {}) },
   );
 
+  const review = useRoundReview(demoId, round, player);
+  const summary = useMatchReview(demoId, player);
+  const reviewOptions = useMemo(() => parseReviewOptions(search), [search]);
+  /** Change review options in place: the other search params (ghost, t, lang) stay. */
+  const setReviewOptions = (patch: Parameters<typeof withReviewOptions>[1]) => {
+    const q = withReviewOptions(search, patch);
+    navigate({ pathname: location.pathname, search: q.toString() ? `?${q}` : "" }, { replace: true });
+  };
+  /** " · blunder ×1, mistake ×2" for the round picker (evaluated moments). */
+  const roundBadge = (rn: number) => {
+    const r = summary.data?.rounds.find((x) => x.round === rn);
+    const parts = BAD_LABELS.filter((l) => (r?.labels[l] ?? 0) > 0).map((l) =>
+      t("gameReview.roundLabels", { label: translated(t, `gameReview.label.${l}`, l), count: r!.labels[l] }),
+    );
+    return parts.length ? ` · ${parts.join(", ")}` : "";
+  };
+
   const deaths = (detail.data?.deaths ?? []).filter((d) => d.round === round);
   const error = players.error ?? matches.error ?? detail.error ?? replay.error;
 
@@ -107,6 +127,7 @@ export function Replay() {
                 result: translated(t, `result.${r.result}`, r.result),
               })}
               {r.died ? " ✕" : ""}
+              {roundBadge(r.round_num)}
             </option>
           ))}
         </SelectField>
@@ -188,8 +209,20 @@ export function Replay() {
         </Notice>
       ) : replay.data ? (
         <div>
-          <RadarPlayer replay={replay.data} />
-          <p className={ui.caption}>{t("replay.help")}</p>
+          <RadarPlayer
+            replay={replay.data}
+            review={review.data ?? null}
+            options={reviewOptions}
+            onOptions={setReviewOptions}
+          />
+          {review.error && (
+            <Notice tone="warning">
+              <p>{t("gameReview.unavailable", { message: review.error.message })}</p>
+            </Notice>
+          )}
+          <p className={ui.caption}>
+            {t("replay.help")} {t("gameReview.help")}
+          </p>
         </div>
       ) : (
         <Card>

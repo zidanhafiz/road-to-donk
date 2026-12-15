@@ -46,6 +46,34 @@
   background: var(--accent-hover);
 }
 
+.bar .toggle[aria-pressed="true"],
+.bar .toggle[aria-checked="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.bar .toggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* two toggles that form one choice (fog of war) */
+.pair {
+  display: inline-flex;
+}
+
+.bar .pair .toggle:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.bar .pair .toggle + .toggle {
+  margin-left: -1px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
 .hud {
   margin-left: auto;
   display: flex;
