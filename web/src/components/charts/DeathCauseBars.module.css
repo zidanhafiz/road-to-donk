@@ -1,0 +1,14 @@
+.grid {
+  display: grid;
+}
+
+.cell {
+  margin: 0;
+  min-width: 0;
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: var(--space-1);
+}
