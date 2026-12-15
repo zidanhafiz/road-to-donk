@@ -2018,6 +2018,55 @@
         "title": "MatchList",
         "type": "object"
       },
+      "MatchReferences": {
+        "properties": {
+          "cases": {
+            "description": "every death by an enemy, in round order; empty for the reference player",
+            "items": {
+              "$ref": "#/components/schemas/RefCase"
+            },
+            "title": "Cases",
+            "type": "array"
+          },
+          "demo_id": {
+            "title": "Demo Id",
+            "type": "string"
+          },
+          "map": {
+            "title": "Map",
+            "type": "string"
+          },
+          "n_ref_demos": {
+            "description": "reference demos searched (own demo excluded)",
+            "title": "N Ref Demos",
+            "type": "integer"
+          },
+          "player": {
+            "title": "Player",
+            "type": "string"
+          },
+          "references_version": {
+            "title": "References Version",
+            "type": "integer"
+          },
+          "seconds": {
+            "description": "build time of the match",
+            "title": "Seconds",
+            "type": "number"
+          }
+        },
+        "required": [
+          "demo_id",
+          "player",
+          "map",
+          "references_version",
+          "n_ref_demos",
+          "seconds",
+          "cases"
+        ],
+        "title": "MatchReferences",
+        "type": "object"
+      },
       "MatchReviewSummary": {
         "properties": {
           "demo_id": {
@@ -2724,6 +2773,931 @@
           "donk_acc_pct"
         ],
         "title": "RecentForm",
+        "type": "object"
+      },
+      "RefAvoidance": {
+        "description": "Similar spots with or without a fight in the choice window (context, never a suggestion).",
+        "properties": {
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "n_avoided": {
+            "title": "N Avoided",
+            "type": "integer"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          },
+          "survived": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Survived"
+          },
+          "survived_contact": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Survived Contact"
+          },
+          "wp_delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wp Delta"
+          },
+          "wp_delta_contact": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wp Delta Contact"
+          }
+        },
+        "required": [
+          "n",
+          "n_avoided",
+          "share",
+          "wp_delta",
+          "survived",
+          "wp_delta_contact",
+          "survived_contact"
+        ],
+        "title": "RefAvoidance",
+        "type": "object"
+      },
+      "RefCase": {
+        "description": "One death of the player with its reference result (references.py, references_match.py).",
+        "properties": {
+          "avoidance": {
+            "$ref": "#/components/schemas/RefAvoidance"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/RefChoiceRow"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "contact_tick": {
+            "title": "Contact Tick",
+            "type": "integer"
+          },
+          "death_tick": {
+            "title": "Death Tick",
+            "type": "integer"
+          },
+          "decision_rule": {
+            "enum": [
+              "still",
+              "fallback",
+              "earliest"
+            ],
+            "title": "Decision Rule",
+            "type": "string"
+          },
+          "decision_tick": {
+            "title": "Decision Tick",
+            "type": "integer"
+          },
+          "examples": {
+            "items": {
+              "$ref": "#/components/schemas/RefExample"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "hindsight": {
+            "$ref": "#/components/schemas/RefHindsight"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceTextItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "killer_steamid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Killer Steamid"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "enum": [
+                  "blunder",
+                  "mistake",
+                  "inaccuracy",
+                  "neutral",
+                  "great",
+                  "good"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "lead_s": {
+            "description": "seconds from the decision point to the contact",
+            "title": "Lead S",
+            "type": "number"
+          },
+          "level": {
+            "description": "L1 / L2 same map, L3 any map without position",
+            "enum": [
+              "L1",
+              "L2",
+              "L3"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "median_distance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Distance"
+          },
+          "moment_idx": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the death moment of G3 in this round",
+            "title": "Moment Idx"
+          },
+          "n": {
+            "description": "similar cases with contact",
+            "title": "N",
+            "type": "integer"
+          },
+          "n_donk": {
+            "title": "N Donk",
+            "type": "integer"
+          },
+          "n_pool": {
+            "description": "similar safe moments with or without contact (avoidance line)",
+            "title": "N Pool",
+            "type": "integer"
+          },
+          "own": {
+            "$ref": "#/components/schemas/RefOwnChoice"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "seconds": {
+            "description": "build time of this case",
+            "title": "Seconds",
+            "type": "number"
+          },
+          "situation": {
+            "$ref": "#/components/schemas/RefSituation"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/RefSuggestion"
+          },
+          "tags": {
+            "description": "death tags",
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "wp_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wp After"
+          },
+          "wp_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wp Before"
+          },
+          "wp_lost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wp Lost"
+          }
+        },
+        "required": [
+          "round",
+          "death_tick",
+          "moment_idx",
+          "label",
+          "wp_before",
+          "wp_after",
+          "wp_lost",
+          "tags",
+          "killer_steamid",
+          "contact_tick",
+          "decision_tick",
+          "decision_rule",
+          "lead_s",
+          "situation",
+          "own",
+          "level",
+          "n",
+          "n_donk",
+          "n_pool",
+          "median_distance",
+          "choices",
+          "avoidance",
+          "suggestion",
+          "examples",
+          "hindsight",
+          "items",
+          "seconds"
+        ],
+        "title": "RefCase",
+        "type": "object"
+      },
+      "RefChoiceRow": {
+        "description": "One choice among the similar cases with contact.",
+        "properties": {
+          "choice": {
+            "enum": [
+              "utility_first",
+              "fall_back",
+              "solo_peek",
+              "team_peek",
+              "hold",
+              "advance",
+              "rotate"
+            ],
+            "title": "Choice",
+            "type": "string"
+          },
+          "ci_hi": {
+            "title": "Ci Hi",
+            "type": "number"
+          },
+          "ci_lo": {
+            "description": "bootstrap interval of the mean (REF_CI)",
+            "title": "Ci Lo",
+            "type": "number"
+          },
+          "few_cases": {
+            "description": "n < REF_MIN_PER_CHOICE: shown, never suggested",
+            "title": "Few Cases",
+            "type": "boolean"
+          },
+          "kill": {
+            "title": "Kill",
+            "type": "number"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "n_donk": {
+            "title": "N Donk",
+            "type": "integer"
+          },
+          "round_won": {
+            "title": "Round Won",
+            "type": "number"
+          },
+          "share": {
+            "title": "Share",
+            "type": "number"
+          },
+          "survived": {
+            "title": "Survived",
+            "type": "number"
+          },
+          "wp_delta": {
+            "description": "mean win probability change",
+            "title": "Wp Delta",
+            "type": "number"
+          }
+        },
+        "required": [
+          "choice",
+          "n",
+          "share",
+          "wp_delta",
+          "ci_lo",
+          "ci_hi",
+          "survived",
+          "kill",
+          "round_won",
+          "n_donk",
+          "few_cases"
+        ],
+        "title": "RefChoiceRow",
+        "type": "object"
+      },
+      "RefExample": {
+        "description": "A candidate of the suggested choice that went well: play it as a ghost from its decision tick.",
+        "properties": {
+          "choice": {
+            "enum": [
+              "utility_first",
+              "fall_back",
+              "solo_peek",
+              "team_peek",
+              "hold",
+              "advance",
+              "rotate"
+            ],
+            "title": "Choice",
+            "type": "string"
+          },
+          "demo_id": {
+            "title": "Demo Id",
+            "type": "string"
+          },
+          "distance": {
+            "title": "Distance",
+            "type": "number"
+          },
+          "is_donk": {
+            "title": "Is Donk",
+            "type": "boolean"
+          },
+          "map": {
+            "title": "Map",
+            "type": "string"
+          },
+          "replay_player": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "target player whose view opens that demo's replay",
+            "title": "Replay Player"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "steamid": {
+            "title": "Steamid",
+            "type": "string"
+          },
+          "tick": {
+            "description": "the candidate's decision tick (its snapshot)",
+            "title": "Tick",
+            "type": "integer"
+          },
+          "wp_delta": {
+            "title": "Wp Delta",
+            "type": "number"
+          }
+        },
+        "required": [
+          "demo_id",
+          "round",
+          "tick",
+          "steamid",
+          "is_donk",
+          "source",
+          "map",
+          "distance",
+          "wp_delta",
+          "choice",
+          "replay_player"
+        ],
+        "title": "RefExample",
+        "type": "object"
+      },
+      "RefHindsight": {
+        "properties": {
+          "enemies_alive": {
+            "title": "Enemies Alive",
+            "type": "integer"
+          },
+          "killer_known": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the killer was on the team radar (known to the player)",
+            "title": "Killer Known"
+          },
+          "killer_last_seen_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Killer Last Seen S"
+          },
+          "unknown_enemies": {
+            "description": "alive enemies not on the team radar at the decision point",
+            "title": "Unknown Enemies",
+            "type": "integer"
+          },
+          "unknown_near": {
+            "title": "Unknown Near",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enemies_alive",
+          "unknown_enemies",
+          "unknown_near",
+          "killer_known",
+          "killer_last_seen_s"
+        ],
+        "title": "RefHindsight",
+        "type": "object"
+      },
+      "RefOwnChoice": {
+        "description": "What the player did from the decision point, read with the same rules as the candidates.",
+        "properties": {
+          "choice": {
+            "enum": [
+              "utility_first",
+              "fall_back",
+              "solo_peek",
+              "team_peek",
+              "hold",
+              "advance",
+              "rotate"
+            ],
+            "title": "Choice",
+            "type": "string"
+          },
+          "contact_tick": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "first contact in the choice window (spotted flag)",
+            "title": "Contact Tick"
+          },
+          "damage": {
+            "title": "Damage",
+            "type": "integer"
+          },
+          "displacement": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Displacement"
+          },
+          "kill": {
+            "title": "Kill",
+            "type": "boolean"
+          },
+          "mate_close": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mate Close"
+          },
+          "mate_contact": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mate Contact"
+          },
+          "ref_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "change of the distance to the contact point (u)",
+            "title": "Ref Change"
+          },
+          "round_won": {
+            "title": "Round Won",
+            "type": "boolean"
+          },
+          "speed_at_contact": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed At Contact"
+          },
+          "survived": {
+            "title": "Survived",
+            "type": "boolean"
+          },
+          "thrown": {
+            "title": "Thrown",
+            "type": "boolean"
+          },
+          "wp_delta": {
+            "description": "change over OUTCOME_HORIZON_SECONDS",
+            "title": "Wp Delta",
+            "type": "number"
+          },
+          "wp_t0": {
+            "description": "team win probability at the decision point",
+            "title": "Wp T0",
+            "type": "number"
+          }
+        },
+        "required": [
+          "choice",
+          "wp_t0",
+          "wp_delta",
+          "survived",
+          "kill",
+          "damage",
+          "round_won",
+          "contact_tick",
+          "displacement",
+          "thrown",
+          "ref_change",
+          "speed_at_contact",
+          "mate_contact",
+          "mate_close"
+        ],
+        "title": "RefOwnChoice",
+        "type": "object"
+      },
+      "RefSituation": {
+        "description": "The player's snapshot at the decision point: only what the player knew (snapshots.py).",
+        "properties": {
+          "alive_enemy": {
+            "title": "Alive Enemy",
+            "type": "integer"
+          },
+          "alive_own": {
+            "title": "Alive Own",
+            "type": "integer"
+          },
+          "bomb_planted": {
+            "title": "Bomb Planted",
+            "type": "boolean"
+          },
+          "clock": {
+            "description": "seconds since freeze end",
+            "title": "Clock",
+            "type": "number"
+          },
+          "enemies_known": {
+            "description": "alive enemies on the team radar (RADAR_MEMORY_SECONDS)",
+            "title": "Enemies Known",
+            "type": "integer"
+          },
+          "known_enemy_dist": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "distance to the nearest known enemy's last known spot",
+            "title": "Known Enemy Dist"
+          },
+          "mates_near": {
+            "title": "Mates Near",
+            "type": "integer"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "map callout (nav place name) at the player's position",
+            "title": "Place"
+          },
+          "side": {
+            "enum": [
+              "CT",
+              "T"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "since_contact": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "seconds since the player's own last contact; null = none yet",
+            "title": "Since Contact"
+          },
+          "since_plant": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since Plant"
+          },
+          "speed": {
+            "description": "horizontal speed, u/s",
+            "title": "Speed",
+            "type": "number"
+          },
+          "team_equip": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "own team's mean equipment value at freeze end ($)",
+            "title": "Team Equip"
+          },
+          "util_fire": {
+            "title": "Util Fire",
+            "type": "integer"
+          },
+          "util_flash": {
+            "title": "Util Flash",
+            "type": "integer"
+          },
+          "util_he": {
+            "title": "Util He",
+            "type": "integer"
+          },
+          "util_smoke": {
+            "title": "Util Smoke",
+            "type": "integer"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          },
+          "z": {
+            "title": "Z",
+            "type": "number"
+          }
+        },
+        "required": [
+          "side",
+          "place",
+          "x",
+          "y",
+          "z",
+          "speed",
+          "clock",
+          "bomb_planted",
+          "since_plant",
+          "alive_own",
+          "alive_enemy",
+          "team_equip",
+          "util_he",
+          "util_flash",
+          "util_smoke",
+          "util_fire",
+          "mates_near",
+          "enemies_known",
+          "known_enemy_dist",
+          "since_contact"
+        ],
+        "title": "RefSituation",
+        "type": "object"
+      },
+      "RefSuggestion": {
+        "properties": {
+          "against": {
+            "anyOf": [
+              {
+                "enum": [
+                  "own",
+                  "others"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "compared with the player's choice or all others",
+            "title": "Against"
+          },
+          "best": {
+            "anyOf": [
+              {
+                "enum": [
+                  "utility_first",
+                  "fall_back",
+                  "solo_peek",
+                  "team_peek",
+                  "hold",
+                  "advance",
+                  "rotate"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best"
+          },
+          "diff": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "mean wp_delta of best minus the comparison group",
+            "title": "Diff"
+          },
+          "diff_ci": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "[lo, hi] bootstrap interval of diff",
+            "title": "Diff Ci"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "suggest",
+              "no_clear",
+              "not_enough"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "n",
+          "best",
+          "against",
+          "diff",
+          "diff_ci"
+        ],
+        "title": "RefSuggestion",
+        "type": "object"
+      },
+      "ReferenceTextItem": {
+        "description": "A text as a stable key + params; the words are in the frontend locale namespace `review`.",
+        "properties": {
+          "hindsight": {
+            "description": "a fact the player did not have at that moment (shown apart)",
+            "title": "Hindsight",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "required": [
+          "key",
+          "params",
+          "hindsight"
+        ],
+        "title": "ReferenceTextItem",
         "type": "object"
       },
       "Replay": {
@@ -4846,6 +5820,65 @@
         "summary": "Progress",
         "tags": [
           "stats"
+        ]
+      }
+    },
+    "/api/references/{demo_id}": {
+      "get": {
+        "description": "Every death of the player with its reference result. Built on the first request (seconds),\nthen cached until an input changes. The reference player (donk) has no cases.",
+        "operationId": "match_references_api_references__demo_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demo_id",
+            "required": true,
+            "schema": {
+              "title": "Demo Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchReferences"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Match References",
+        "tags": [
+          "references"
         ]
       }
     },

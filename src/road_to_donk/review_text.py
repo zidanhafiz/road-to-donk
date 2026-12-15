@@ -128,9 +128,14 @@ TEMPLATES: dict[str, tuple[str, ...]] = {
     "round.no_contact.unknown": (),
     # reference (G5): what usually worked in similar situations
     "ref.you_did": ("choice", "wp_before_pct", "wp_after_pct", "horizon_s"),
+    "ref.killer_radar.now": (),  # known to the player (team radar), so not hindsight
+    "ref.killer_radar.recent": ("seconds",),
     "ref.similar": ("n", "n_donk", "level"),
+    "ref.level_l3": (),
     "ref.choice_row.other": ("choice", "share_pct", "n", "delta_pp", "survived_pct"),
     "ref.choice_row.own": ("choice", "share_pct", "n", "delta_pp", "survived_pct"),
+    "ref.choice_row.other_few": ("choice", "share_pct", "n", "delta_pp", "survived_pct"),  # n < REF_MIN_PER_CHOICE
+    "ref.choice_row.own_few": ("choice", "share_pct", "n", "delta_pp", "survived_pct"),
     "ref.suggest.vs_own": ("best", "diff_pp", "ci_lo_pp", "ci_hi_pp", "ci_pct"),
     "ref.suggest.vs_others": ("best", "diff_pp", "ci_lo_pp", "ci_hi_pp", "ci_pct"),
     "ref.no_clear.own_best": ("choice",),
@@ -150,7 +155,6 @@ TEMPLATES: dict[str, tuple[str, ...]] = {
     "hindsight.radar.none_known": ("alive",),
     "hindsight.radar.all_known": ("alive",),
     "hindsight.unknown_near": ("near", "radius_u"),
-    "hindsight.killer.known": (),
     "hindsight.killer.last_seen": ("seconds",),
     "hindsight.killer.never": (),
 }
@@ -408,26 +412,34 @@ def round_items(*, round_num: int, side: str, buy: str | None, won: bool | None,
 # --- References (G5) -----------------------------------------------------------------------------
 
 def reference_items(*, own_choice: str, wp_t0: float, wp_delta: float, level: str, n: int, n_donk: int,
-                    agg: list[dict], suggestion: dict, avoid: dict | None) -> list[dict]:
+                    agg: list[dict], suggestion: dict, avoid: dict | None,
+                    hindsight: dict | None = None) -> list[dict]:
     """Text items of one G5 reference result (references.py names; see its module docstring).
 
-    own_choice, wp_t0, wp_delta: the player's own choice and outcome (references.evaluate);
-    level: "L1"/"L2"/"L3"; n, n_donk: candidates with contact and how many of them are donk;
-    agg: references.aggregate rows (dicts); suggestion: references.suggest; avoid: references.avoidance.
+    own_choice, wp_t0, wp_delta: the player's own choice and outcome (references.classify_choice and
+    references.outcome); level: "L1"/"L2"/"L3"; n, n_donk: candidates with contact and how many of
+    them are donk; agg: references.aggregate rows (dicts; a row with n < REF_MIN_PER_CHOICE is marked
+    "few cases"); suggestion: references.suggest; avoid: references.avoidance; hindsight:
+    references.hindsight, for the line on a killer the team radar knew (known to the player, so a
+    normal line; the rest of it goes to hindsight_items).
     The texts say "what usually worked", never "the correct answer"; the caveat line closes the block
-    whenever choices are compared.
+    whenever choices are compared. L3 adds a line saying the cases come from every map.
     """
     items = [
         _item("ref.you_did", choice=own_choice, wp_before_pct=_wp(wp_t0), wp_after_pct=_wp(wp_t0 + wp_delta),
               horizon_s=whole(OUTCOME_HORIZON_SECONDS)),
+        *known_items(hindsight),
         _item("ref.similar", n=int(n), n_donk=int(n_donk), level=level),
     ]
+    if level == "L3":
+        items.append(_item("ref.level_l3"))
     status = suggestion["status"]
     if status == "not_enough":
         items.append(_item("ref.not_enough", n=int(suggestion["n"]), min_cases=REF_MIN_CASES))
     else:
         for r in agg:
-            items.append(_item("ref.choice_row." + ("own" if r["choice"] == own_choice else "other"),
+            few = "_few" if int(r["n"]) < REF_MIN_PER_CHOICE else ""
+            items.append(_item("ref.choice_row." + ("own" if r["choice"] == own_choice else "other") + few,
                                choice=r["choice"], share_pct=pct(r["share"]), n=int(r["n"]),
                                delta_pp=pp(r["wp_delta"]), survived_pct=pct(r["survived"])))
         items.append(_suggestion_item(suggestion, own_choice))
@@ -435,6 +447,15 @@ def reference_items(*, own_choice: str, wp_t0: float, wp_delta: float, level: st
     if status != "not_enough":
         items.append(_item("ref.caveat"))
     return items
+
+
+def known_items(h: dict | None) -> list[dict]:
+    """The killer was on the team radar at the decision point: a fact the player had (not hindsight)."""
+    if not h or h.get("killer_known") is not True:
+        return []
+    s = h.get("killer_last_seen_s")
+    return [_item("ref.killer_radar.now") if s is None or whole(s) == 0
+            else _item("ref.killer_radar.recent", seconds=whole(s))]
 
 
 def _suggestion_item(s: dict, own_choice: str) -> dict:
@@ -467,7 +488,10 @@ def avoidance_items(a: dict | None) -> list[dict]:
 
 
 def hindsight_items(h: dict) -> list[dict]:
-    """The hindsight block of a reference result (references.hindsight): all items are marked."""
+    """The hindsight block of a reference result (references.hindsight): all items are marked.
+
+    A killer the team radar knew is not hindsight: known_items (in reference_items) says it.
+    """
     items = []
     if h["unknown_enemies"]:
         alive, unknown = int(h["enemies_alive"]), int(h["unknown_enemies"])
@@ -476,22 +500,25 @@ def hindsight_items(h: dict) -> list[dict]:
         items.append(_item("hindsight.unknown_near", near=int(h["unknown_near"]), radius_u=whole(REF_HINDSIGHT_UNITS)))
     elif h["enemies_alive"]:
         items.append(_item("hindsight.radar.all_known", alive=int(h["enemies_alive"])))
-    if h.get("killer_known") is True:
-        items.append(_item("hindsight.killer.known"))
-    elif h.get("killer_known") is False:
+    if h.get("killer_known") is False:
         s = h.get("killer_last_seen_s")
         items.append(_item("hindsight.killer.never") if s is None else _item("hindsight.killer.last_seen", seconds=whole(s)))
     return items
 
 
+def case_items(case: dict) -> list[dict]:
+    """Every text item of one references_match case (its JSON shape): reference block, then hindsight."""
+    own, sug = case["own"], case["suggestion"]
+    suggestion = {**sug, "diff_ci": tuple(sug["diff_ci"]) if sug.get("diff_ci") else None}
+    return reference_items(own_choice=own["choice"], wp_t0=own["wp_t0"], wp_delta=own["wp_delta"],
+                           level=case["level"], n=case["n"], n_donk=case["n_donk"], agg=case["choices"],
+                           suggestion=suggestion, avoid=case["avoidance"], hindsight=case["hindsight"]
+                           ) + hindsight_items(case["hindsight"])
+
+
 def reference_items_from_case(res: dict) -> list[dict]:
-    """reference_items + hindsight_items from one references_spike.run_case result."""
-    cands, m = res["cands"], res["mine"]
-    agg = res["agg"].to_dicts() if hasattr(res["agg"], "to_dicts") else list(res["agg"])
-    n_donk = int(cands["is_donk"].sum()) if cands.height else 0
-    return reference_items(own_choice=m["choice"], wp_t0=m["wp_t0"], wp_delta=m["wp_delta"], level=res["level"],
-                           n=cands.height, n_donk=n_donk, agg=agg, suggestion=res["suggest"],
-                           avoid=res["avoid"]) + hindsight_items(res["hindsight"])
+    """case_items for a references_match case; kept under its G7 name for callers of the spike era."""
+    return case_items(res)
 
 
 # --- Rendering (same rules as web/src/review/renderReview.ts) --------------------------------------

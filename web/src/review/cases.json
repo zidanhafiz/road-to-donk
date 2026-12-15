@@ -506,6 +506,164 @@
  },
  {
   "item": {
+   "key": "ref.you_did",
+   "params": {
+    "choice": "team_peek",
+    "wp_before_pct": 45,
+    "wp_after_pct": 20,
+    "horizon_s": 10
+   },
+   "hindsight": false
+  },
+  "en": "What you did: peek with a teammate. Win chance 45% → 20% over the next 10 s.",
+  "id": "Yang kamu lakukan: peek bareng rekan. Peluang menang 45% → 20% dalam 10 dtk berikutnya."
+ },
+ {
+  "item": {
+   "key": "ref.killer_radar.now",
+   "params": {},
+   "hindsight": false
+  },
+  "en": "Your killer was on your team's radar at the decision point.",
+  "id": "Pembunuhmu sudah ada di radar timmu saat mengambil keputusan."
+ },
+ {
+  "item": {
+   "key": "ref.similar",
+   "params": {
+    "n": 47,
+    "n_donk": 12,
+    "level": "L3"
+   },
+   "hindsight": false
+  },
+  "en": "Similar situations that also led to a fight: 47 (donk: 12), matched on any map, similar situation.",
+  "id": "Situasi serupa yang juga berujung duel: 47 (donk: 12), dicocokkan dari lintas map, situasi serupa."
+ },
+ {
+  "item": {
+   "key": "ref.level_l3",
+   "params": {},
+   "hindsight": false
+  },
+  "en": "This map had too few similar spots, so these cases come from every map and match only the situation (time, players alive, money, grenades, teammates nearby, enemies on radar), not the position.",
+  "id": "Posisi serupa di map ini terlalu sedikit, jadi kasus ini diambil dari semua map dan hanya dicocokkan dari situasinya (waktu, jumlah pemain hidup, uang, granat, rekan di dekatmu, musuh di radar), bukan posisinya."
+ },
+ {
+  "item": {
+   "key": "ref.choice_row.other",
+   "params": {
+    "choice": "hold",
+    "share_pct": 51,
+    "n": 24,
+    "delta_pp": 4,
+    "survived_pct": 70
+   },
+   "hindsight": false
+  },
+  "en": "hold: 51% of cases (n = 24), average +4 pp, survived 70%.",
+  "id": "tahan posisi: 51% kasus (n = 24), rata-rata +4 poin, selamat 70%."
+ },
+ {
+  "item": {
+   "key": "ref.choice_row.other",
+   "params": {
+    "choice": "solo_peek",
+    "share_pct": 17,
+    "n": 8,
+    "delta_pp": -19,
+    "survived_pct": 25
+   },
+   "hindsight": false
+  },
+  "en": "solo peek: 17% of cases (n = 8), average −19 pp, survived 25%.",
+  "id": "peek sendirian: 17% kasus (n = 8), rata-rata −19 poin, selamat 25%."
+ },
+ {
+  "item": {
+   "key": "ref.choice_row.other",
+   "params": {
+    "choice": "utility_first",
+    "share_pct": 21,
+    "n": 10,
+    "delta_pp": 2,
+    "survived_pct": 60
+   },
+   "hindsight": false
+  },
+  "en": "utility first: 21% of cases (n = 10), average +2 pp, survived 60%.",
+  "id": "granat dulu: 21% kasus (n = 10), rata-rata +2 poin, selamat 60%."
+ },
+ {
+  "item": {
+   "key": "ref.choice_row.other_few",
+   "params": {
+    "choice": "fall_back",
+    "share_pct": 8,
+    "n": 4,
+    "delta_pp": 30,
+    "survived_pct": 100
+   },
+   "hindsight": false
+  },
+  "en": "fall back: 8% of cases (n = 4, few cases), average +30 pp, survived 100%.",
+  "id": "mundur: 8% kasus (n = 4, kasusnya sedikit), rata-rata +30 poin, selamat 100%."
+ },
+ {
+  "item": {
+   "key": "ref.choice_row.own_few",
+   "params": {
+    "choice": "team_peek",
+    "share_pct": 2,
+    "n": 1,
+    "delta_pp": -10,
+    "survived_pct": 0
+   },
+   "hindsight": false
+  },
+  "en": "peek with a teammate (your choice): 2% of cases (n = 1, few cases), average −10 pp, survived 0%.",
+  "id": "peek bareng rekan (pilihanmu): 2% kasus (n = 1, kasusnya sedikit), rata-rata −10 poin, selamat 0%."
+ },
+ {
+  "item": {
+   "key": "ref.no_clear.overlap",
+   "params": {
+    "best": "hold",
+    "diff_pp": 5
+   },
+   "hindsight": false
+  },
+  "en": "No clearly better choice: hold averaged +5 pp, but the difference could be chance.",
+  "id": "Tidak ada pilihan yang jelas lebih baik: tahan posisi rata-rata +5 poin, tapi selisihnya bisa saja kebetulan."
+ },
+ {
+  "item": {
+   "key": "ref.avoidance.split",
+   "params": {
+    "avoided_pct": 75,
+    "n": 120,
+    "window_s": 4,
+    "avoid_delta_pp": 1,
+    "avoid_survived_pct": 93,
+    "contact_delta_pp": -8,
+    "contact_survived_pct": 50
+   },
+   "hindsight": false
+  },
+  "en": "Context, not advice: in 75% of 120 similar spots, players had no fight in the next 4 s. Those averaged +1 pp and survived 93% (with a fight: −8 pp, survived 50%).",
+  "id": "Konteks, bukan saran: di 75% dari 120 posisi serupa, pemain tidak berduel dalam 4 dtk berikutnya. Rata-rata mereka +1 poin dan selamat 93% (yang berduel: −8 poin, selamat 50%)."
+ },
+ {
+  "item": {
+   "key": "ref.caveat",
+   "params": {},
+   "hindsight": false
+  },
+  "en": "Pros have comms and sound that a demo does not show. This is what usually worked, not the one right answer.",
+  "id": "Pro punya komunikasi dan suara yang tidak terekam di demo. Ini yang biasanya berhasil, bukan satu-satunya jawaban benar."
+ },
+ {
+  "item": {
    "key": "hindsight.radar.unknown",
    "params": {
     "unknown": 2,

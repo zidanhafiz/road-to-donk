@@ -613,3 +613,157 @@ class UploadResult(BaseModel):
 class CoachRequest(BaseModel):
     confirm: bool = Field(description="must be true: the user confirmed the cost (paid Claude API call)")
     force: bool = Field(False, description="replace an existing review (paid again)")
+
+
+# --- References (Phase 7 G5, references_match.py) --------------------------------------------
+
+RefLevel = Literal["L1", "L2", "L3"]
+RefChoice = Literal["utility_first", "fall_back", "solo_peek", "team_peek", "hold", "advance", "rotate"]
+
+
+class ReferenceTextItem(BaseModel):
+    """A text as a stable key + params; the words are in the frontend locale namespace `review`."""
+    key: str
+    params: dict[str, int | str]
+    hindsight: bool = Field(description="a fact the player did not have at that moment (shown apart)")
+
+
+class RefSituation(BaseModel):
+    """The player's snapshot at the decision point: only what the player knew (snapshots.py)."""
+    side: Side
+    place: str | None = Field(description="map callout (nav place name) at the player's position")
+    x: float
+    y: float
+    z: float
+    speed: float = Field(description="horizontal speed, u/s")
+    clock: float = Field(description="seconds since freeze end")
+    bomb_planted: bool
+    since_plant: float | None
+    alive_own: int
+    alive_enemy: int
+    team_equip: float | None = Field(description="own team's mean equipment value at freeze end ($)")
+    util_he: int
+    util_flash: int
+    util_smoke: int
+    util_fire: int
+    mates_near: int
+    enemies_known: int = Field(description="alive enemies on the team radar (RADAR_MEMORY_SECONDS)")
+    known_enemy_dist: float | None = Field(description="distance to the nearest known enemy's last known spot")
+    since_contact: float | None = Field(description="seconds since the player's own last contact; null = none yet")
+
+
+class RefOwnChoice(BaseModel):
+    """What the player did from the decision point, read with the same rules as the candidates."""
+    choice: RefChoice
+    wp_t0: float = Field(description="team win probability at the decision point")
+    wp_delta: float = Field(description="change over OUTCOME_HORIZON_SECONDS")
+    survived: bool
+    kill: bool
+    damage: int
+    round_won: bool
+    contact_tick: int | None = Field(description="first contact in the choice window (spotted flag)")
+    displacement: float | None
+    thrown: bool
+    ref_change: float | None = Field(description="change of the distance to the contact point (u)")
+    speed_at_contact: float | None
+    mate_contact: bool | None
+    mate_close: bool | None
+
+
+class RefChoiceRow(BaseModel):
+    """One choice among the similar cases with contact."""
+    choice: RefChoice
+    n: int
+    share: float
+    wp_delta: float = Field(description="mean win probability change")
+    ci_lo: float = Field(description="bootstrap interval of the mean (REF_CI)")
+    ci_hi: float
+    survived: float
+    kill: float
+    round_won: float
+    n_donk: int
+    few_cases: bool = Field(description="n < REF_MIN_PER_CHOICE: shown, never suggested")
+
+
+class RefAvoidance(BaseModel):
+    """Similar spots with or without a fight in the choice window (context, never a suggestion)."""
+    n: int
+    n_avoided: int
+    share: float | None
+    wp_delta: float | None
+    survived: float | None
+    wp_delta_contact: float | None
+    survived_contact: float | None
+
+
+class RefSuggestion(BaseModel):
+    status: Literal["suggest", "no_clear", "not_enough"]
+    n: int
+    best: RefChoice | None
+    against: Literal["own", "others"] | None = Field(description="compared with the player's choice or all others")
+    diff: float | None = Field(description="mean wp_delta of best minus the comparison group")
+    diff_ci: list[float] | None = Field(description="[lo, hi] bootstrap interval of diff")
+
+
+class RefExample(BaseModel):
+    """A candidate of the suggested choice that went well: play it as a ghost from its decision tick."""
+    demo_id: str
+    round: int
+    tick: int = Field(description="the candidate's decision tick (its snapshot)")
+    steamid: str
+    is_donk: bool
+    source: str
+    map: str
+    distance: float
+    wp_delta: float
+    choice: RefChoice
+    replay_player: str | None = Field(description="target player whose view opens that demo's replay")
+
+
+class RefHindsight(BaseModel):
+    enemies_alive: int
+    unknown_enemies: int = Field(description="alive enemies not on the team radar at the decision point")
+    unknown_near: int
+    killer_known: bool | None = Field(description="the killer was on the team radar (known to the player)")
+    killer_last_seen_s: float | None
+
+
+class RefCase(BaseModel):
+    """One death of the player with its reference result (references.py, references_match.py)."""
+    round: int
+    death_tick: int
+    moment_idx: int | None = Field(description="the death moment of G3 in this round")
+    label: MomentLabel | None
+    wp_before: float | None
+    wp_after: float | None
+    wp_lost: float | None
+    tags: list[str] = Field(description="death tags")
+    killer_steamid: str | None
+    contact_tick: int
+    decision_tick: int
+    decision_rule: Literal["still", "fallback", "earliest"]
+    lead_s: float = Field(description="seconds from the decision point to the contact")
+    situation: RefSituation
+    own: RefOwnChoice
+    level: RefLevel = Field(description="L1 / L2 same map, L3 any map without position")
+    n: int = Field(description="similar cases with contact")
+    n_donk: int
+    n_pool: int = Field(description="similar safe moments with or without contact (avoidance line)")
+    median_distance: float | None
+    choices: list[RefChoiceRow]
+    avoidance: RefAvoidance
+    suggestion: RefSuggestion
+    examples: list[RefExample]
+    hindsight: RefHindsight
+    items: list[ReferenceTextItem]
+    seconds: float = Field(description="build time of this case")
+
+
+class MatchReferences(BaseModel):
+    demo_id: str
+    player: str
+    map: str
+    references_version: int
+    n_ref_demos: int = Field(description="reference demos searched (own demo excluded)")
+    seconds: float = Field(description="build time of the match")
+    cases: list[RefCase] = Field(description="every death by an enemy, in round order; empty for the reference player")

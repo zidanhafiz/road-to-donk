@@ -1,32 +1,34 @@
-"""G5 spike: run the reference pipeline on one map and write the manual check sheet.
+"""G5 spike: run the reference module on one map and write the manual check sheet.
 
-`road-to-donk references --spike mirage` -> output/g5_spike.md. Definitions live in references.py;
-this module only loads data, runs every case of the target player, and writes the sheet.
+`road-to-donk references --spike mirage` -> output/g5_spike.md. Definitions live in references.py,
+the per-case pipeline in references_match.py; this module only runs every case of the target player
+on one map (keeping the candidate frames) and writes the sheet with calibration notes.
 
 Cases: the target player's deaths by an enemy on the map (a lost duel ends in a death, so deaths
 cover lost duels), each with its wp_lost from G2. The sheet lists the costliest cases first
 (wp_lost >= SHEET_WP_LOST first), statistics cover every case.
-Reference demos: pro demos and FACEIT demos of donk on the same map (every player in them). Every
-candidate in a case's pool is classified and evaluated: the ones with contact make the per-choice
-table, the whole pool the avoidance line.
+Reference demos: pro demos and FACEIT demos of donk (references_match.reference_metas); L1 / L2 on the
+same map, L3 on every map. For the selection check, the pool of an L1 / L2 case is classified with
+the same rules (the whole pool, with and without contact); L3 pools are left out of that table (their
+choices are known for contact rows only).
 No player nicknames are written: players are "you", "donk" or "a player".
 """
 
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 import polars as pl
 
 from road_to_donk import references as ref
-from road_to_donk import snapshots, store, winprob
+from road_to_donk import references_match as rm
+from road_to_donk import store
 from road_to_donk.config import (
     CHOICE_HORIZON_SECONDS, DECISION_LOOKBACK_SECONDS, GHOST_POS_SCALE, HOLD_MAX_SPEED, MATE_NEAR_UNITS,
     OUTPUT_DIR, PLAYERS, RADAR_MEMORY_SECONDS, REF_K, REF_L2_POS_FACTOR, REF_MAX_DISTANCE, REF_MIN_CASES,
-    REF_MIN_PER_CHOICE, REF_NO_CONTACT_SECONDS, REF_POOL_K, REF_SAMPLE_STEP,
+    REF_MIN_PER_CHOICE, REF_NO_CONTACT_SECONDS, REF_PLAYER, REF_POOL_K,
 )
 from road_to_donk.ghost import place_names
 
@@ -37,126 +39,28 @@ DIST_SAMPLE = 2000  # random safe pro snapshots classified for the overall choic
 SENS_DISTANCES = (REF_MAX_DISTANCE, 3.0, 3.5)  # calibration note: contact candidates at larger max distances
 
 
-@dataclass
-class DemoData:
-    meta: dict
-    track: ref.Track
-    steps: pl.DataFrame  # eval-bar steps (round_num, tick, wp_ct), incl. round_end
-    kills: pl.DataFrame
-    damages: pl.DataFrame
-    winner: dict[int, int]  # round -> winning team_num
-
-
-def load_demo(meta: dict, table: pl.DataFrame) -> DemoData:
-    d = store.demo_dir(meta["demo_id"])
-    rate = float(meta["tick_rate"])
-    ticks = (pl.scan_parquet(d / "ticks.parquet").select(ref.TRACK_COLS)
-             .filter(pl.col("tick") % REF_SAMPLE_STEP == 0).collect())
-    slots = {int(k): int(v) for k, v in meta["slots"].items()}
-    track = ref.build_track(ticks, slots, rate)
-    steps = winprob.eval_bar(meta["demo_id"], table).select("round_num", "tick", "wp_ct")
-    side = {"counter-terrorist": "CT", "terrorist": "T"}
-    cols = ["tick", "attacker_steamid", "victim_steamid", "attacker_side", "victim_side"]
-    kills = pl.read_parquet(d / "kills.parquet", columns=cols).with_columns(
-        pl.col("attacker_side").replace_strict(side, default=None), pl.col("victim_side").replace_strict(side, default=None))
-    damages = pl.read_parquet(d / "damages.parquet", columns=[*cols, "dmg_health"]).with_columns(
-        pl.col("attacker_side").replace_strict(side, default=None), pl.col("victim_side").replace_strict(side, default=None))
-    rounds = pl.read_parquet(d / "rounds.parquet", columns=["round_num", "winner"])
-    return DemoData(meta, track, steps, kills, damages,
-                    {int(r): int(w) if w is not None else 0 for r, w in rounds.iter_rows()})
-
-
-def evaluate(dd: DemoData, steamid: int, side: str, t0: int, round_num: int, ref_xy) -> dict:
-    """Choice and outcome of one player at one decision tick."""
-    c = ref.classify_choice(dd.track, steamid, t0, ref_xy)
-    rk = (pl.col("tick") >= t0 - 1) & (pl.col("tick") <= t0 + 20 * dd.track.tick_rate)
-    o = ref.outcome(steps=dd.steps.filter(pl.col("round_num") == round_num), kills=dd.kills.filter(rk),
-                    damages=dd.damages.filter(rk), steamid=steamid, side=side, t0=t0,
-                    tick_rate=dd.track.tick_rate, round_won=dd.winner.get(round_num) == (3 if side == "CT" else 2))
-    return {**c, **o}
-
-
-def replay_link(demo_id: str, round_num: int, tick: int, player: str) -> str:
-    q = f"t={int(tick)}" + ("" if player == "jkowi" else f"&player={player}")
+def replay_link(demo_id: str, round_num: int, tick: int, player: str | None, steamid: int | None = None) -> str:
+    """Link to the replay. `player`: the target player whose view opens the demo; `steamid`: the
+    player to watch when that is someone else (a candidate), as `follow=` (spike bug: every candidate
+    link used to look like donk's)."""
+    q = f"t={int(tick)}" + ("" if player in (None, "jkowi") else f"&player={player}")
+    if steamid is not None and (player is None or int(steamid) != PLAYERS[player].steamid):
+        q += f"&follow={int(steamid)}"
     return f"[replay]({APP_URL}/replay/{demo_id}/{round_num}?{q}) · `demo_gototick {int(tick)}`"
 
 
-def _pos(tr: ref.Track, steamid: int, tick: int) -> np.ndarray:
-    p, i = tr.col(steamid), tr.index(tick)
-    while i > 0 and not tr.alive[i, p]:
-        i -= 1
-    return np.array([tr.x[i, p], tr.y[i, p]], dtype=np.float64)
-
-
-# --- Cases -----------------------------------------------------------------------------------------
-
-def player_cases(meta: dict, player: str, table: pl.DataFrame) -> pl.DataFrame:
-    """Deaths by an enemy of the player in one demo, with wp_lost and contact tick."""
-    d = store.demo_dir(meta["demo_id"])
-    sid = PLAYERS[player].steamid
-    deaths = pl.read_parquet(d / f"deaths_{player}.parquet").filter(
-        (pl.col("kill_type") == "enemy") & ~pl.col("after_round_end"))
-    ev = winprob.player_events(meta["demo_id"], sid, table).filter(pl.col("event") == "death").select(
-        "round_num", pl.col("tick").cast(pl.Int64).alias("death_tick"), "wp_before", "wp_lost")
-    deaths = deaths.with_columns(pl.col("death_tick").cast(pl.Int64)).join(ev, on=["round_num", "death_tick"], how="left")
-    return deaths.with_columns(pl.struct("death_tick", "first_seen_tick", "killer_first_seen_tick").map_elements(
-        lambda r: ref.contact_tick_of_death(r["death_tick"], r["first_seen_tick"], r["killer_first_seen_tick"]),
-        return_dtype=pl.Int64).alias("contact_tick"))
-
-
-def with_contact(safe_df: pl.DataFrame, data: dict[str, DemoData]) -> pl.DataFrame:
-    """Safe candidates with the `contact` column (contact in the choice window), per demo track.
-
-    Snapshots of players missing from the track (none expected) are dropped.
-    """
-    parts = []
-    for (demo_id,), g in safe_df.group_by(["demo_id"], maintain_order=True):
-        tr = data[demo_id].track
-        g = g.filter(pl.Series(np.isin(g["steamid"].to_numpy().astype(np.uint64), tr.players)))
-        hit = ref.contact_in_window(tr, g["steamid"].to_numpy(), g["tick"].to_numpy())
-        parts.append(g.with_columns(pl.Series("contact", hit)))
-    return pl.concat(parts)
-
-
-CAND_SCHEMA = {"choice": pl.String, "wp_delta": pl.Float64, "survived": pl.Boolean, "kill": pl.Boolean,
-               "round_won": pl.Boolean, "is_donk": pl.Boolean, "contact": pl.Boolean, "distance": pl.Float64,
-               "contact_tick": pl.Int64}
-
-
-def run_case(case: dict, snaps: pl.DataFrame, own: DemoData, pool: ref.Pool, data: dict[str, DemoData],
-             sid: int) -> dict | None:
-    t_start = time.perf_counter()
-    rate = own.track.tick_rate
-    series = snaps.filter((pl.col("round_num") == case["round_num"]) & (pl.col("steamid") == sid)).sort("tick")
-    dp = ref.decision_point(series["tick"].to_numpy(), series["speed"].to_numpy(), case["contact_tick"], rate)
-    if dp is None:
-        return None
-    query = series.row(dp[0], named=True)
-    t0, rn, side = int(query["tick"]), case["round_num"], query["side"]
-    ref_xy = _pos(own.track, sid, case["contact_tick"])
-    mine = evaluate(own, sid, side, t0, rn, ref_xy)
-    hit, pool_df, level = pool.similar(query)
-
-    def evaluated(frame: pl.DataFrame) -> pl.DataFrame:
-        rows = []
-        for c in frame.iter_rows(named=True):
-            e = evaluate(data[c["demo_id"]], int(c["steamid"]), side, int(c["tick"]), int(c["round_num"]), ref_xy)
-            rows.append({**{k: c[k] for k in ("demo_id", "round_num", "tick", "steamid", "distance", "source",
-                                              "contact")},
-                         "is_donk": int(c["steamid"]) == PLAYERS["donk"].steamid, **e})
-        return pl.DataFrame(rows) if rows else pl.DataFrame(schema=CAND_SCHEMA)
-
-    everyone = evaluated(pool_df)  # the pool (nearest snapshot per key): the avoidance line
-    cases = evaluated(hit)  # nearest snapshot WITH contact per key: the per-choice table (nearest first)
-    # precomputed contact (contact_in_window) must agree with the classified window
-    mismatch = sum(int((f["contact"] != f["contact_tick"].is_not_null()).sum()) for f in (everyone, cases) if f.height)
-    agg = ref.aggregate(cases)
-    sug = ref.suggest(cases, mine["choice"])
-    hs = ref.hindsight(own.track, sid, t0, case["contact_tick"], int(case["killer_steamid"]))
-    elapsed = time.perf_counter() - t_start
-    return {"case": case, "query": query, "rule": dp[1], "t0": t0, "mine": mine, "level": level,
-            "cands": cases, "pool": everyone, "avoid": ref.avoidance(everyone), "mismatch": mismatch,
-            "agg": agg, "suggest": sug, "hindsight": hs, "seconds": elapsed}
+def pool_choices(res: dict, index: rm.RefIndex) -> pl.DataFrame:
+    """The pool of an L1 / L2 case with each row's choice (same rules and reference point as the
+    candidates); empty for L3."""
+    pool = res["_pool"]
+    if res["level"] == "L3" or pool.is_empty():
+        return pl.DataFrame(schema={"choice": pl.String, "wp_delta": pl.Float64, "survived": pl.Boolean,
+                                    "contact": pl.Boolean, "contact_tick": pl.Int64})
+    rows = [ref.classify_choice(index.track(d), int(s), int(t), res["_ref_xy"])
+            for d, s, t in pool.select("demo_id", "steamid", "tick").iter_rows()]
+    return pool.select("wp_delta", "survived", "contact").with_columns(
+        pl.Series("choice", [r["choice"] for r in rows], dtype=pl.String),
+        pl.Series("contact_tick", [r["contact_tick"] for r in rows], dtype=pl.Int64))
 
 
 # --- Sheet ---------------------------------------------------------------------------------------
@@ -227,62 +131,62 @@ def hindsight_text(h: dict, crossfire_viewers: int) -> str:
     parts = [f"{h['unknown_enemies']} of {h['enemies_alive']} alive enemies were not on your radar at the decision point"]
     if h["unknown_enemies"]:
         parts.append(f"{h['unknown_near']} of them within 1000 u of where the contact happened")
-    if h["killer_known"] is not None:
-        parts.append("the killer was on your radar" if h["killer_known"] else (
-            "the killer was not on your radar" + (f" (last seen {h['killer_last_seen_s']:.0f} s before)"
-                                                   if h["killer_last_seen_s"] is not None else " (not seen this round)")))
+    if h["killer_known"] is False:  # a killer on the radar is known to the player: Situation line
+        parts.append("the killer was not on your radar" + (f" (last seen {h['killer_last_seen_s']:.0f} s before)"
+                                                             if h["killer_last_seen_s"] is not None else " (not seen this round)"))
     if crossfire_viewers >= 2:
         parts.append(f"crossfire: {crossfire_viewers} enemies saw you in the last second before death")
     return "; ".join(parts) + "."
 
 
-def agg_table(agg: pl.DataFrame) -> list[str]:
+def agg_table(agg: list[dict]) -> list[str]:
     lines = ["| Choice | n (donk) | Share | Mean Δwp 10 s | 90% interval | Survived | Kill | Round won |",
              "|---|---|---|---|---|---|---|---|"]
-    for r in agg.iter_rows(named=True):
-        lines.append(f"| {r['choice']} | {r['n']} ({r['n_donk']}) | {_pct(r['share'])} | {_pp(r['wp_delta'])} | "
+    for r in agg:
+        few = " · few cases" if r["few_cases"] else ""
+        lines.append(f"| {r['choice']} | {r['n']} ({r['n_donk']}){few} | {_pct(r['share'])} | {_pp(r['wp_delta'])} | "
                      f"{_pp(r['ci_lo'])} .. {_pp(r['ci_hi'])} | {_pct(r['survived'])} | {_pct(r['kill'])} | "
                      f"{_pct(r['round_won'])} |")
     return lines
 
 
 def examples(res: dict) -> list[str]:
-    s = res["suggest"]
-    if s["status"] != "suggest":
-        return []
-    c = (res["cands"].filter((pl.col("choice") == s["best"]) & (pl.col("wp_delta") > 0) & pl.col("survived"))
-         .sort(["is_donk", "distance"], descending=[True, False]).head(3))
     out = []
-    for r in c.iter_rows(named=True):
-        who = "donk" if r["is_donk"] else "a player"
-        out.append(f"  - {who}, {r['source']}, distance {r['distance']:.2f}, Δwp {_pp(r['wp_delta'])}: "
-                   + replay_link(r["demo_id"], r["round_num"], r["tick"], "donk"))
+    for e in res["examples"]:
+        who = "donk" if e["is_donk"] else "a player"
+        where = "" if e["map"] == res["_query"]["map"] else f", {e['map']}"
+        out.append(f"  - {who}, {e['source']}{where}, distance {e['distance']:.2f}, Δwp {_pp(e['wp_delta'])}: "
+                   + replay_link(e["demo_id"], e["round"], e["tick"], e["replay_player"], int(e["steamid"])))
     return ["- Examples of the suggested choice that worked:", *out] if out else []
 
 
 def case_section(k: int, res: dict, map_name: str) -> list[str]:
-    case, q, m = res["case"], res["query"], res["mine"]
+    case, q, m = res["_case"], res["_query"], res["_mine"]
     rate = 64.0
     place = place_names(f"de_{map_name}", [(q["x"], q["y"], q["z"])])[0]
-    lead = (case["contact_tick"] - res["t0"]) / rate
+    lead = (case["contact_tick"] - res["decision_tick"]) / rate
     wl = case["wp_lost"]
+    cands = res["_cands"]
     lines = [
         f"### Case {k}: {case['demo_id']} round {case['round_num']}, death tick {case['death_tick']}"
-        f" (wp lost {_pct(wl)}; tags: {', '.join(case['tags']) or 'none'})",
+        f" (wp lost {_pct(wl)}; label {case.get('label') or '–'}; tags: {', '.join(case['tags']) or 'none'})",
         "",
-        f"- **Decision point:** tick {res['t0']} (rule `{res['rule']}`, {lead:.1f} s before contact at tick "
-        f"{case['contact_tick']}) · " + replay_link(case["demo_id"], case["round_num"], res["t0"], "jkowi"),
-        f"- **Situation (known to you):** {situation_text(q, place)}.",
+        f"- **Decision point:** tick {res['decision_tick']} (rule `{res['decision_rule']}`, {lead:.1f} s before contact "
+        f"at tick {case['contact_tick']}) · " + replay_link(case["demo_id"], case["round_num"], res["decision_tick"], "jkowi"),
+        f"- **Situation (known to you):** {situation_text(q, place)}"
+        + (f"; your killer was on your team radar (last spotted {res['hindsight']['killer_last_seen_s']:.0f} s before)"
+           if res["hindsight"]["killer_known"] else "") + ".",
         f"- **Your choice:** `{m['choice']}` ({choice_facts(m)}). Win probability {_pct(m['wp_t0'])} → "
         f"{_pct(m['wp_t0'] + m['wp_delta'])} 10 s later ({_pp(m['wp_delta'])}).",
-        f"- **Similar cases with contact:** {res['cands'].height} "
-        f"({int(res['cands']['is_donk'].sum()) if res['cands'].height else 0} donk), level {res['level']}"
-        + (f", median distance {res['cands']['distance'].median():.2f}" if res["cands"].height else "")
-        + f"; from a pool of {res['pool'].height} similar safe moments (with and without contact).",
-        *(["", *agg_table(res["agg"])] if res["cands"].height else []),
+        f"- **Similar cases with contact:** {res['n']} ({res['n_donk']} donk), level {res['level']}"
+        + (f" (any map: {', '.join(f'{a} {b}' for a, b in cands['map'].value_counts(sort=True).iter_rows())})"
+           if res["level"] == "L3" and cands.height else "")
+        + (f", median distance {res['median_distance']:.2f}" if res["median_distance"] is not None else "")
+        + f"; from a pool of {res['n_pool']} similar safe moments (with and without contact).",
+        *(["", *agg_table(res["choices"])] if res["n"] else []),
         "",
-        f"- **Avoidance (context, not a suggestion):** {avoidance_text(res['avoid'])}",
-        f"- {suggestion_text(res['suggest'], m['choice'])}",
+        f"- **Avoidance (context, not a suggestion):** {avoidance_text(res['avoidance'])}",
+        f"- {suggestion_text(res['suggestion'], m['choice'])}",
         *examples(res),
         f"- **Hindsight (you did NOT know this at the decision point):** "
         f"{hindsight_text(res['hindsight'], int(case['crossfire_viewers'] or 0))}",
@@ -299,7 +203,7 @@ def sample_section(rows: list[dict]) -> list[str]:
     for i, r in enumerate(rows, 1):
         lines.append(f"| {i} | {r['demo_id']} | {r['round_num']} | {r['tick']} | {r['side']} | "
                      f"{'donk' if r['is_donk'] else 'a player'} | `{r['choice']}` | {choice_facts(r)} | "
-                     f"{replay_link(r['demo_id'], r['round_num'], r['tick'], 'donk')} | ✓/✗ |")
+                     f"{replay_link(r['demo_id'], r['round_num'], r['tick'], r['replay_player'], r['steamid'])} | ✓/✗ |")
     return lines
 
 
@@ -312,94 +216,86 @@ def _dist(values: list[str]) -> str:
 def run_spike(map_name: str = "mirage", player: str = "jkowi", n_cases: int = 20, n_sample: int = 20,
               out: Path | None = None, log=print) -> Path:
     t_load = time.perf_counter()
-    table = winprob.load_table()
-    metas = [m for m in store.all_metas() if m["map_name"].removeprefix("de_") == map_name]
-    mine = [m for m in metas if player in m.get("players_done", [])]
-    refs = [m for m in metas if player not in m.get("players_done", [])
-            and (m["source"] == "pro" or "donk" in m.get("players_done", []))]
-    log(f"{len(mine)} {player} demos, {len(refs)} reference demos on {map_name}")
-    snaps = pl.concat([snapshots.load_snapshots(m["demo_id"]) for m in refs], how="vertical_relaxed")
-    data = {m["demo_id"]: load_demo(m, table) for m in refs + mine}
-    safe = ref.safe(snaps)
-    all_safe = with_contact(safe, data)
-    pool = ref.Pool(all_safe)
+    metas = store.all_metas()
+    index = rm.RefIndex(metas=metas, log=log)
+    mine = [m for m in metas if m["map_name"].removeprefix("de_") == map_name and player in rm.target_players(m)]
+    on_map = index.df.filter(pl.col("map") == map_name)
     load_s = time.perf_counter() - t_load
-    log(f"loaded in {load_s:.1f} s: {snaps.height} snapshots, {safe.height} safe ({safe.height - all_safe.height} "
-        f"dropped: player not in track), {all_safe['contact'].mean():.0%} with contact in the choice window")
+    n_refs = on_map["demo_id"].n_unique() if on_map.height else 0
+    log(f"{len(mine)} {player} demos, {n_refs} reference demos on {map_name}")
 
-    sid = PLAYERS[player].steamid
-    results = []
-    for m in mine:
-        own_snaps = snapshots.load_snapshots(m["demo_id"])
-        for case in player_cases(m, player, table).iter_rows(named=True):
-            r = run_case(case, own_snaps, data[m["demo_id"]], pool, data, sid)
-            if r:
-                results.append(r)
+    results = [r for m in mine for r in rm.match_cases(m, player, index, keep_frames=True)]
+    for r in results:
+        r["_pool_eval"] = pool_choices(r, index)
     log(f"{len(results)} cases run")
     # Calibration only: candidates with contact if the max distance were larger (L1 and L2 scales)
     sens = {}
     for md in SENS_DISTANCES:
         for lv, scale in (("L1", GHOST_POS_SCALE), ("L2", GHOST_POS_SCALE * REF_L2_POS_FACTOR)):
             sens[(md, lv)] = np.array([
-                pool.nearest(r["query"], k=REF_POOL_K, max_distance=md, pos_scale=scale, contact_only=True).height
-                for r in results])
+                index.pool.nearest(r["_query"], k=REF_POOL_K, max_distance=md, pos_scale=scale, contact_only=True,
+                                   exclude_demo=r["_case"]["demo_id"]).height for r in results])
 
     # Random safe pro snapshots: (b) sample and the overall choice distribution
-    pro = all_safe.filter(pl.col("source") == "pro")
+    pro = on_map.filter(pl.col("source") == "pro")
     picks = pro.sample(n=min(DIST_SAMPLE, pro.height), seed=SAMPLE_SEED)
+    donk = PLAYERS[REF_PLAYER].steamid
     dist_rows = []
     for c in picks.iter_rows(named=True):
-        e = ref.classify_choice(data[c["demo_id"]].track, int(c["steamid"]), int(c["tick"]))
-        dist_rows.append({**{k: c[k] for k in ("demo_id", "round_num", "tick", "side")},
-                          "is_donk": int(c["steamid"]) == PLAYERS["donk"].steamid, **e})
+        e = ref.classify_choice(index.track(c["demo_id"]), int(c["steamid"]), int(c["tick"]))
+        dist_rows.append({**{k: c[k] for k in ("demo_id", "round_num", "tick", "side", "steamid")},
+                          "is_donk": int(c["steamid"]) == donk,
+                          "replay_player": rm.replay_player(index.metas[c["demo_id"]]), **e})
     # (b) stratified: up to n_sample / len(CHOICES) per choice (rounded up), so rare choices get checked too
     per = -(-n_sample // len(ref.CHOICES))
     sample = [r for c in ref.CHOICES for r in [x for x in dist_rows if x["choice"] == c][:per]][:n_sample + len(ref.CHOICES)]
 
-    md = write_sheet(results, sample, dist_rows, all_safe, map_name, n_cases, load_s, len(refs), len(mine), out, sens)
+    md = write_sheet(results, sample, dist_rows, on_map, map_name, n_cases, load_s, n_refs, len(mine), out, sens)
     log(f"{md} written")
     return md
 
 
 def write_sheet(results, sample, dist_rows, pool_df, map_name, n_cases, load_s, n_refs, n_mine, out, sens) -> Path:
     out = out or OUTPUT_DIR / "g5_spike.md"
-    ordered = sorted(results, key=lambda r: -(r["case"]["wp_lost"] or 0))  # wp lost >= SHEET_WP_LOST come first
+    ordered = sorted(results, key=lambda r: -(r["_case"]["wp_lost"] or 0))  # wp lost >= SHEET_WP_LOST come first
     shown = ordered[:n_cases]
-    shown += [r for r in ordered[n_cases:] if r["suggest"]["status"] == "suggest"]  # every suggestion gets checked
-    status = pl.Series([r["suggest"]["status"] for r in results]).value_counts().sort("count", descending=True)
-    levels = pl.Series([r["level"] for r in results]).value_counts()
+    shown += [r for r in ordered[n_cases:] if r["suggestion"]["status"] == "suggest"]  # every suggestion gets checked
+    status = pl.Series([r["suggestion"]["status"] for r in results]).value_counts().sort("count", descending=True)
+    levels = pl.Series("level", [r["level"] for r in results]).value_counts()
     secs = np.array([r["seconds"] for r in results]) * 1000
     key = ["demo_id", "round_num", "tick", "steamid", "choice"]
-    cand_choices = pl.concat([r["cands"].select(key) for r in results if r["cands"].height]).unique()["choice"].to_list()
-    rules = pl.Series([r["rule"] for r in results]).value_counts().sort("count", descending=True)
-    pooled = pl.concat([r["pool"].select("choice", "wp_delta", "survived", "contact")
-                        for r in results if r["pool"].height], how="vertical_relaxed")
+    cand_choices = pl.concat([r["_cands"].select(key) for r in results if r["n"]]).unique()["choice"].to_list()
+    rules = pl.Series([r["decision_rule"] for r in results]).value_counts().sort("count", descending=True)
+    evals = [r["_pool_eval"] for r in results if r["_pool_eval"].height]
+    pooled = pl.concat(evals, how="vertical_relaxed")
     split = (pooled.group_by("contact", "choice")
              .agg(pl.len().alias("n"), pl.col("wp_delta").mean(), pl.col("survived").mean())
              .sort("contact", "n", descending=[True, True]))
-    n_cands = np.array([r["cands"].height for r in results])
-    n_pool = np.array([r["pool"].height for r in results])
-    mismatch = sum(r["mismatch"] for r in results)
-    own_no_contact = sum(r["mine"]["contact_tick"] is None for r in results)
-    avoid = np.array([r["avoid"]["share"] for r in results if r["avoid"]["share"] is not None])
+    n_cands = np.array([r["n"] for r in results])
+    n_pool = np.array([r["n_pool"] for r in results])
+    mismatch = int((pooled["contact"] != pooled["contact_tick"].is_not_null()).sum())
+    own_no_contact = sum(r["_mine"]["contact_tick"] is None for r in results)
+    avoid = np.array([r["avoidance"]["share"] for r in results if r["avoidance"]["share"] is not None])
     dist_contact = [r["choice"] for r in dist_rows if r["contact_tick"] is not None]
     sens_lines = [f"  - max distance {md:g}: " + ", ".join(
         f"{lv} {int((sens[(md, lv)] >= REF_MIN_CASES).sum())} of {len(results)} (median {np.median(sens[(md, lv)]):.0f})"
         for lv in ("L1", "L2")) for md in SENS_DISTANCES]
-    leads = np.array([(r["case"]["contact_tick"] - r["t0"]) / 64.0 for r in results])
+    leads = np.array([(r["contact_tick"] - r["decision_tick"]) / 64.0 for r in results])
     k15 = []
     for r in results:
-        dist = r["cands"]["distance"].to_numpy() if r["cands"].height else np.zeros(0)
+        dist = r["_cands"]["distance"].to_numpy() if r["n"] and r["level"] != "L3" else np.zeros(0)
         k15.append(dist[REF_MIN_CASES - 1] if len(dist) >= REF_MIN_CASES else np.inf)
     k15 = np.array(k15)
     seen = [r["hindsight"]["killer_last_seen_s"] for r in results if r["hindsight"]["killer_last_seen_s"] is not None]
     mates = pool_df["mates_near"].value_counts().sort("mates_near")
     known = pool_df["enemies_known"].value_counts().sort("enemies_known")
+    n_l3 = sum(r["level"] == "L3" for r in results)
     lines = [
         f"# G5 spike: decision points and pro references ({map_name.capitalize()})",
         "",
         "_Generated by `road-to-donk references --spike " + map_name + "`. Definitions: `references.py`; "
-        "constants: `config.py` (block Phase 7 G5). Manual check sheet: mark ✓/✗ per line._",
+        "per-case pipeline: `references_match.py`; constants: `config.py` (block Phase 7 G5). Manual check sheet: "
+        "mark ✓/✗ per line._",
         "",
         "Reading guide: *Δwp* = change of your team's win probability (G2) from the decision point over the next "
         "10 s; *pp* = percentage points. Choices are read from the next "
@@ -410,23 +306,27 @@ def write_sheet(results, sample, dist_rows, pool_df, map_name, n_cases, load_s, 
         "The per-choice table compares only similar pro / donk moments that **also led to a contact** in the "
         f"{CHOICE_HORIZON_SECONDS:.0f} s window, like yours (the question is \"how to take this fight\"). The avoidance "
         "line beside it is context: how often pros at similar spots had no contact at all, and how that went. It never "
-        "produces a suggestion.",
+        f"produces a suggestion. Choices with fewer than {REF_MIN_PER_CHOICE} cases are marked *few cases* and are never "
+        "suggested. Level L3 (when L2 has too few cases with contact) matches the situation on every map, without "
+        "the position.",
         "",
         "## Summary",
         "",
-        f"- Demos: {n_mine} of yours, {n_refs} reference demos (pro + donk FACEIT) on {map_name}.",
-        f"- Candidate snapshots: {pool_df.height} safe snapshots (speed < {HOLD_MAX_SPEED:.0f} u/s, no own contact in "
-        f"{REF_NO_CONTACT_SECONDS} s), {pool_df['contact'].mean():.0%} with a contact in the choice window. Loading "
-        f"everything: {load_s:.1f} s (once).",
+        f"- Demos: {n_mine} of yours, {n_refs} reference demos (pro + donk FACEIT) on {map_name} "
+        f"({len({m for m in pool_df['demo_id'].unique()}) if pool_df.height else 0} with safe snapshots; L3 searches all "
+        "reference demos of every map). Your own demo is never a candidate.",
+        f"- Candidate snapshots: {pool_df.height} safe snapshots on {map_name} (speed < {HOLD_MAX_SPEED:.0f} u/s, no own "
+        f"contact in {REF_NO_CONTACT_SECONDS} s), {pool_df['contact'].mean():.0%} with a contact in the choice window. "
+        f"Loading every reference pool: {load_s:.1f} s (once).",
         f"- Cases: {len(results)} deaths by an enemy (a lost duel ends in a death). Sheet shows {len(shown)}: "
         f"the {min(n_cases, len(results))} with the most wp lost, then every other case with a suggestion.",
         f"- Result: " + ", ".join(f"{s} {c}" for s, c in status.iter_rows()) + "; levels "
-        + ", ".join(f"{lv} {c}" for lv, c in levels.sort("count", descending=True).iter_rows()) + ".",
-        f"- Query time per case (NN + choices + outcomes of the whole pool + bootstrap, data loaded): median "
+        + ", ".join(f"{lv} {c}" for lv, c in levels.sort("level").iter_rows()) + ".",
+        f"- Query time per case (NN + choices of the candidates with contact + bootstrap, data loaded): median "
         f"{np.median(secs):.0f} ms, max {secs.max():.0f} ms.",
         f"- Decision rule used: " + ", ".join(f"{s} {c}" for s, c in rules.iter_rows())
         + f"; decision point to contact: median {np.median(leads):.1f} s (max {DECISION_LOOKBACK_SECONDS:.0f} s).",
-        f"- Your choices: {_dist([r['mine']['choice'] for r in results])} ({own_no_contact} of {len(results)} without "
+        f"- Your choices: {_dist([r['_mine']['choice'] for r in results])} ({own_no_contact} of {len(results)} without "
         f"a contact in your own {CHOICE_HORIZON_SECONDS:.0f} s window: the flag contact came later).",
         f"- Candidate choices with contact (all cases, unique): {_dist(cand_choices)}.",
         f"- Random safe pro snapshots ({len(dist_rows)}): {_dist([r['choice'] for r in dist_rows])}; "
@@ -434,11 +334,11 @@ def write_sheet(results, sample, dist_rows, pool_df, map_name, n_cases, load_s, 
         f"- Avoidance share (pool without contact) per case: median {np.median(avoid):.0%}, "
         f"range {avoid.min():.0%} .. {avoid.max():.0%}.",
         f"- Contact check: precomputed contact (`contact_in_window`) vs the classified window: {mismatch} mismatches "
-        f"in {int(n_pool.sum())} pool rows.",
+        f"in {pooled.height} pool rows (L1 / L2 cases).",
         "",
         "## Selection check: pool with and without contact",
         "",
-        "Pooled over all cases (a candidate counted once per case): "
+        f"Pooled over the {len(results) - n_l3} L1 / L2 cases (a candidate counted once per case): "
         f"{pooled.height} pool rows, {pooled['contact'].mean():.0%} with a contact in the "
         f"{CHOICE_HORIZON_SECONDS:.0f} s window. Only the rows with contact enter the per-choice tables.",
         "",
@@ -456,7 +356,8 @@ def write_sheet(results, sample, dist_rows, pool_df, map_name, n_cases, load_s, 
         f"- Distance of the {REF_MIN_CASES}th nearest candidate with contact (one per demo/round/player, "
         f"max {REF_MAX_DISTANCE}): " + (f"median {np.median(k15[np.isfinite(k15)]):.2f}, " if np.isfinite(k15).any() else "")
         + f"{int((~np.isfinite(k15)).sum())} of {len(k15)} cases had fewer than {REF_MIN_CASES} within the max "
-        f"distance at the level used (L2 = position scale × {REF_L2_POS_FACTOR:g}, {GHOST_POS_SCALE * REF_L2_POS_FACTOR:.0f} u).",
+        f"distance at L1 / L2 (L2 = position scale × {REF_L2_POS_FACTOR:g}, {GHOST_POS_SCALE * REF_L2_POS_FACTOR:.0f} u); "
+        f"{n_l3} of them went to L3.",
         f"- Cases with ≥ {REF_MIN_CASES} candidates with contact if the max distance were larger (calibration only; "
         "median candidates with contact in brackets):",
         *sens_lines,
@@ -480,7 +381,7 @@ def write_sheet(results, sample, dist_rows, pool_df, map_name, n_cases, load_s, 
         f"{-(-len(sample) // len(ref.CHOICES))} per choice so that rare choices are checked too (the overall shares are in the "
         "summary). The choice is read with the "
         "same rules; the reference point for fall_back and advance is the nearest alive enemy at the snapshot "
-        "(hindsight, only to label the choice). Open the link, "
+        "(hindsight, only to label the choice). Open the link, follow the player given by `follow=` (steamid), "
         "watch the next 4 s and mark whether the label matches what the player did.",
         "",
         *sample_section(sample),

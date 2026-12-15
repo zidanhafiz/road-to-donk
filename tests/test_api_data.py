@@ -133,6 +133,20 @@ def test_review_endpoints(client, matches):
         assert client.get(url).status_code in (404, 422), url
 
 
+def test_references_endpoint(client, matches):
+    from road_to_donk.api.schemas import MatchReferences
+
+    demo = matches[0]["demo_id"]
+    m = MatchReferences.model_validate(ok(client, f"/api/references/{demo}"))
+    assert m.demo_id == demo and m.player == "jkowi" and m.n_ref_demos > 0
+    for c in m.cases:
+        assert c.items and c.items[0].key == "ref.you_did"
+        assert [i.hindsight for i in c.items] == sorted(i.hindsight for i in c.items)  # hindsight last
+        assert all(e.demo_id != demo for e in c.examples)
+    for url in ["/api/references/nope", f"/api/references/{demo}?player=x"]:
+        assert client.get(url).status_code in (404, 422), url
+
+
 def test_replay_page_sources(client, matches):
     """The Replay page's pickers and captions show what the data holds (the Streamlit page's sources,
     checked for parity in Phase 6.3): rounds without knife rounds, every death with killer and tags."""
