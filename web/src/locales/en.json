@@ -123,7 +123,7 @@
       "failedHint": "The demo stays in demos/ and is listed as new again; the log below shows what went wrong.",
       "log": "Log (last {{count}} lines)",
       "openReview": "Open match review",
-      "notYourMatch": "No match review: jkowi is not in this demo (tournament demos feed the donk comparison).",
+      "notYourMatch": "No match review: jkowi is not in this demo. Its data feeds the donk comparison.",
       "memoryNote": "The server keeps this list in memory only: a restart clears it (processed data stays)."
     },
     "status": { "queued": "Queued", "running": "Running", "done": "Done", "failed": "Failed" },

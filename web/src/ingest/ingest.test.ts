@@ -105,5 +105,7 @@ describe("fileSize", () => {
     expect(fileSize(en, 8.5 * 1024 ** 2)).toBe("8.5 MB");
     expect(fileSize(id, 8.5 * 1024 ** 2)).toBe("8,5 MB");
     expect(fileSize(en, 1.25 * 1024 ** 3)).toBe("1.2 GB"); // half-even, like the rest of the app
+    expect(fileSize(en, 11)).toBe("1 KB");
+    expect(fileSize(id, 12_000)).toBe("12 KB");
   });
 });

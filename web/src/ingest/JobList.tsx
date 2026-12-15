@@ -41,7 +41,8 @@ function JobRow({ job, now, matchIds }: { job: Job; now: number; matchIds: Reado
       <div className={styles.jobHead}>
         <span className={PILL[job.status]}>{t(`ingest.status.${job.status}`)}</span>
         <span className={styles.kind}>{t(`ingest.kind.${job.kind}`)}</span>
-        <span className={styles.file}>{job.label}</span>
+        {/* import and FACEIT sync labels only repeat the kind, in English: the file name is what matters */}
+        {job.kind === "ingest" && <span className={styles.file}>{job.label}</span>}
         <span className={styles.muted}>
           {when}
           {seconds != null && ` · ${t("ingest.jobs.seconds", { seconds: fmt.number(seconds) })}`}

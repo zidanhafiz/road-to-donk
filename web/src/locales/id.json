@@ -123,7 +123,7 @@
       "failedHint": "Demo tetap di demos/ dan muncul lagi sebagai demo baru; log di bawah menunjukkan masalahnya.",
       "log": "Log ({{count}} baris terakhir)",
       "openReview": "Buka review match",
-      "notYourMatch": "Tidak ada review match: jkowi tidak ada di demo ini (demo turnamen dipakai untuk pembanding donk).",
+      "notYourMatch": "Tidak ada review match: jkowi tidak ada di demo ini. Datanya dipakai untuk pembanding donk.",
       "memoryNote": "Server menyimpan daftar ini di memori saja: restart menghapusnya (data yang sudah diproses tetap ada)."
     },
     "status": { "queued": "Antre", "running": "Berjalan", "done": "Selesai", "failed": "Gagal" },
