@@ -9,14 +9,14 @@ The per-choice table compares only similar pro / donk moments that **also led to
 ## Summary
 
 - Demos: 3 of yours, 13 reference demos (pro + donk FACEIT) on mirage (13 with safe snapshots; L3 searches all reference demos of every map). Your own demo is never a candidate.
-- Candidate snapshots: 156431 safe snapshots on mirage (speed < 100 u/s, no own contact in 1.5 s), 8% with a contact in the choice window. Loading every reference pool: 2.2 s (once).
+- Candidate snapshots: 156431 safe snapshots on mirage (speed < 100 u/s, no own contact in 1.5 s), 8% with a contact in the choice window. Loading every reference pool: 1.7 s (once).
 - Cases: 50 deaths by an enemy (a lost duel ends in a death). Sheet shows 24: the 20 with the most wp lost, then every other case with a suggestion.
 - Result: no_clear 46, suggest 4; levels L1 23, L2 17, L3 10.
-- Query time per case (NN + choices of the candidates with contact + bootstrap, data loaded): median 28 ms, max 702 ms.
+- Query time per case (NN + choices of the candidates with contact + bootstrap, data loaded): median 26 ms, max 672 ms.
 - Decision rule used: still 42, fallback 8; decision point to contact: median 1.4 s (max 4 s).
-- Your choices: hold 42%, team_peek 30%, solo_peek 20%, rotate 4%, advance 4% (1 of 50 without a contact in your own 4 s window: the flag contact came later).
+- Your choices: hold 42%, team_peek 30%, solo_peek 20%, advance 4%, rotate 4% (1 of 50 without a contact in your own 4 s window: the flag contact came later).
 - Candidate choices with contact (all cases, unique): hold 48%, team_peek 22%, solo_peek 16%, rotate 6%, utility_first 4%, fall_back 2%, advance 2%.
-- Random safe pro snapshots (2000): hold 59%, rotate 18%, advance 10%, utility_first 9%, fall_back 3%, team_peek 2%, solo_peek 1%; those with contact (145): hold 56%, team_peek 21%, solo_peek 10%, rotate 6%, utility_first 4%, advance 2%, fall_back 2%.
+- Random safe pro snapshots (2000): hold 59%, rotate 18%, advance 10%, utility_first 9%, fall_back 3%, team_peek 2%, solo_peek 1%; those with contact (145): hold 56%, team_peek 21%, solo_peek 10%, rotate 6%, utility_first 4%, fall_back 2%, advance 2%.
 - Avoidance share (pool without contact) per case: median 78%, range 52% .. 96%.
 - Contact check: precomputed contact (`contact_in_window`) vs the classified window: 0 mismatches in 3989 pool rows (L1 / L2 cases).
 
@@ -70,7 +70,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 82% of 49 cases (40); those cases: mean Δwp -1 pp, survival 90% (with contact: -5 pp, survival 33%).
 - **No clearly better choice**: best mean is hold (-1 pp vs all other choices, interval -43 pp .. +41 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 1 of 1 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (last seen 19 s before).
-- Query time: 15 ms.
+- Query time: 14 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 2: 81191f78 round 10, death tick 69542 (wp lost 52%; label blunder; tags: moving_shot, crossfire, not_traded)
@@ -92,7 +92,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 55% of 60 cases (33); those cases: mean Δwp +15 pp, survival 79% (with contact: -3 pp, survival 22%).
 - **No clearly better choice**: best mean is solo_peek (+8 pp vs your choice, interval -6 pp .. +22 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 3 of 4 alive enemies were not on your radar at the decision point; 0 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round); crossfire: 2 enemies saw you in the last second before death.
-- Query time: 24 ms.
+- Query time: 23 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 3: 44a6da78 round 5, death tick 42443 (wp lost 43%; label neutral; tags: none)
@@ -112,7 +112,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 91% of 79 cases (72); those cases: mean Δwp +3 pp, survival 86% (with contact: -4 pp, survival 14%).
 - **No clearly better choice**: best mean is hold (+17 pp vs all other choices, interval -2 pp .. +38 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 1 of 1 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (last seen 18 s before).
-- Query time: 61 ms.
+- Query time: 55 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 4: 364184f1 round 15, death tick 96609 (wp lost 36%; label neutral; tags: not_traded)
@@ -134,7 +134,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 74% of 74 cases (55); those cases: mean Δwp +3 pp, survival 89% (with contact: -1 pp, survival 21%).
 - **No clearly better choice**: best mean is solo_peek (+9 pp vs your choice, interval -10 pp .. +28 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 2 of 3 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (last seen 13 s before).
-- Query time: 36 ms.
+- Query time: 35 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 5: 364184f1 round 7, death tick 43832 (wp lost 34%; label neutral; tags: not_traded)
@@ -155,7 +155,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 72% of 111 cases (80); those cases: mean Δwp -2 pp, survival 84% (with contact: -6 pp, survival 42%).
 - **No clearly better choice**: best mean is team_peek (+10 pp vs all other choices, interval -4 pp .. +25 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 3 of 3 alive enemies were not on your radar at the decision point; 2 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 156 ms.
+- Query time: 154 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 6: 364184f1 round 5, death tick 33484 (wp lost 34%; label neutral; tags: not_traded)
@@ -173,7 +173,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 79% of 38 cases (30); those cases: mean Δwp +2 pp, survival 97% (with contact: -8 pp, survival 62%).
 - **No clearly better choice**: your choice (hold) has the best mean outcome among the similar cases.
 - **Hindsight (you did NOT know this at the decision point):** 2 of 2 alive enemies were not on your radar at the decision point; 2 of them within 1000 u of where the contact happened; the killer was not on your radar (last seen 28 s before).
-- Query time: 210 ms.
+- Query time: 217 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 7: 81191f78 round 1, death tick 7282 (wp lost 32%; label blunder; tags: not_traded)
@@ -195,7 +195,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 86% of 88 cases (76); those cases: mean Δwp -4 pp, survival 82% (with contact: -9 pp, survival 58%).
 - **No clearly better choice**: best mean is fall_back (+18 pp vs your choice, interval -14 pp .. +47 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 5 of 5 alive enemies were not on your radar at the decision point; 2 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 24 ms.
+- Query time: 27 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 8: 364184f1 round 4, death tick 23541 (wp lost 29%; label blunder; tags: seen_from_edge, not_traded)
@@ -217,7 +217,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 91% of 152 cases (138); those cases: mean Δwp +2 pp, survival 97% (with contact: -4 pp, survival 43%).
 - **No clearly better choice**: best mean is hold (+7 pp vs all other choices, interval -10 pp .. +23 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 4 of 5 alive enemies were not on your radar at the decision point; 3 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 702 ms.
+- Query time: 672 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 9: 81191f78 round 24, death tick 162773 (wp lost 29%; label blunder; tags: seen_from_edge, crossfire, not_traded)
@@ -239,7 +239,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 71% of 457 cases (324); those cases: mean Δwp +1 pp, survival 83% (with contact: -2 pp, survival 31%).
 - **No clearly better choice**: best mean is hold (+1 pp vs your choice, interval -11 pp .. +13 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 3 of 3 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round); crossfire: 2 enemies saw you in the last second before death.
-- Query time: 21 ms.
+- Query time: 19 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 10: 81191f78 round 3, death tick 18941 (wp lost 27%; label blunder; tags: seen_from_edge, not_traded)
@@ -282,7 +282,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 83% of 499 cases (412); those cases: mean Δwp +1 pp, survival 93% (with contact: -0 pp, survival 53%).
 - **No clearly better choice**: best mean is hold (+11 pp vs your choice, interval -6 pp .. +29 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 2 of 4 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 65 ms.
+- Query time: 61 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 12: 81191f78 round 13, death tick 87916 (wp lost 24%; label neutral; tags: none)
@@ -302,7 +302,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 83% of 76 cases (63); those cases: mean Δwp -2 pp, survival 84% (with contact: +19 pp, survival 46%).
 - **No clearly better choice**: best mean is team_peek (+4 pp vs your choice, interval -19 pp .. +28 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 3 of 4 alive enemies were not on your radar at the decision point; 3 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 34 ms.
+- Query time: 32 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 13: 364184f1 round 8, death tick 50033 (wp lost 23%; label mistake; tags: seen_from_edge, not_traded)
@@ -323,7 +323,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 58% of 53 cases (31); those cases: mean Δwp +7 pp, survival 71% (with contact: -4 pp, survival 23%).
 - **No clearly better choice**: best mean is team_peek (+8 pp vs your choice, interval -14 pp .. +30 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 4 of 4 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 23 ms.
+- Query time: 22 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 14: 81191f78 round 8, death tick 51555 (wp lost 23%; label mistake; tags: seen_from_edge, not_traded)
@@ -343,7 +343,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 88% of 50 cases (44); those cases: mean Δwp +0 pp, survival 80% (with contact: -12 pp, survival 67%).
 - **No clearly better choice**: best mean is utility_first (+6 pp vs all other choices, interval -13 pp .. +25 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 4 of 4 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (last seen 34 s before).
-- Query time: 32 ms.
+- Query time: 30 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 15: 44a6da78 round 24, death tick 163907 (wp lost 22%; label neutral; tags: none)
@@ -364,7 +364,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 93% of 192 cases (178); those cases: mean Δwp +1 pp, survival 99% (with contact: +2 pp, survival 29%).
 - **No clearly better choice**: your choice (hold) has the best mean outcome among the similar cases.
 - **Hindsight (you did NOT know this at the decision point):** 5 of 5 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 24 ms.
+- Query time: 23 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 16: 81191f78 round 15, death tick 96488 (wp lost 22%; label mistake; tags: seen_from_edge)
@@ -387,7 +387,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 95% of 350 cases (334); those cases: mean Δwp -1 pp, survival 96% (with contact: -7 pp, survival 44%).
 - **No clearly better choice**: your choice (hold) has the best mean outcome among the similar cases.
 - **Hindsight (you did NOT know this at the decision point):** 5 of 5 alive enemies were not on your radar at the decision point; 0 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 25 ms.
+- Query time: 24 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 17: 81191f78 round 2, death tick 11343 (wp lost 22%; label neutral; tags: not_traded)
@@ -409,7 +409,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 76% of 141 cases (107); those cases: mean Δwp +4 pp, survival 91% (with contact: +2 pp, survival 41%).
 - **No clearly better choice**: your choice (hold) has the best mean outcome among the similar cases.
 - **Hindsight (you did NOT know this at the decision point):** 4 of 4 alive enemies were not on your radar at the decision point; 2 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 37 ms.
+- Query time: 34 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 18: 81191f78 round 12, death tick 84082 (wp lost 21%; label mistake; tags: lost_first_sight, seen_from_edge, not_traded)
@@ -453,7 +453,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 92% of 103 cases (95); those cases: mean Δwp +2 pp, survival 94% (with contact: -17 pp, survival 25%).
 - **No clearly better choice**: your choice (hold) has the best mean outcome among the similar cases.
 - **Hindsight (you did NOT know this at the decision point):** 5 of 5 alive enemies were not on your radar at the decision point; 3 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 24 ms.
+- Query time: 21 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 20: 44a6da78 round 10, death tick 76027 (wp lost 20%; label neutral; tags: none)
@@ -475,7 +475,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
 - **Avoidance (context, not a suggestion):** From similar spots, pros (and donk) avoided contact in 73% of 88 cases (64); those cases: mean Δwp -1 pp, survival 83% (with contact: -4 pp, survival 21%).
 - **No clearly better choice**: best mean is team_peek (+4 pp vs all other choices, interval -10 pp .. +17 pp includes 0).
 - **Hindsight (you did NOT know this at the decision point):** 4 of 4 alive enemies were not on your radar at the decision point; 2 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 24 ms.
+- Query time: 23 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 21: 364184f1 round 18, death tick 116519 (wp lost 12%; label mistake; tags: moving_shot, crossfire, not_traded)
@@ -524,7 +524,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
   - a player, pro, distance 1.70, Δwp +30 pp: [replay](http://127.0.0.1:8502/replay/esl-pro-league-season-24-spirit-vs-shinden-m3-mirage/1?t=3164&player=donk&follow=76561198872013168) · `demo_gototick 3164`
   - a player, faceit, distance 2.17, Δwp +52 pp: [replay](http://127.0.0.1:8502/replay/398e6436/14?t=83410&player=donk&follow=76561199128896198) · `demo_gototick 83410`
 - **Hindsight (you did NOT know this at the decision point):** 5 of 5 alive enemies were not on your radar at the decision point; 3 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 24 ms.
+- Query time: 23 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 23: 81191f78 round 16, death tick 108373 (wp lost 9%; label inaccuracy; tags: crossfire, not_traded)
@@ -547,7 +547,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
   - a player, pro, distance 2.38, Δwp +48 pp: [replay](http://127.0.0.1:8502/replay/esports-world-cup-2026-vitality-vs-spirit-m3-mirage/11?t=91082&player=donk&follow=76561198081484775) · `demo_gototick 91082`
   - a player, pro, distance 2.38, Δwp +27 pp: [replay](http://127.0.0.1:8502/replay/esl-pro-league-season-24-spirit-vs-shinden-m3-mirage/16?t=131132&player=donk&follow=76561198081484775) · `demo_gototick 131132`
 - **Hindsight (you did NOT know this at the decision point):** 3 of 5 alive enemies were not on your radar at the decision point; 2 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round); crossfire: 2 enemies saw you in the last second before death.
-- Query time: 37 ms.
+- Query time: 36 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ### Case 24: 364184f1 round 3, death tick 17734 (wp lost -0%; label inaccuracy; tags: seen_from_edge, not_traded)
@@ -572,7 +572,7 @@ Pooled over the 40 L1 / L2 cases (a candidate counted once per case): 3989 pool 
   - a player, faceit, nuke, distance 2.02, Δwp +1 pp: [replay](http://127.0.0.1:8502/replay/2a32eda8/29?t=216176&player=donk&follow=76561198185315935) · `demo_gototick 216176`
   - a player, faceit, distance 2.03, Δwp +35 pp: [replay](http://127.0.0.1:8502/replay/f528b59c/5?t=38261&player=donk&follow=76561198831555354) · `demo_gototick 38261`
 - **Hindsight (you did NOT know this at the decision point):** 1 of 2 alive enemies were not on your radar at the decision point; 1 of them within 1000 u of where the contact happened; the killer was not on your radar (not seen this round).
-- Query time: 115 ms.
+- Query time: 104 ms.
 - Check: decision point right? ✓/✗ · your choice right? ✓/✗ · suggestion sensible? ✓/✗
 
 ## (b) Random decision points in pro demos (21)

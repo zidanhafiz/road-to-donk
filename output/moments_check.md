@@ -4,7 +4,7 @@ _Dibuat oleh `road-to-donk moments --check`, REVIEW_VERSION 1. Definisi: `moment
 
 Ambang: blunder wp_lost ≥ 0.25, mistake ≥ 0.1 (keduanya butuh penyebab yang bisa dihindari), great wp_added ≥ 0.2; tembakan pertama lambat > 600 ms (appear crosshair); saw_first / lost_first_sight butuh selisih ≥ 2 tick; lempar granat = jumlah granat turun + event tembak granat ≤ 0.5 dtk sebelumnya.
 
-Data: 61 (demo, pemain), 5031 momen, 2612 dinilai. Waktu bangun per demo (termasuk baca tabel winprob): median 0.12 dtk, maks 0.17 dtk, total 7 dtk.
+Data: 61 (demo, pemain), 5031 momen, 2612 dinilai. Waktu bangun per demo (termasuk baca tabel winprob): median 0.10 dtk, maks 0.13 dtk, total 6 dtk.
 
 ## Distribusi label per grup (momen yang dinilai: duel, kill, mati, tanam bom)
 

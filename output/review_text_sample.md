@@ -29,6 +29,7 @@ Hindsight lines (prefixed *Hindsight*) are facts you did not have at that moment
 | `verdict.inaccuracy.duel` | Inaccuracy: nobody died, but the execution had an error. | Inaccuracy: tidak ada yang mati, tapi ada kesalahan eksekusi. |
 | `reason.slow_first_shot.late` | The enemy appeared near your crosshair, but your first shot took 938 ms (slow above 600 ms). | Musuh muncul dekat crosshair, tapi tembakan pertamamu baru keluar setelah 938 ms (lambat bila lebih dari 600 ms). |
 | `context.saw_first.never_seen` | The enemy never saw you. | Musuh tidak pernah melihatmu. |
+| `preaim.uncommon` | donk rarely looks this way from here (3% of his time). | Dari posisi ini donk jarang melihat ke arah ini (3% waktunya). |
 
 ### 0:39 · duel · inaccuracy
 
@@ -38,6 +39,7 @@ Hindsight lines (prefixed *Hindsight*) are facts you did not have at that moment
 | `verdict.inaccuracy.duel` | Inaccuracy: nobody died, but the execution had an error. | Inaccuracy: tidak ada yang mati, tapi ada kesalahan eksekusi. |
 | `reason.seen_from_edge.angle` | The enemy appeared at the edge of your screen, 45° from your crosshair. | Musuh muncul di tepi layar, 45° dari crosshair-mu. |
 | `context.saw_first.never_seen` | The enemy never saw you. | Musuh tidak pernah melihatmu. |
+| `preaim.uncommon` | donk rarely looks this way from here (7% of his time). | Dari posisi ini donk jarang melihat ke arah ini (7% waktunya). |
 
 ### 0:43 · duel · good
 
@@ -45,6 +47,7 @@ Hindsight lines (prefixed *Hindsight*) are facts you did not have at that moment
 |---|---|---|
 | `moment.duel.wp` | A duel with no kill on either side, at about 60% win chance. | Duel tanpa kill dari kedua pihak, peluang menang sekitar 60%. |
 | `verdict.good` | Good: no execution error found. | Good: tidak ada kesalahan eksekusi. |
+| `preaim.uncommon` | donk rarely looks this way from here (2% of his time). | Dari posisi ini donk jarang melihat ke arah ini (2% waktunya). |
 
 ### 0:46 · duel · inaccuracy
 
@@ -53,6 +56,7 @@ Hindsight lines (prefixed *Hindsight*) are facts you did not have at that moment
 | `moment.duel.wp` | A duel with no kill on either side, at about 90% win chance. | Duel tanpa kill dari kedua pihak, peluang menang sekitar 90%. |
 | `verdict.inaccuracy.duel` | Inaccuracy: nobody died, but the execution had an error. | Inaccuracy: tidak ada yang mati, tapi ada kesalahan eksekusi. |
 | `reason.moving_shot.first` | Your first shot was fired while moving: 121 u/s, accurate only below 82 u/s. | Tembakan pertamamu sambil bergerak: 121 u/s, padahal akurat hanya di bawah 82 u/s. |
+| `preaim.uncommon` | donk rarely looks this way from here (8% of his time). | Dari posisi ini donk jarang melihat ke arah ini (8% waktunya). |
 
 ## Round 4
 
@@ -73,6 +77,7 @@ Hindsight lines (prefixed *Hindsight*) are facts you did not have at that moment
 | `reason.seen_from_edge.killer_edge` | Your killer appeared at the edge of your screen. | Pembunuhmu muncul di tepi layar. |
 | `context.seen_first` | They saw you 1,125 ms first. | Musuh melihatmu 1.125 ms lebih dulu. |
 | `context.not_traded.alive` | Nobody traded you (teammates alive: 4). | Tidak ada yang membalas kematianmu (rekan hidup: 4). |
+| `preaim.missed` | The enemy came from an angle donk holds 43% of the time from here; your crosshair was 46° off. | Musuh datang dari sudut yang dijaga donk 43% waktunya dari posisi ini; crosshair-mu meleset 46°. |
 
 **Similar situations (G5, level L2)**
 
@@ -110,6 +115,7 @@ Hindsight lines (prefixed *Hindsight*) are facts you did not have at that moment
 | `moment.death.change` | You died: win chance 60% → 25%. | Kamu mati: peluang menang 60% → 25%. |
 | `verdict.neutral` | No clear error found. Sometimes the other player just wins the fight. | Tidak terlihat kesalahan jelas. Kadang lawan memang menang duel. |
 | `context.not_traded.alive` | Nobody traded you (teammates alive: 2). | Tidak ada yang membalas kematianmu (rekan hidup: 2). |
+| `preaim.missed` | The enemy came from an angle donk holds 54% of the time from here; your crosshair was 18° off. | Musuh datang dari sudut yang dijaga donk 54% waktunya dari posisi ini; crosshair-mu meleset 18°. |
 
 ## Round 8
 
@@ -130,6 +136,7 @@ Hindsight lines (prefixed *Hindsight*) are facts you did not have at that moment
 | `reason.seen_from_edge.killer_edge` | Your killer appeared at the edge of your screen. | Pembunuhmu muncul di tepi layar. |
 | `context.seen_first` | They saw you 688 ms first. | Musuh melihatmu 688 ms lebih dulu. |
 | `context.not_traded.alive` | Nobody traded you (teammates alive: 2). | Tidak ada yang membalas kematianmu (rekan hidup: 2). |
+| `preaim.uncommon` | donk rarely looks this way from here (6% of his time). | Dari posisi ini donk jarang melihat ke arah ini (6% waktunya). |
 
 **Similar situations (G5, level L1)**
 

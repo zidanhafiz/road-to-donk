@@ -294,7 +294,7 @@ Semua item G0–G10 dikerjakan dalam satu malam, dalam empat gelombang agen Clau
 | G5 | `references.py` + `references_match.py`, semua map, L1/L2/L3, dikondisikan kontak, baris "menghindari kontak", contoh ghost | 155 kasus jkowi: suggest 20, no_clear 135, not_enough 0; L1 37, L2 46, L3 72 |
 | G6 | `preaim.py`, lapisan "mata donk" di replay, `donk_cover`, `missed_common_angle` | jkowi menang 14% (n = 14) saat melewatkan sudut umum donk vs 42% saat menjaganya |
 | G7 | `review_text.py` + namespace `review` en/id, test kontrak dua arah | ±90 kunci; angka hanya dari parameter |
-| G8 | `review_ai.py`, pengaturan AI (default `off`), ringkasan match + jelaskan ronde dengan konfirmasi biaya | ±$0,04 Sonnet / ±$0,002 Haiku per ringkasan; tidak ada panggilan berbayar selama pengerjaan |
+| G8 | `review_ai.py`, pengaturan AI (default `off`), ringkasan match + jelaskan ronde dengan konfirmasi biaya | ±$0,056 Sonnet / ±$0,003 Haiku per ringkasan (input v2 dengan rujukan G5 dan kalimat pre-aim); tidak ada panggilan berbayar selama pengerjaan |
 | G9 | Death summary urut `wp_lost` (G9a) + label, rujukan pro, link titik keputusan, total hilang dari kematian bisa-dihindari (G9b) | Input AI coach tetap identik (dicek 61 demo) |
 | G10 | Replay: eval bar, panel momen dengan kalimat G7, kabut perang (default "pandanganmu"), kartu ronde, mode coaching, rujukan + ghost di kartu coaching, opsi OBS | Payload replay +2% |
 
