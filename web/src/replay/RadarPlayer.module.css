@@ -98,8 +98,7 @@
 .canvas {
   display: block;
   max-width: 100%;
-  /* the whole radar fits a 1080p screen under the header and controls */
-  max-height: calc(100vh - 230px);
+  /* max-height is set from the canvas position (useFitToWindow) */
   border-radius: var(--radius);
   background: var(--radar-bg);
 }

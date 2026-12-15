@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { translated } from "../i18n/deathNote";
 import { useFormat } from "../i18n/useFormat";
@@ -9,6 +9,35 @@ import styles from "./RadarPlayer.module.css";
 const SPEEDS = [0.25, 0.5, 1, 2, 4];
 /** Longest step of one animation frame: after a hidden tab the replay resumes instead of leaping. */
 const MAX_FRAME_MS = 100;
+
+/** Smallest height the radar is shrunk to on short screens (the page scrolls below that). */
+const MIN_CANVAS_PX = 360;
+const BOTTOM_GAP_PX = 12;
+
+/**
+ * Fit the canvas into the window below wherever it starts on the page (pickers, notes and controls
+ * above it vary), so the whole radar is visible at 1080p without scrolling. Re-measured when the
+ * window or the page layout changes size.
+ */
+function useFitToWindow(ref: React.RefObject<HTMLCanvasElement | null>) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const h = `${Math.max(MIN_CANVAS_PX, Math.floor(window.innerHeight - top - BOTTOM_GAP_PX))}px`;
+      if (el.style.maxHeight !== h) el.style.maxHeight = h;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(document.body);
+    window.addEventListener("resize", fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, [ref]);
+}
 
 /** Keys typed into a form control belong to it, not to the player. */
 function isFormControl(el: EventTarget | null): boolean {
@@ -70,6 +99,7 @@ export function RadarPlayer({ replay: P }: { replay: Replay }) {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [copied, setCopied] = useState(false);
+  useFitToWindow(canvasRef);
 
   const text: CanvasText = useMemo(
     () => ({
