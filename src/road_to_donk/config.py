@@ -211,3 +211,27 @@ SNAPSHOT_HZ = 2  # samples per second, from freeze end to round end
 RADAR_MEMORY_SECONDS = 5.0
 MATE_NEAR_UNITS = 800.0  # Hammer units (3D): an alive teammate this close counts in mates_near
 SNAPSHOT_KNOWN_SCALE = 1.0  # NN demo distance: difference in enemies_known / mates_near counted as 1 unit
+
+# --- Phase 7 G5: references ---
+# See references.py for the definitions. Spike values (Mirage), calibrated in output/g5_spike.md.
+# Decision point: the last snapshot within DECISION_LOOKBACK_SECONDS before contact where the player
+# moves slower than HOLD_MAX_SPEED; if none, the snapshot at contact - DECISION_FALLBACK_SECONDS.
+DECISION_LOOKBACK_SECONDS = 4.0
+DECISION_FALLBACK_SECONDS = 2.0
+# Candidate filter ("safe and not committed"): speed < HOLD_MAX_SPEED and no own contact this long before.
+REF_NO_CONTACT_SECONDS = 1.5
+CHOICE_HORIZON_SECONDS = 4.0  # the choice is read from what the player does in this window
+OUTCOME_HORIZON_SECONDS = 10.0  # win probability change, survival, kills and damage over this window
+REF_K = 60  # nearest candidates kept per decision point (one per demo, round and player)
+REF_MAX_DISTANCE = 2.5  # L1: candidates farther than this (weighted distance) are not similar
+REF_L2_POS_FACTOR = 2.0  # L2: position scale times this (wider position radius), same max distance
+REF_MIN_CASES = 15  # fewer similar cases than this: "not enough similar cases", no suggestion
+REF_MIN_PER_CHOICE = 5  # a choice needs this many cases to be suggested
+REF_BOOTSTRAP = 2000  # bootstrap resamples for the mean win probability change
+REF_CI = 0.90  # two-sided interval; "clearly better" = interval of the difference entirely above 0
+REF_SAMPLE_STEP = 4  # ticks between samples when reading choices (16 Hz at 64 tick)
+HOLD_RADIUS = 150.0  # horizontal units: moving less than this in the horizon is a hold
+FALL_BACK_UNITS = 300.0  # horizontal units farther from the reference point = fall back
+REF_TRADE_UNITS = 600.0  # a teammate this close (3D) at contact makes a peek a team peek
+REF_MATE_CONTACT_SECONDS = 1.0  # ... as does a teammate's own contact within this many seconds
+REF_HINDSIGHT_UNITS = 1000.0  # hindsight line: enemies not on radar within this (3D) of the contact point
