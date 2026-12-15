@@ -106,9 +106,13 @@ def build_ghost(ghost: dict, query_seen_tick: int, tick_rate: float, m: dict) ->
         "frames": frames, "step": STEP * tick_rate / gtr, "seen": query_seen_tick,
         "donk": tracks[donk], "enemy": tracks[opp],
         "kills": kills.to_dicts(), "shots": shots["t"].to_list(),
-        "info": (f"donk ({ghost['ghost_source']}) {ghost['ghost_demo']} R{g_round}: "
-                 f"{ghost['ghost_outcome']}, jarak {ghost['distance']:.2f}"),
+        # where the ghost comes from and how close the situation is (see GHOST_FIELDS)
+        "source": ghost["ghost_source"], "demo_id": gdemo, "round": g_round,
+        "outcome": ghost["ghost_outcome"], "distance": ghost["distance"],
     }
+
+
+GHOST_FIELDS = ("source", "demo_id", "round", "outcome", "distance")
 
 
 def build_payload(demo_id: str, round_num: int, player: str, start_tick: int | None = None,

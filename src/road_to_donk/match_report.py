@@ -38,73 +38,160 @@ def resolve_demo(demo_id: str, player: str) -> str:
     return hit["demo_id"][0]
 
 
+COMPARE_ROWS = ("this_match", "other_matches", "donk_faceit", "donk_faceit_map")
+COMPARE_LABEL = {  # Indonesian labels: Markdown report, AI coach input, Streamlit
+    "this_match": "Match ini",
+    "other_matches": "Kamu, semua match lain",
+    "donk_faceit": "donk FACEIT",
+    "donk_faceit_map": "donk FACEIT di {map}",
+}
+
+
 def compare(A: pl.DataFrame, demo_id: str, player: str, map_name: str) -> pl.DataFrame:
+    """Mechanics of this match vs the player's other matches vs donk FACEIT (all maps, this map).
+
+    One row per comparison that has engaged engagements; `row` is a key from COMPARE_ROWS.
+    """
     rows = [
-        ("Match ini", A.filter((pl.col("demo_id") == demo_id) & (pl.col("player") == player))),
-        ("Kamu, semua match lain", A.filter((pl.col("demo_id") != demo_id) & (pl.col("player") == player))),
-        ("donk FACEIT", A.filter(pl.col("group") == "donk FACEIT")),
-        (f"donk FACEIT di {map_name}", A.filter((pl.col("group") == "donk FACEIT") & (pl.col("map") == map_name))),
+        ("this_match", A.filter((pl.col("demo_id") == demo_id) & (pl.col("player") == player))),
+        ("other_matches", A.filter((pl.col("demo_id") != demo_id) & (pl.col("player") == player))),
+        ("donk_faceit", A.filter(pl.col("group") == "donk FACEIT")),
+        ("donk_faceit_map", A.filter((pl.col("group") == "donk FACEIT") & (pl.col("map") == map_name))),
     ]
     out = []
-    for label, df in rows:
+    for key, df in rows:
         e = df.filter("engaged")
         if e.is_empty():
             continue
-        out.append(e.select(bm.mechanics_aggs()).select(METRIC_COLS).with_columns(pl.lit(label).alias("pembanding")))
-    return pl.concat(out).select("pembanding", *METRIC_COLS)
+        out.append(e.select(bm.mechanics_aggs()).select(METRIC_COLS).with_columns(pl.lit(key).alias("row")))
+    return pl.concat(out).select("row", *METRIC_COLS)
+
+
+def compare_label(row: str, map_name: str) -> str:
+    return COMPARE_LABEL[row].format(map=map_name)
 
 
 def tag_compare(D: pl.DataFrame, demo_id: str, player: str) -> pl.DataFrame:
+    """Per death tag: count in this match and % of deaths by enemies, vs the player's other matches and donk FACEIT."""
     E = D.filter(pl.col("kill_type") == "enemy")
     this = E.filter((pl.col("demo_id") == demo_id) & (pl.col("player") == player))
     rest = E.filter((pl.col("demo_id") != demo_id) & (pl.col("player") == player))
     donk = E.filter(pl.col("group") == "donk FACEIT")
     return pl.DataFrame({
         "tag": list(TAGS),
-        "arti": [TAG_LABEL[t] for t in TAGS],
-        "match_ini": [f"{int(this[t].fill_null(False).sum())}/{this.height}" for t in TAGS],
-        "pct_match_ini": [round(this[t].mean() * 100) if this.height else None for t in TAGS],
-        "pct_kamu_biasanya": [round(rest[t].mean() * 100) if rest.height else None for t in TAGS],
+        "n_this": [int(this[t].fill_null(False).sum()) for t in TAGS],
+        "deaths_this": [this.height] * len(TAGS),
+        "pct_this": [round(this[t].mean() * 100) if this.height else None for t in TAGS],
+        "pct_other_matches": [round(rest[t].mean() * 100) if rest.height else None for t in TAGS],
         "pct_donk_faceit": [round(donk[t].mean() * 100) if donk.height else None for t in TAGS],
     })
 
 
-def death_note(r: dict, tr: float) -> str:
-    notes = []
+def tag_compare_text(rows: list[dict]) -> list[dict]:
+    """tag_compare rows with Indonesian columns and labels (Markdown report, AI coach input)."""
+    return [{
+        "tag": r["tag"], "arti": TAG_LABEL[r["tag"]], "match_ini": f"{r['n_this']}/{r['deaths_this']}",
+        "pct_match_ini": r["pct_this"], "pct_kamu_biasanya": r["pct_other_matches"],
+        "pct_donk_faceit": r["pct_donk_faceit"],
+    } for r in rows]
+
+
+def death_facts(r: dict, tr: float) -> dict:
+    """The numbers behind one death's tags, as data. A key is present only when it applies.
+
+    saw_first_s       the player saw the killer this many seconds before the killer saw the player
+                      (lost_first_sight)
+    seen_first_s      otherwise: the killer saw the player this many seconds first
+    killer_never_seen seen_from_edge, the killer was never seen by the player
+    killer_watched_s  with killer_never_seen: the killer had seen the player this long before the death
+    killer_at_edge    seen_from_edge, the killer was first seen at the screen edge
+    last_shot_speed, last_shot_weapon
+                      moving_shot: speed (u/s) and weapon of the last shot before the death
+    crossfire_viewers crossfire: enemies that saw the player in the window before the death
+    flashed_by        flashed: enemy | team | self
+    teammates_alive   not_traded: teammates still alive at the death
+    after_round_end   the death came after the round was decided
+    """
+    f: dict = {}
+    seen, killer_seen = r.get("first_seen_tick"), r.get("killer_first_seen_tick")
     if r.get("lost_first_sight"):
-        notes.append(f"kamu lihat {(r['killer_first_seen_tick'] - r['first_seen_tick']) / tr:.2f} dtk lebih dulu")
-    elif r.get("first_seen_tick") is not None and r.get("killer_first_seen_tick") is not None \
-            and r["killer_first_seen_tick"] < r["first_seen_tick"]:
-        notes.append(f"dia lihat kamu {(r['first_seen_tick'] - r['killer_first_seen_tick']) / tr:.2f} dtk lebih dulu")
+        f["saw_first_s"] = round((killer_seen - seen) / tr, 2)
+    elif seen is not None and killer_seen is not None and killer_seen < seen:
+        f["seen_first_s"] = round((seen - killer_seen) / tr, 2)
     if r.get("seen_from_edge"):
         if r.get("engagement_id") is None:
-            s = "pembunuh tidak pernah terlihat"
-            if r.get("killer_first_seen_tick") is not None:
-                s += f" (dia melihatmu {(r['death_tick'] - r['killer_first_seen_tick']) / tr:.1f} dtk)"
-            notes.append(s)
+            f["killer_never_seen"] = True
+            if killer_seen is not None:
+                f["killer_watched_s"] = round((r["death_tick"] - killer_seen) / tr, 1)
         else:
-            notes.append("pembunuh muncul di tepi layar")
+            f["killer_at_edge"] = True
     if r.get("moving_shot"):
-        notes.append(f"tembakan terakhir {r['last_shot_speed']:.0f} u/s ({r['last_shot_weapon']})")
+        speed = r.get("last_shot_speed")
+        f["last_shot_speed"] = None if speed is None else round(speed)
+        f["last_shot_weapon"] = r.get("last_shot_weapon")
     if r.get("crossfire"):
-        notes.append(f"{r['crossfire_viewers']} musuh melihatmu")
+        f["crossfire_viewers"] = r.get("crossfire_viewers")
     if r.get("flashed"):
-        notes.append(f"kena flash {FLASH_BY.get(r['flashed_by'], r['flashed_by'])}")
+        f["flashed_by"] = r.get("flashed_by")
     if r.get("not_traded"):
-        notes.append(f"tidak di-trade ({r['teammates_alive']} rekan hidup)")
-    if r.get("kill_type") != "enemy":
-        notes.append(r.get("kill_type") or "")
+        f["teammates_alive"] = r.get("teammates_alive")
     if r.get("after_round_end"):
+        f["after_round_end"] = True
+    return f
+
+
+def note_text(f: dict, kill_type: str | None) -> str:
+    """Indonesian one-line note for a death, from death_facts (Markdown report, AI coach input, Streamlit)."""
+    notes = []
+    if "saw_first_s" in f:
+        notes.append(f"kamu lihat {f['saw_first_s']:.2f} dtk lebih dulu")
+    elif "seen_first_s" in f:
+        notes.append(f"dia lihat kamu {f['seen_first_s']:.2f} dtk lebih dulu")
+    if f.get("killer_never_seen"):
+        s = "pembunuh tidak pernah terlihat"
+        if "killer_watched_s" in f:
+            s += f" (dia melihatmu {f['killer_watched_s']:.1f} dtk)"
+        notes.append(s)
+    elif f.get("killer_at_edge"):
+        notes.append("pembunuh muncul di tepi layar")
+    if "last_shot_speed" in f:
+        notes.append(f"tembakan terakhir {f['last_shot_speed']:.0f} u/s ({f['last_shot_weapon']})")
+    if "crossfire_viewers" in f:
+        notes.append(f"{f['crossfire_viewers']} musuh melihatmu")
+    if "flashed_by" in f:
+        notes.append(f"kena flash {FLASH_BY.get(f['flashed_by'], f['flashed_by'])}")
+    if "teammates_alive" in f:
+        notes.append(f"tidak di-trade ({f['teammates_alive']} rekan hidup)")
+    if kill_type != "enemy":
+        notes.append(kill_type or "")
+    if f.get("after_round_end"):
         notes.append("setelah ronde selesai")
-    if not notes and r.get("kill_type") == "enemy":
+    if not notes and kill_type == "enemy":
         notes.append("kalah duel tanpa tag (cek aim/posisi di demo)")
     return "; ".join(n for n in notes if n)
 
 
-def match_summary(demo_id: str, player: str = "jkowi") -> dict:
-    """Ringkasan satu match sebagai data biasa (dict/list/angka), sumber report Markdown dan AI coach.
+def death_note(r: dict, tr: float) -> str:
+    return note_text(death_facts(r, tr), r.get("kill_type"))
 
-    Semua angka di sini dihitung kode; report dan coach hanya menampilkan/menerjemahkannya.
+
+def summary_text(s: dict) -> dict:
+    """match_summary with Indonesian labels and death notes: the shape the Markdown report and the
+    AI coach input use (kept identical so cached coach reviews stay valid)."""
+    return s | {
+        "mechanics": [{"pembanding": compare_label(m["row"], s["map"]), **{k: v for k, v in m.items() if k != "row"}}
+                      for m in s["mechanics"]],
+        "death_tags": tag_compare_text(s["death_tags"]),
+        "death_list": [{("note" if k == "facts" else k): (note_text(v, d["kill_type"]) if k == "facts" else v)
+                        for k, v in d.items()} for d in s["death_list"]],
+    }
+
+
+def match_summary(demo_id: str, player: str = "jkowi") -> dict:
+    """One match as plain data (dict/list/numbers, English keys, no display text).
+
+    Source of the API, the Markdown report and the AI coach (the last two via summary_text).
+    Every number here is computed by code; the readers only display or translate it.
     """
     demo_id = resolve_demo(demo_id, player)
     meta = store.read_meta(demo_id)
@@ -127,7 +214,7 @@ def match_summary(demo_id: str, player: str = "jkowi") -> dict:
             "rank": i, "round": r["round_num"], "time": f"{mm}:{ss:02d}", "side": r["side"],
             "killer": r["killer"], "killer_weapon": r["killer_weapon"], "headshot": r["headshot"],
             "kill_type": r["kill_type"], "tags": list(r["tags"]), "priority": r["priority"],
-            "note": death_note(r, tr), "goto_tick": r["goto_tick"],
+            "facts": death_facts(r, tr), "goto_tick": r["goto_tick"],
         })
 
     return {
@@ -148,7 +235,7 @@ def match_summary(demo_id: str, player: str = "jkowi") -> dict:
 
 
 def build_match_report(demo_id: str, player: str = "jkowi", out: Path = OUTPUT_DIR / "match") -> Path:
-    s = match_summary(demo_id, player)
+    s = summary_text(match_summary(demo_id, player))
     rows = [
         {"#": d["rank"], "ronde": d["round"], "waktu": d["time"],
          "pembunuh": (f"{d['killer']} ({d['killer_weapon']}{', HS' if d['headshot'] else ''})"

@@ -6,9 +6,10 @@ here so pages can keep using `c.match_table()` etc.
 
 from __future__ import annotations
 
+import polars as pl
 import streamlit as st
 
-from road_to_donk import faceit
+from road_to_donk import faceit, views
 from road_to_donk.views import (  # noqa: F401  (re-exported for the pages)
     PLAYER,
     data_version,
@@ -18,10 +19,10 @@ from road_to_donk.views import (  # noqa: F401  (re-exported for the pages)
     ghost_rows,
     has_data,
     kills_per_match,
-    match_table,
     missing_demos,
-    round_table,
 )
+
+RESULT_ID = {"win": "Menang", "loss": "Kalah", "draw": "Seri"}
 
 # Fixed dataviz category slots (same as the report charts)
 COLORS = {"jkowi": "#257de0", "donk FACEIT": "#f47230", "donk pro": "#00b894"}
@@ -35,6 +36,24 @@ TAG_ID = {
     "flashed": "Sedang kena flash",
     "not_traded": "Tidak di-trade",
 }
+
+
+def match_table(player: str = PLAYER) -> pl.DataFrame:
+    """views.match_table plus Indonesian display columns: hasil, tanggal (~ = estimated date)."""
+    return views.match_table(player).with_columns(
+        pl.col("result").replace_strict(RESULT_ID).alias("hasil"),
+        pl.when(pl.col("date_known")).then(pl.col("date")).otherwise(pl.lit("~") + pl.col("date")).alias("tanggal"),
+    )
+
+
+def round_table(demo_id: str, player: str = PLAYER) -> pl.DataFrame:
+    """views.round_table with the Indonesian column names the Review match timeline uses."""
+    return views.round_table(demo_id, player).select(
+        "round_num", "winner", "freeze_end_tick", "end_tick", "team",
+        pl.col("kills").alias("kill"), pl.col("died").alias("mati"), pl.col("tags").list.join(", ").alias("tag"),
+        "death_tick", "goto_tick", pl.col("duels").alias("duel"), pl.col("duels_won").alias("duel_menang"),
+        pl.col("side").alias("sisi"), pl.col("result").replace_strict(RESULT_ID).alias("hasil"),
+    )
 
 
 def elo() -> list[dict]:

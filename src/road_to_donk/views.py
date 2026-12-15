@@ -104,11 +104,11 @@ def match_table(player: str = PLAYER) -> pl.DataFrame:
         .join(mech, on="demo_id", how="left")
         .join(dom.select("demo_id", pl.col("tag").alias("top_tag"), pl.col("n").alias("top_tag_n")), on="demo_id", how="left")
         .with_columns(
-            pl.when(pl.col("rounds_won") > pl.col("rounds_lost")).then(pl.lit("Menang"))
-            .when(pl.col("rounds_won") < pl.col("rounds_lost")).then(pl.lit("Kalah"))
-            .otherwise(pl.lit("Seri")).alias("hasil"),
-            pl.coalesce(pl.col("started_at").str.slice(0, 10),
-                        pl.lit("~") + pl.col("file_time").str.slice(0, 10)).alias("tanggal"),
+            pl.when(pl.col("rounds_won") > pl.col("rounds_lost")).then(pl.lit("win"))
+            .when(pl.col("rounds_won") < pl.col("rounds_lost")).then(pl.lit("loss"))
+            .otherwise(pl.lit("draw")).alias("result"),
+            # FACEIT start date when synced (date_known), otherwise the demo file date (an estimate)
+            pl.coalesce(pl.col("started_at").str.slice(0, 10), pl.col("file_time").str.slice(0, 10)).alias("date"),
         )
         .sort("match_no", descending=True)
     )
@@ -116,7 +116,7 @@ def match_table(player: str = PLAYER) -> pl.DataFrame:
 
 @cached
 def round_table(demo_id: str, player: str = PLAYER) -> pl.DataFrame:
-    """One row per round from the player's side: side, result, kills, death, duels."""
+    """One row per round from the player's side: side, result (win/loss), kills, death (tags, ticks), duels."""
     sid = PLAYERS[player].steamid
     t = store.read_demo_tables(demo_id, ["rounds", "kills"])
     rounds = t["rounds"].filter(~pl.col("is_knife_round"))
@@ -124,12 +124,11 @@ def round_table(demo_id: str, player: str = PLAYER) -> pl.DataFrame:
     team = ticks.filter(pl.col("steamid") == sid).group_by("round_num").agg(pl.col("team_num").mode().first().alias("team"))
     k = assign_round(t["kills"], t["rounds"])
     kills = k.filter((pl.col("attacker_steamid") == sid) & (pl.col("victim_side") != pl.col("attacker_side"))) \
-        .group_by("round_num").agg(pl.len().alias("kill"))
+        .group_by("round_num").agg(pl.len().alias("kills"))
     D = deaths().filter((pl.col("demo_id") == demo_id) & (pl.col("player") == player))
-    dth = D.select("round_num", pl.lit(True).alias("mati"), pl.col("tags").list.join(", ").alias("tag"),
-                   "death_tick", "goto_tick")
+    dth = D.select("round_num", pl.lit(True).alias("died"), "tags", "death_tick", "goto_tick")
     A = engagements().filter((pl.col("demo_id") == demo_id) & (pl.col("player") == player) & pl.col("engaged"))
-    duel = A.group_by("round_num").agg(pl.len().alias("duel"), (pl.col("outcome") == "win").sum().alias("duel_menang"))
+    duel = A.group_by("round_num").agg(pl.len().alias("duels"), (pl.col("outcome") == "win").sum().alias("duels_won"))
     return (
         rounds.select("round_num", "winner", "freeze_end_tick", "end_tick")
         .join(team, on="round_num", how="left")
@@ -137,12 +136,12 @@ def round_table(demo_id: str, player: str = PLAYER) -> pl.DataFrame:
         .join(dth, on="round_num", how="left")
         .join(duel, on="round_num", how="left")
         .with_columns(
-            pl.when(pl.col("team") == 3).then(pl.lit("CT")).otherwise(pl.lit("T")).alias("sisi"),
-            pl.when(pl.col("winner") == pl.col("team")).then(pl.lit("Menang")).otherwise(pl.lit("Kalah")).alias("hasil"),
-            pl.col("kill").fill_null(0),
-            pl.col("mati").fill_null(False),
-            pl.col("duel").fill_null(0),
-            pl.col("duel_menang").fill_null(0),
+            pl.when(pl.col("team") == 3).then(pl.lit("CT")).otherwise(pl.lit("T")).alias("side"),
+            pl.when(pl.col("winner") == pl.col("team")).then(pl.lit("win")).otherwise(pl.lit("loss")).alias("result"),
+            pl.col("kills").fill_null(0),
+            pl.col("died").fill_null(False),
+            pl.col("duels").fill_null(0),
+            pl.col("duels_won").fill_null(0),
         )
         .sort("round_num")
     )

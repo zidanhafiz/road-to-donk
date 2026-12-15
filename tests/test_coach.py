@@ -12,15 +12,16 @@ def summary(monkeypatch):
     s = {
         "demo_id": "abcd1234", "player": "jkowi", "map": "mirage", "source": "faceit", "match_no": 3,
         "playdemo": "1-abcd1234-xxxx", "rounds_won": 13, "rounds_lost": 9, "kills": 20, "deaths": 2,
-        "mechanics": [{"pembanding": "Match ini", "engaged": 30, "xh_med_deg": 2.5}],
-        "death_tags": [{"tag": "moving_shot", "match_ini": "1/2", "pct_match_ini": 50}],
+        "mechanics": [{"row": "this_match", "engaged": 30, "xh_med_deg": 2.5}],
+        "death_tags": [{"tag": "moving_shot", "n_this": 1, "deaths_this": 2, "pct_this": 50,
+                        "pct_other_matches": None, "pct_donk_faceit": None}],
         "death_list": [
             {"rank": 1, "round": 4, "time": "0:31", "side": "CT", "killer": "SomeEnemyNick",
              "killer_weapon": "ak47", "headshot": True, "kill_type": "enemy", "tags": ["moving_shot"],
-             "priority": 3, "note": "tembakan terakhir 120 u/s (m4a1)", "goto_tick": 5000},
+             "priority": 3, "facts": {"last_shot_speed": 120, "last_shot_weapon": "m4a1"}, "goto_tick": 5000},
             {"rank": 2, "round": 9, "time": "1:02", "side": "T", "killer": None,
              "killer_weapon": "planted_c4", "headshot": False, "kill_type": "world", "tags": [],
-             "priority": 0, "note": "world", "goto_tick": 9000},
+             "priority": 0, "facts": {}, "goto_tick": 9000},
         ],
     }
     monkeypatch.setattr(coach, "match_summary", lambda demo_id, player: s)
@@ -36,7 +37,11 @@ def test_no_other_player_names(summary):
 def test_numbers_pass_through(summary):
     c = coach.coach_input("abcd1234")
     assert (c["match"]["result"], c["match"]["rounds_won"], c["match"]["rounds_lost"]) == ("menang", 13, 9)
-    assert c["mechanics"] == summary["mechanics"]
+    # structured summary -> Indonesian shape the prompt refers to (labels, match_ini, note)
+    assert c["mechanics"] == [{"pembanding": "Match ini", "engaged": 30, "xh_med_deg": 2.5}]
+    assert c["death_tags"][0]["match_ini"] == "1/2" and c["death_tags"][0]["pct_kamu_biasanya"] is None
+    assert [d["note"] for d in c["deaths"]] == ["tembakan terakhir 120 u/s (m4a1)", "world"]
+    assert all("facts" not in d for d in c["deaths"])
     assert [d["goto_tick"] for d in c["deaths"]] == [5000, 9000]
     assert set(c["definitions"]["death_tags"]) == set(coach.TAG_DEFS)
 

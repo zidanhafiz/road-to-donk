@@ -32,7 +32,7 @@ from road_to_donk.config import (
     DEATH_TAG_WEIGHTS,
     env_value,
 )
-from road_to_donk.match_report import TAG_LABEL, match_summary
+from road_to_donk.match_report import TAG_LABEL, match_summary, summary_text
 
 # Naikkan bila bentuk/isi input berubah, supaya review lama bisa dibedakan.
 COACH_INPUT_VERSION = 3
@@ -64,7 +64,7 @@ TAG_DEFS = {
 
 
 def coach_input(demo_id: str, player: str = "jkowi") -> dict:
-    s = match_summary(demo_id, player)
+    s = summary_text(match_summary(demo_id, player))  # Indonesian shape, unchanged since COACH_INPUT_VERSION 3
     deaths = [{k: v for k, v in d.items() if k != "killer"} for d in s["death_list"]]
     return {
         "version": COACH_INPUT_VERSION,

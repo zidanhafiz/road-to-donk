@@ -11,7 +11,7 @@ import streamlit as st
 from road_to_donk import store
 from road_to_donk.dashboard import coach_section
 from road_to_donk.dashboard import common as c
-from road_to_donk.match_report import compare, death_note, tag_compare
+from road_to_donk.match_report import compare, compare_label, death_note, tag_compare
 
 
 def _timeline(R: pl.DataFrame) -> alt.Chart:
@@ -59,7 +59,9 @@ def render() -> None:
     coach_section.render(demo_id, player)
 
     st.subheader("Mekanik: match ini vs kamu biasanya vs donk")
-    cmp = compare(A, demo_id, player, M["map"]).rename({
+    cmp = compare(A, demo_id, player, M["map"])
+    cmp = cmp.with_columns(pl.col("row").map_elements(lambda r: compare_label(r, M["map"]), return_dtype=pl.String)) \
+        .rename({"row": "pembanding",
         "engaged": "duel", "xh_med_deg": "crosshair °", "ttd_med_ms": "TTD ms", "tts_med_ms": "tembak pertama ms",
         "pct_acc_speed": "akurat %", "pct_edge": "musuh dari samping %", "pct_duel_win": "menang duel %"})
     st.dataframe(cmp, hide_index=True, width="stretch")
@@ -77,10 +79,14 @@ def render() -> None:
         st.switch_page(st.session_state["_pages"]["replay"])
 
     st.subheader("Penyebab kematian")
-    tc = tag_compare(D, demo_id, player).with_columns(pl.col("tag").replace_strict(c.TAG_ID).alias("arti")).drop("tag")
-    st.dataframe(tc.rename({"match_ini": "match ini", "pct_match_ini": "% match ini",
-                            "pct_kamu_biasanya": "% kamu biasanya", "pct_donk_faceit": "% donk FACEIT"}),
-                 hide_index=True, width="stretch")
+    tc = tag_compare(D, demo_id, player).select(
+        pl.col("tag").replace_strict(c.TAG_ID).alias("arti"),
+        pl.format("{}/{}", "n_this", "deaths_this").alias("match ini"),
+        pl.col("pct_this").alias("% match ini"),
+        pl.col("pct_other_matches").alias("% kamu biasanya"),
+        pl.col("pct_donk_faceit").alias("% donk FACEIT"),
+    )
+    st.dataframe(tc, hide_index=True, width="stretch")
 
     st.subheader("Kematian, urut prioritas")
     st.caption(f"Di CS2: `playdemo {Path(meta['path']).stem}`, lalu salin perintah `demo_gototick` (5 detik sebelum mati).")
