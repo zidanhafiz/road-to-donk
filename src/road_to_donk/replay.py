@@ -13,15 +13,33 @@ GHOST DONK (optional, see ghost.py)
     tick_replay = query_seen + (tick_ghost - ghost_seen) * tick_rate_replay / tick_rate_ghost
   The ghost track holds donk and the enemy of that engagement, from GHOST_PRE_S seconds before
   first-seen until GHOST_POST_S seconds after the engagement ends (within the ghost round).
+
+FOG OF WAR (Phase 7 G10, build_fog)
+  What the target player knew about each enemy at each frame, one state per frame:
+    3 seen      the player saw the enemy (ray-cast + FOV, pairs_<player>.ray_vis) on a tick in
+                (frame - STEP, frame]
+    2 radar     else: the enemy was on the team radar on such a tick: its spotted_mask had the bit of
+                an alive player of the player's team (the player included), the team-level OR of the
+                in-game radar (as snapshots.py)
+    1 memory    else: the enemy was seen or on the radar within RADAR_MEMORY_SECONDS before the frame;
+                it is drawn at its LAST KNOWN position (where it stood on the last such tick), faded
+                with age
+    0 unknown   otherwise, and for dead enemies
+  States 3 and 2 are drawn at the true position. `memory` lists the last known position at the
+  start of each memory stretch and wherever it changes inside one. Every tick counts (not only the
+  16 Hz frames), so a sighting between two frames is not lost. After the player's death only the
+  team radar remains (no ray-cast). Bots have no spotter bit (controller slot unknown) and are not
+  drawn. Only for target players: other players have no pairs table, so the fog is null.
 """
 
 from __future__ import annotations
 
 import awpy.data
+import numpy as np
 import polars as pl
 
 from road_to_donk import store
-from road_to_donk.config import PLAYERS
+from road_to_donk.config import PLAYERS, RADAR_MEMORY_SECONDS
 from road_to_donk.ghost import GHOST_PLAYER
 
 STEP = 4  # sample every 4 ticks (16 Hz at 64 tick); the player interpolates in between
@@ -116,6 +134,80 @@ def build_ghost(ghost: dict, query_seen_tick: int, tick_rate: float, m: dict) ->
     }
 
 
+FOG_UNKNOWN, FOG_MEMORY, FOG_RADAR, FOG_SEEN = 0, 1, 2, 3
+FOG_TICK_COLS = ["tick", "steamid", "team_num", "health", "x", "y", "z", "spotted_mask"]
+
+
+def build_fog(full: pl.DataFrame, seen: pl.DataFrame, slots: dict[int, int], target: int, frames: list[int],
+              m: dict, tick_rate: float, step: int = STEP, memory_s: float = RADAR_MEMORY_SECONDS) -> dict | None:
+    """Fog of war of the target player in one round (definitions in the module docstring).
+
+    full: every tick of the round (FOG_TICK_COLS, steamid > 0); seen: tick, enemy of the target's
+    ray_vis pairs in the round; frames: the payload's frame ticks. None when the target is not in
+    the round.
+    """
+    me = full.filter((pl.col("steamid") == target) & pl.col("team_num").is_in([2, 3]))
+    if me.is_empty() or not frames:
+        return None
+    team = int(me["team_num"].mode()[0])
+    tk = np.unique(full["tick"].to_numpy())
+    n = len(tk)
+
+    # team-level radar bits per tick: OR of the spotter bits of the team's alive players
+    mates = full.filter((pl.col("team_num") == team) & (pl.col("health") > 0))
+    bits = np.array([1 << slots[s] if s in slots else 0 for s in mates["steamid"].to_list()], dtype=np.uint64)
+    team_bits = np.zeros(n, dtype=np.uint64)
+    np.bitwise_or.at(team_bits, np.searchsorted(tk, mates["tick"].to_numpy()), bits)
+
+    ft = np.asarray(frames, dtype=np.int64)
+    fi = np.searchsorted(tk, ft, side="right") - 1  # last tick at or before each frame
+    fj = np.searchsorted(tk, ft - step, side="right") - 1  # last tick at or before the previous frame
+    ok = fi >= 0
+    fi_c = np.maximum(fi, 0)
+    mem_ticks = memory_s * tick_rate
+
+    teams = full.filter(pl.col("team_num").is_in([2, 3])).group_by("steamid").agg(pl.col("team_num").mode().first())
+    enemies = sorted(s for s, t in teams.iter_rows() if t != team)
+    out = []
+    for sid in enemies:
+        e = full.filter(pl.col("steamid") == sid)
+        ti = np.searchsorted(tk, e["tick"].to_numpy())
+        alive = np.zeros(n, dtype=bool)
+        alive[ti] = e["health"].fill_null(0).to_numpy() > 0
+        mask = np.zeros(n, dtype=np.uint64)
+        mask[ti] = e["spotted_mask"].fill_null(0).to_numpy().astype(np.uint64)
+        xyz = np.full((n, 3), np.nan)
+        xyz[ti] = e.select("x", "y", "z").to_numpy()
+        radar = alive & ((mask & team_bits) != 0)
+        vis = np.zeros(n, dtype=bool)
+        st = seen.filter(pl.col("enemy") == sid)["tick"].to_numpy()
+        st = st[np.isin(st, tk)]
+        vis[np.searchsorted(tk, st)] = True
+        vis &= alive
+        last = np.maximum.accumulate(np.where(radar | vis, np.arange(n), -1))
+
+        def window(flag: np.ndarray) -> np.ndarray:
+            cs = np.concatenate([[0], np.cumsum(flag)])
+            return (cs[fi + 1] - cs[fj + 1]) > 0
+
+        lk = last[fi_c]
+        recent = (lk >= 0) & ((ft - tk[np.maximum(lk, 0)]) <= mem_ticks)
+        state = np.select([window(vis), window(radar), recent], [FOG_SEEN, FOG_RADAR, FOG_MEMORY], FOG_UNKNOWN)
+        state = np.where(ok & alive[fi_c], state, FOG_UNKNOWN).astype(np.uint8)
+
+        memory = []
+        prev_lk = -1
+        for k in np.flatnonzero(state == FOG_MEMORY):
+            if k == 0 or state[k - 1] != FOG_MEMORY or lk[k] != prev_lk:
+                x, y, z = (float(v) for v in xyz[lk[k]])
+                lvl = int(m["lower_max"] is not None and z < m["lower_max"])
+                memory.append([int(k), round((x - m["pos_x"]) / m["scale"], 1), round((m["pos_y"] - y) / m["scale"], 1),
+                               lvl, int(tk[lk[k]])])
+            prev_lk = lk[k]
+        out.append({"sid": str(sid), "states": (state + ord("0")).tobytes().decode("ascii"), "memory": memory})
+    return {"viewer": str(target), "memory_s": memory_s, "enemies": out}
+
+
 def build_payload(demo_id: str, round_num: int, player: str, start_tick: int | None = None,
                   ghost: dict | None = None) -> dict:
     """One round for the radar player. `has_lower` says whether the map has a lower-level radar
@@ -129,10 +221,12 @@ def build_payload(demo_id: str, round_num: int, player: str, start_tick: int | N
     r = rounds.filter(pl.col("round_num") == round_num).row(0, named=True)
     t0, t1 = r["freeze_end_tick"], r["end_tick"]
 
-    ticks = pl.scan_parquet(d / "ticks.parquet").filter(
-        (pl.col("round_num") == round_num) & (pl.col("steamid") > 0) & ((pl.col("tick") - t0) % STEP == 0)
-    ).select("tick", "steamid", "team_num", "x", "y", "z", "yaw", "health").collect()
-    ticks = _px(ticks, m)
+    pairs_f = d / f"pairs_{player}.parquet"
+    full = pl.scan_parquet(d / "ticks.parquet").filter(
+        (pl.col("round_num") == round_num) & (pl.col("steamid") > 0)
+    ).select(*FOG_TICK_COLS, "yaw").collect()
+    ticks = _px(full.filter((pl.col("tick") - t0) % STEP == 0).select(
+        "tick", "steamid", "team_num", "x", "y", "z", "yaw", "health"), m)
     frame_ticks = sorted(ticks["tick"].unique().to_list())
     idx = {t: i for i, t in enumerate(frame_ticks)}
     players = []
@@ -164,6 +258,13 @@ def build_payload(demo_id: str, round_num: int, player: str, start_tick: int | N
         dd = pl.read_parquet(deaths_f).filter(pl.col("round_num") == round_num)
         tags = [{"tick": t, "tags": tg} for t, tg in dd.select("death_tick", "tags").iter_rows()]
 
+    fog = None
+    if pairs_f.exists():
+        seen = pl.scan_parquet(pairs_f).filter((pl.col("round_num") == round_num) & pl.col("ray_vis")).select(
+            "tick", "enemy").collect()
+        slots = {int(k): int(v) for k, v in meta["slots"].items()}
+        fog = build_fog(full, seen, slots, target, frame_ticks, m, float(meta["tick_rate"]))
+
     return {
         "map": meta["map_name"], "round": round_num, "tick_rate": meta["tick_rate"],
         "t0": t0, "t1": r["official_end_tick"], "round_end": t1,
@@ -174,4 +275,5 @@ def build_payload(demo_id: str, round_num: int, player: str, start_tick: int | N
         "has_lower": m["lower_max"] is not None,
         "smoke_r": 144.0 / m["scale"],
         "ghost": build_ghost(ghost, ghost["first_seen_tick"], meta["tick_rate"], m) if ghost else None,
+        "fog": fog,
     }
