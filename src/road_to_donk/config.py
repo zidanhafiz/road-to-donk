@@ -195,7 +195,11 @@ WP_BUY_FULL_MIN = 3500.0  # mean >= this -> full; in between -> force
 # Time bucket edges (seconds). Before a plant: since freeze end (round timer 115 s): early / mid / late.
 # After a plant: since the plant (bomb timer 40 s); >= 30 s means < 10 s left, too late to defuse without a kit.
 WP_TIME_BUCKETS = {"pre_plant": (35.0, 80.0), "post_plant": (15.0, 30.0)}
-WP_MIN_CELL = 30  # state points needed in a cell before it is used; otherwise back off one level
+WP_MIN_CELL = 30  # state points needed in a cell for plain backoff (WP_SMOOTHING = 0)
+# Hierarchical smoothing: a cell is shrunk toward its parent level with this pseudo-count (0 = plain backoff).
+WP_SMOOTHING = 15.0
+# Non-terminal win probability is clipped to [WP_CLIP, 1 - WP_CLIP]: an open state is never shown as certain.
+WP_CLIP = 0.01
 
 # --- Phase 7 G1: snapshots ---
 # State of every player at a fixed rate (see snapshots.py for the column definitions).

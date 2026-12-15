@@ -5,6 +5,14 @@ from road_to_donk import winprob as w
 from road_to_donk.config import WP_BUY_ECO_MAX, WP_BUY_FULL_MIN, WP_MIN_CELL, WP_TIME_BUCKETS
 
 TR = 64.0  # tick rate
+
+
+@pytest.fixture(autouse=True)
+def plain_backoff(monkeypatch):
+    """Most tests check exact backoff values: default to plain backoff without clipping.
+    Smoothing and clipping tests pass `smoothing` / `clip` explicitly."""
+    monkeypatch.setattr(w, "WP_SMOOTHING", 0.0)
+    monkeypatch.setattr(w, "WP_CLIP", 0.0)
 CT_S, T_S = "counter-terrorist", "terrorist"
 
 
@@ -224,3 +232,31 @@ def test_player_events_and_side_wp(monkeypatch):
     s = pl.DataFrame({"wp": [0.7, 0.7, 0.7], "side": ["ct", "t", None]})
     out = s.select(w.side_wp(pl.col("wp"), pl.col("side")))["wp"].to_list()
     assert out[0] == pytest.approx(0.7) and out[1] == pytest.approx(0.3) and out[2] is None
+
+
+def test_smoothing_shrinks_small_cell_toward_parent():
+    m = WP_MIN_CELL
+    t = _table([
+        ("a", "pro", 3, 3, 0, 0, "full", "full", 4, 4),  # tiny full cell: CT always won
+        ("b", "pro", 3, 3, 0, 1, "full", "full", 0, 4 * m),  # same state, other time bucket: CT never won
+    ])
+    k = 10.0
+    r = w.predict(_state(), t, smoothing=k, clip=0)
+    # every coarser level holds the same points (4 wins / 4 + 4m), so the parent value is that rate
+    parent = 4 / (4 + 4 * m)
+    assert r["wp_ct"].item() == pytest.approx((4 + k * parent) / (4 + k))
+    assert r["wp_level"].item() == 0 and r["wp_n"].item() == 4  # finest level with data
+    # plain backoff ignores the 4-point cell and uses the parent level
+    assert w.predict(_state(), t, smoothing=0, clip=0)["wp_ct"].item() == pytest.approx(parent)
+    # a cell with no data takes the parent's smoothed value; null buy skips the buy levels
+    assert w.predict(_state(bucket=2), t, smoothing=k, clip=0)["wp_level"].item() == 1
+    assert w.predict(_state(buy=(None, None)), t, smoothing=k, clip=0)["wp_level"].item() == 2
+
+
+def test_clip_open_states_only():
+    t = _table([("x", "pro", 3, 1, 0, 0, "full", "full", 100, 100), ("x", "pro", 0, 2, 0, 0, "full", "full", 0, 100)])
+    assert w.predict(_state(alive=(3, 1)), t, smoothing=0, clip=0.01)["wp_ct"].item() == pytest.approx(0.99)
+    assert w.predict(_state(alive=(3, 1)), t, smoothing=0, clip=0)["wp_ct"].item() == 1.0
+    # terminal states stay certain
+    assert w.predict(_state(alive=(0, 2), terminal=True), t, clip=0.01)["wp_ct"].item() == 0.0
+    assert w.predict(_state(alive=(2, 0), terminal=True), t, clip=0.01)["wp_ct"].item() == 1.0

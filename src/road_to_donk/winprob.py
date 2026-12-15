@@ -11,13 +11,21 @@ STATE POINTS (from the event tables kills, bomb, economy, rounds and meta.json; 
   ct_win              1 if CT won the round (the value the table averages)
   Two kills on the same tick are applied in table order, so the second sees the first one's state.
 
-KEY AND BACKOFF
+KEY, LEVELS AND SMOOTHING
   The table keeps counts (ct_wins, n) per demo and per full key, so any coarser level is a sum.
-  Lookup uses the first level whose cell has n >= config.WP_MIN_CELL:
+  Levels, finest first:
     0 full key, 1 without time bucket, 2 without buy class, 3 without bomb status
     (alive_ct, alive_t), 4 alive difference only, 5 all points.
   Levels 4 and 5 are safety nets beyond the plan's order. A level whose key has a null (round
-  without economy rows) is skipped. The chosen level and its n are returned with every value.
+  without economy rows) is skipped.
+  Default (hierarchical smoothing, config.WP_SMOOTHING = k > 0): from the coarsest level down,
+    p_i = (ct_wins_i + k * p_{i+1}) / (n_i + k)
+  so a small cell is pulled toward its parent level instead of being dropped. The returned level
+  and n are those of the finest level with data.
+  With k = 0 (plain backoff, kept for validation): the first level whose cell has
+  n >= config.WP_MIN_CELL is used as is.
+  Non-terminal values are clipped to [config.WP_CLIP, 1 - config.WP_CLIP], so no game state that is
+  still open reads as certain; terminal states keep 0 / 1.
 
 LEAVE-OWN-DEMO-OUT
   When scoring a demo that is in the table, that demo's counts are subtracted first, so a demo
@@ -60,8 +68,8 @@ import polars as pl
 
 from road_to_donk import store
 from road_to_donk.config import (
-    OUTPUT_DIR, WINPROB_PATH, WINPROB_VERSION, WP_BUY_ECO_MAX, WP_BUY_FULL_MIN, WP_MIN_CELL,
-    WP_TEAM_SIZE, WP_TIME_BUCKETS,
+    OUTPUT_DIR, WINPROB_PATH, WINPROB_VERSION, WP_BUY_ECO_MAX, WP_BUY_FULL_MIN, WP_CLIP, WP_MIN_CELL,
+    WP_SMOOTHING, WP_TEAM_SIZE, WP_TIME_BUCKETS,
 )
 
 CT, T = "ct", "t"
@@ -283,13 +291,19 @@ def _with_derived(df: pl.DataFrame) -> pl.DataFrame:
 
 def predict(points: pl.DataFrame, table: pl.DataFrame, *, levels: list[list[str]] = LEVELS,
             min_cell: int = WP_MIN_CELL, leave_own_demo_out: bool = True,
-            source: str | None = None) -> pl.DataFrame:
+            source: str | None = None, smoothing: float | None = None,
+            clip: float | None = None) -> pl.DataFrame:
     """Add `wp_ct` (CT win probability), `wp_n` (state points in the cell used) and `wp_level`
     (index into `levels`, -1 for a terminal state) to state points.
 
     `leave_own_demo_out`: subtract the counts of each point's own demo before the lookup.
     `source`: use only table rows of this source (faceit / pro).
+    `smoothing`: pseudo-count k of the hierarchical smoothing (default config.WP_SMOOTHING);
+    0 = plain backoff with `min_cell`. `clip`: non-terminal values are clipped to
+    [clip, 1 - clip] (default config.WP_CLIP; 0 = no clipping).
     """
+    k = WP_SMOOTHING if smoothing is None else smoothing
+    clip = WP_CLIP if clip is None else clip
     tab = _with_derived(table if source is None else table.filter(pl.col("source") == source))
     out = _with_derived(points).with_row_index("_row")
     wp = pl.lit(None, pl.Float64)
@@ -306,15 +320,21 @@ def predict(points: pl.DataFrame, table: pl.DataFrame, *, levels: list[list[str]
                    .with_columns((pl.col(f"_w{i}") - pl.col(f"_ow{i}").fill_null(0)).alias(f"_w{i}"),
                                  (pl.col(f"_n{i}") - pl.col(f"_on{i}").fill_null(0)).alias(f"_n{i}"))
                    .drop(f"_ow{i}", f"_on{i}"))
-        usable = pl.all_horizontal(*(pl.col(k).is_not_null() for k in keys)) & (pl.col(f"_n{i}") >= min_cell)
-        if i == len(levels) - 1:  # last resort: any data at all
-            usable = pl.col(f"_n{i}") > 0
-        wp = pl.when(usable).then(pl.col(f"_w{i}") / pl.col(f"_n{i}")).otherwise(wp)
+        keys_ok = pl.all_horizontal(*(pl.col(c).is_not_null() for c in keys))
+        coarsest = i == len(levels) - 1
+        if k > 0:  # hierarchical smoothing: any data at this level, shrunk toward the level above
+            usable = keys_ok & (pl.col(f"_n{i}") > 0)
+            value = (pl.col(f"_w{i}") / pl.col(f"_n{i}") if coarsest
+                     else (pl.col(f"_w{i}") + k * wp) / (pl.col(f"_n{i}") + k))
+        else:  # plain backoff
+            usable = (pl.col(f"_n{i}") > 0) if coarsest else keys_ok & (pl.col(f"_n{i}") >= min_cell)
+            value = pl.col(f"_w{i}") / pl.col(f"_n{i}")
+        wp = pl.when(usable).then(value).otherwise(wp)
         n = pl.when(usable).then(pl.col(f"_n{i}")).otherwise(n)
         lvl = pl.when(usable).then(pl.lit(i, pl.Int8)).otherwise(lvl)
     term_wp = pl.when(pl.col("alive_ct") == 0).then(0.0).otherwise(1.0)
     out = out.with_columns(
-        pl.when(pl.col("terminal")).then(term_wp).otherwise(wp).alias("wp_ct"),
+        pl.when(pl.col("terminal")).then(term_wp).otherwise(wp.clip(clip, 1.0 - clip)).alias("wp_ct"),
         pl.when(pl.col("terminal")).then(None).otherwise(n).cast(pl.Int64).alias("wp_n"),
         pl.when(pl.col("terminal")).then(pl.lit(TERMINAL_LEVEL, pl.Int8)).otherwise(lvl).alias("wp_level"),
     )
@@ -430,6 +450,7 @@ def validate(points: pl.DataFrame, table: pl.DataFrame) -> dict:
     pts = points.filter(~pl.col("terminal"))
     models = {
         "table": dict(levels=LEVELS),
+        "table_backoff": dict(levels=LEVELS, smoothing=0),
         "no_time": dict(levels=NO_TIME_LEVELS),
         "alive_only": dict(levels=[["alive_ct", "alive_t"], ["alive_diff"], ["_all"]]),
         "alive_diff_baseline": dict(levels=BASELINE_LEVELS),
@@ -451,7 +472,10 @@ def validate(points: pl.DataFrame, table: pl.DataFrame) -> dict:
         only = predict(p, table, source=src)
         res["by_source"][src] = {"combined": brier(comb), "own_source": brier(only),
                                  "diff_ci": _bootstrap_diff(comb, only), "preds": only}
-    res["min_cell"] = {m: {s: brier(predict(pts, table, min_cell=m).filter(
+    res["smoothing"] = {k: {s: brier(predict(pts, table, smoothing=k).filter(
+        pl.col("source") == s if s != "all" else pl.lit(True))) for s in ("faceit", "pro", "all")}
+        for k in (5, 10, 15, 20, 30)}
+    res["min_cell"] = {m: {s: brier(predict(pts, table, min_cell=m, smoothing=0).filter(
         pl.col("source") == s if s != "all" else pl.lit(True))) for s in ("faceit", "pro", "all")}
         for m in (10, 20, 30, 50, 80)}
     res["levels"] = (preds["table"].group_by("wp_level").len().sort("wp_level")
@@ -542,7 +566,8 @@ def write_report(out_dir: Path = OUTPUT_DIR, check_alive: bool = True) -> Path:
     alive = alive_check(sorted(table["demo_id"].unique().to_list())) if check_alive else None
 
     B = res["brier"]
-    rows = [("table", "Table (full key + backoff)"), ("no_time", "Table without time bucket"),
+    rows = [("table", f"Table (full key, smoothing k={WP_SMOOTHING:g})"),
+            ("table_backoff", "Table (full key, plain backoff)"), ("no_time", "Table without time bucket"),
             ("alive_only", "Alive counts only (alive_ct, alive_t)"),
             ("alive_diff_baseline", "Baseline: alive difference only"), ("base_rate", "Base rate (constant)")]
     demos = table.select("demo_id", "source").unique()
@@ -585,7 +610,15 @@ def write_report(out_dir: Path = OUTPUT_DIR, check_alive: bool = True) -> Path:
         *(f"| {s} | {v['combined']:.4f} | {v['own_source']:.4f} | {v['combined'] - v['own_source']:+.4f} "
           f"| {v['diff_ci'][0]:+.4f} .. {v['diff_ci'][1]:+.4f} |" for s, v in res["by_source"].items()),
         "",
-        "## WP_MIN_CELL",
+        "## Smoothing pseudo-count (WP_SMOOTHING)",
+        "",
+        f"Current: {WP_SMOOTHING:g}. Values clipped to [{WP_CLIP:g}, {1 - WP_CLIP:g}].",
+        "",
+        "| k | FACEIT | Pro | All |",
+        "|---|---|---|---|",
+        *(f"| {k} | {v['faceit']:.4f} | {v['pro']:.4f} | {v['all']:.4f} |" for k, v in res["smoothing"].items()),
+        "",
+        "## WP_MIN_CELL (plain backoff only)",
         "",
         f"Current: {WP_MIN_CELL}.",
         "",
