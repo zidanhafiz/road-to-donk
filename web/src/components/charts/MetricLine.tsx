@@ -1,7 +1,7 @@
-import { CartesianGrid, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
 import type { Format } from "../../i18n/format";
 import { Sized } from "./Sized";
-import { CHART, axisTick, tickNumber } from "./theme";
+import { CHART, axisTick, tickNumber, tooltipStyle } from "./theme";
 
 export interface MetricPoint {
   x: number | string; // e.g. match number
@@ -29,7 +29,7 @@ export function MetricLine({ data, name, value, fmt, color = CHART.group.jkowi, 
   return (
     <Sized width={width} height={height}>
       {/* the reference label sits right of the plot, where it cannot cover a point */}
-      <LineChart data={data} margin={{ top: 16, right: reference ? 24 + referenceRoom(reference.label) : 24, bottom: xLabel ? 20 : 8, left: 8 }}>
+      <ComposedChart data={data} margin={{ top: 16, right: reference ? 24 + referenceRoom(reference.label) : 24, bottom: xLabel ? 20 : 8, left: 8 }}>
         <CartesianGrid stroke={CHART.grid} vertical={false} />
         {/* padding keeps the first and last points off the plot edge */}
         <XAxis
@@ -37,12 +37,13 @@ export function MetricLine({ data, name, value, fmt, color = CHART.group.jkowi, 
           padding={{ left: 32, right: 32 }}
           tick={axisTick}
           tickLine={false}
-          axisLine={{ stroke: CHART.grid }}
+          axisLine={{ stroke: CHART.axis }}
           label={xLabel ? { value: xLabel, position: "insideBottom", offset: -12, fill: CHART.ink2, fontSize: CHART.fontSize } : undefined}
         />
         {/* tickCount 8 gives round steps (e.g. 350, 400, ... 700) instead of 360, 450, ... */}
         <YAxis domain={["auto", "auto"]} tickCount={8} tickFormatter={(v: number) => tickNumber(fmt, v)} tick={axisTick} tickLine={false} axisLine={false} width={56} />
         <Tooltip
+          {...tooltipStyle}
           formatter={(v) => [value(Number(v)), name]}
           labelFormatter={(_, p) => (p?.[0]?.payload as MetricPoint | undefined)?.label ?? ""}
         />
@@ -56,8 +57,10 @@ export function MetricLine({ data, name, value, fmt, color = CHART.group.jkowi, 
             label={{ value: reference.label, position: "right", fill: CHART.ink, fontSize: CHART.fontSize }}
           />
         )}
-        <Line dataKey="v" stroke={color} strokeWidth={2.5} dot={{ r: 5, fill: color, stroke: "#fff", strokeWidth: 2 }} connectNulls isAnimationActive={false} />
-      </LineChart>
+        {/* a faint area under the line; the line and its dots carry the values */}
+        <Area dataKey="v" fill={color} fillOpacity={0.1} stroke="none" connectNulls isAnimationActive={false} tooltipType="none" baseValue="dataMin" />
+        <Line dataKey="v" stroke={color} strokeWidth={2.5} dot={{ r: 5, fill: color, stroke: CHART.surface, strokeWidth: 2 }} activeDot={{ r: 7, stroke: CHART.surface, strokeWidth: 2 }} connectNulls isAnimationActive={false} />
+      </ComposedChart>
     </Sized>
   );
 }

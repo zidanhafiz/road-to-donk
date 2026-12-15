@@ -1,31 +1,54 @@
-/* Design tokens. Group colors match the matplotlib charts and the Streamlit dashboard. */
+/* Design tokens (dark theme only; see docs/plans/ui-polish-plan.md). Group colors match the matplotlib
+   charts and the OBS views; they pass the palette checks on --surface (CVD dE 12.6, contrast >= 3:1). */
 :root {
-  /* groups */
+  color-scheme: dark;
+
+  /* groups: series colors, never used for UI chrome */
   --c-jkowi: #257de0;
   --c-donk-faceit: #f47230;
   --c-donk-pro: #00b894;
   --c-ghost: #b46cf5; /* ghost donk in the radar replay */
-  /* sides (radar) */
+  /* jkowi blue lifted for text and thin marks on a dark surface */
+  --c-jkowi-text: #5aa2f2;
+  /* sides (radar, round strip) */
   --c-ct: #257de0;
   --c-t: #f47230;
-  /* status: always paired with a text label */
-  --c-good: #0aac23;
-  --c-critical: #dc3c3d;
-  /* neutrals */
-  --ink: #191919;
-  --ink-2: #666666;
-  --line: #e7e7e7;
-  --surface: #ffffff;
-  --surface-2: #f6f6f6;
-  --radar-bg: #1d1d1d;
+  /* status: always paired with a text label, an arrow or an icon */
+  --c-good: #3ccf6a;
+  --c-critical: #ff5d5d;
+  --c-warn: #f2b134;
+  --c-info: #5aa2f2;
 
-  --radius: 8px;
+  /* brand accent: buttons, active navigation, focus. Never a chart series. */
+  --accent: #f2b134;
+  --accent-hover: #ffc455;
+  --accent-ink: #1b1505;
+  --accent-soft: rgba(242, 177, 52, 0.12);
+
+  /* neutrals */
+  --bg: #131218;
+  --surface: #1d1c24;
+  --surface-2: #25242e;
+  --surface-3: #302f3b;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-2: rgba(255, 255, 255, 0.13);
+  --ink: #f1f0f5;
+  --ink-2: #a3a1b1;
+  --ink-3: #6e6c7c;
+  --radar-bg: #16151b;
+
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.25);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sidebar: 232px;
+  --font: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Rajdhani", "Inter Variable", system-ui, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 }

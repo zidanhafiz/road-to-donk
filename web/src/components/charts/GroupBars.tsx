@@ -2,7 +2,7 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, Tooltip, XAxis, YAxis } 
 import type { Format } from "../../i18n/format";
 import type { Group, GroupBar } from "../../stats/benchmark";
 import { Sized } from "./Sized";
-import { CHART, axisTick, tickNumber } from "./theme";
+import { CHART, axisTick, tickNumber, tooltipStyle } from "./theme";
 
 interface Props {
   data: GroupBar[]; // stats/benchmark panelBars() or deathTagBars()[i].bars, in group order
@@ -33,12 +33,13 @@ export function GroupBars({ data, groupLabel, value, name, sample, fmt, max, axi
           tickFormatter={(v: number) => tickNumber(fmt, v)}
           tick={axisTick}
           tickLine={false}
-          axisLine={{ stroke: CHART.grid }}
+          axisLine={{ stroke: CHART.axis }}
           label={axisTitle ? { value: name, position: "insideBottom", offset: -14, fill: CHART.ink2, fontSize: CHART.fontSize } : undefined}
         />
         <YAxis type="category" dataKey="label" width={labelWidth} tick={{ ...axisTick, fill: CHART.ink }} tickLine={false} axisLine={false} />
         <Tooltip
-          cursor={{ fill: "rgba(0,0,0,0.04)" }}
+          {...tooltipStyle}
+          cursor={{ fill: "rgba(255,255,255,0.04)" }}
           labelFormatter={(l) => String(l)}
           formatter={(v, _, item) => {
             const n = (item.payload as Row).n;

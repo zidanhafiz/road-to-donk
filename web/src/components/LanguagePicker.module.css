@@ -1,31 +1,40 @@
 .picker {
   display: inline-flex;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-3);
+}
+
+.options {
+  display: inline-flex;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
 .option {
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
   border: 0;
-  background: var(--surface);
+  background: transparent;
   color: var(--ink-2);
   cursor: pointer;
 }
 
 .option + .option {
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--line-2);
+}
+
+.option:hover {
+  color: var(--ink);
 }
 
 .option[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--surface-3);
+  color: var(--ink);
 }
 
 .option:focus-visible {
-  outline: 2px solid var(--c-jkowi);
   outline-offset: -2px;
 }

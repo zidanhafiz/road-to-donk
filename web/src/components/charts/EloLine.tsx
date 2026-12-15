@@ -2,7 +2,7 @@ import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts"
 import type { Format } from "../../i18n/format";
 import type { EloPoint } from "../../stats/progress";
 import { Sized } from "./Sized";
-import { CHART, axisTick, tickNumber } from "./theme";
+import { CHART, axisTick, tickNumber, tooltipStyle } from "./theme";
 
 interface Props {
   data: EloPoint[]; // stats/progress eloPoints(): oldest first
@@ -29,11 +29,12 @@ export function EloLine({ data, fmt, label, detail, color = CHART.group.jkowi, h
           tickFormatter={(t: number) => fmt.date(new Date(t).toISOString())}
           tick={axisTick}
           tickLine={false}
-          axisLine={{ stroke: CHART.grid }}
+          axisLine={{ stroke: CHART.axis }}
           minTickGap={48}
         />
         <YAxis domain={["auto", "auto"]} tickCount={6} tickFormatter={(v: number) => tickNumber(fmt, v)} tick={axisTick} tickLine={false} axisLine={false} width={56} />
         <Tooltip
+          {...tooltipStyle}
           formatter={(_, __, item) => [detail(item.payload as EloPoint), ""]}
           separator=""
           labelFormatter={(_, p) => {
@@ -41,7 +42,7 @@ export function EloLine({ data, fmt, label, detail, color = CHART.group.jkowi, h
             return pt ? label(pt) : "";
           }}
         />
-        <Line dataKey="elo" stroke={color} strokeWidth={2.5} dot={{ r: 5, fill: color, stroke: "#fff", strokeWidth: 2 }} isAnimationActive={false} />
+        <Line dataKey="elo" stroke={color} strokeWidth={2.5} dot={{ r: 5, fill: color, stroke: CHART.surface, strokeWidth: 2 }} isAnimationActive={false} />
       </LineChart>
     </Sized>
   );

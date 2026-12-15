@@ -2,9 +2,12 @@
   "app": {
     "name": "Road to donk",
     "language": "Bahasa",
-    "languages": { "en": "English", "id": "Bahasa Indonesia" }
+    "languages": { "en": "English", "id": "Bahasa Indonesia" },
+    "tagline": "jkowi · FACEIT level 3 ke 10",
+    "navigation": "Navigasi utama"
   },
   "nav": {
+    "group": { "review": "Review", "improve": "Berkembang", "data": "Data" },
     "matches": "Match",
     "match": "Review match",
     "progress": "Progres",
@@ -316,6 +319,7 @@
     "loading": "Memuat…",
     "error": "Data gagal dimuat: {{message}}",
     "noData": "Belum ada data. Buka Ingest demo untuk memproses demo di folder demos/.",
+    "openIngest": "Buka Ingest demo",
     "estimatedDate": "tanggal perkiraan (dari file demo); sync FACEIT untuk tanggal asli",
     "none": "–"
   },

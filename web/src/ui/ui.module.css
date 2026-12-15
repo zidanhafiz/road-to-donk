@@ -1,0 +1,656 @@
+/* Shared building blocks for every page (docs/plans/ui-polish-plan.md). Pages keep only their own layout. */
+
+/* --- page --- */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.pageHeader {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.pageSub {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  max-width: 880px;
+}
+
+.pageActions {
+  margin-left: auto;
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+/* --- cards and sections --- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-5) var(--space-6);
+  min-width: 0;
+}
+
+.flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.flush > .cardHead {
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+.cardTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.cardTitle svg {
+  color: var(--accent);
+  flex: none;
+}
+
+.cardHint {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.cardActions {
+  margin-left: auto;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* --- stat tiles --- */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-4);
+}
+
+.tile {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-4) var(--space-5);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tileLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tileLabel svg {
+  color: var(--ink-3);
+}
+
+.tileValue {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.1;
+  margin: 6px 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tileSub {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* a thin bar on the tile's top edge repeats the tone (text says it too) */
+.tile.better::before,
+.tile.worse::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--c-good);
+}
+
+.tile.worse::before {
+  background: var(--c-critical);
+}
+
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.good {
+  color: var(--c-good);
+}
+
+.bad {
+  color: var(--c-critical);
+}
+
+.neutral {
+  color: var(--ink-2);
+}
+
+/* --- tables --- */
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 12px 14px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  vertical-align: bottom;
+}
+
+.table tbody td,
+.table tbody th {
+  border-top: 1px solid var(--line);
+}
+
+.table tbody th {
+  font-weight: 600;
+}
+
+.table .n {
+  text-align: right;
+}
+
+.table .c {
+  text-align: center;
+}
+
+.clickRow {
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.clickRow:hover td,
+.highlightRow td,
+.highlightRow th {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.highlightRow td:first-child,
+.highlightRow th:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.rowLink {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.rowLink:hover {
+  text-decoration: underline;
+}
+
+/* --- buttons --- */
+
+.button,
+.primary,
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-2);
+  background: var(--surface-2);
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink-2);
+}
+
+.ghost:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.button:disabled,
+.primary:disabled,
+.ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: var(--space-3);
+}
+
+/* --- text --- */
+
+.caption {
+  color: var(--ink-3);
+  font-size: 12.5px;
+  margin: var(--space-3) 0 0;
+}
+
+.muted {
+  color: var(--ink-2);
+}
+
+/* --- notices: icon + text, the color only repeats them --- */
+
+.notice {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid;
+  font-size: 13.5px;
+}
+
+.notice > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.notice > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.notice p {
+  margin: 0;
+}
+
+.notice p + p,
+.notice ul {
+  margin: var(--space-1) 0 0;
+}
+
+.notice ul {
+  padding-left: var(--space-5);
+}
+
+.info {
+  background: rgba(90, 162, 242, 0.08);
+  border-color: rgba(90, 162, 242, 0.25);
+}
+
+.info > svg {
+  color: var(--c-info);
+}
+
+.warning {
+  background: rgba(242, 177, 52, 0.08);
+  border-color: rgba(242, 177, 52, 0.28);
+}
+
+.warning > svg {
+  color: var(--c-warn);
+}
+
+.error {
+  background: rgba(255, 93, 93, 0.08);
+  border-color: rgba(255, 93, 93, 0.3);
+}
+
+.error > svg {
+  color: var(--c-critical);
+}
+
+.success {
+  background: rgba(60, 207, 106, 0.08);
+  border-color: rgba(60, 207, 106, 0.28);
+}
+
+.success > svg {
+  color: var(--c-good);
+}
+
+/* --- badges and chips --- */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 26px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--surface-3);
+  color: var(--ink-2);
+}
+
+.win {
+  background: rgba(60, 207, 106, 0.14);
+  color: var(--c-good);
+}
+
+.loss {
+  background: rgba(255, 93, 93, 0.14);
+  color: var(--c-critical);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.chip b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* --- map --- */
+
+.map {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.mapThumb {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background-color: var(--surface-3);
+  background-size: 150%;
+  background-position: center;
+  border: 1px solid var(--line-2);
+}
+
+/* --- meter: a value inside a track (Leetify's aim/utility cells) --- */
+
+.meter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 24px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.meterFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--surface-3);
+}
+
+.meter > span {
+  position: relative;
+}
+
+/* --- form controls --- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.selectWrap {
+  position: relative;
+  display: flex;
+}
+
+.selectWrap select {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  padding: 9px 34px 9px 12px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.selectWrap select:hover {
+  background: var(--surface-3);
+}
+
+.selectWrap select option {
+  background: var(--surface);
+}
+
+.selectWrap > svg {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--ink-2);
+}
+
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-end;
+}
+
+/* segmented single choice */
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.segOption {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.segOption + .segOption {
+  border-left: 1px solid var(--line-2);
+}
+
+.segOption:hover {
+  color: var(--ink);
+  background: var(--surface-3);
+}
+
+.segOption[aria-checked="true"],
+.segOption[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.segOption:focus-visible {
+  outline-offset: -2px;
+}
+
+/* --- loading and empty --- */
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.skeletonBar {
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonBar {
+    animation: none;
+  }
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.empty > svg {
+  color: var(--ink-3);
+  margin-bottom: var(--space-2);
+}
+
+.empty p {
+  margin: 0;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
