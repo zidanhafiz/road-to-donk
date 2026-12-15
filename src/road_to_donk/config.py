@@ -259,6 +259,11 @@ REF_CI = 0.90  # two-sided interval; "clearly better" = interval of the differen
 REF_SAMPLE_STEP = 4  # ticks between samples when reading choices (16 Hz at 64 tick)
 HOLD_RADIUS = 150.0  # horizontal units: moving less than this in the horizon is a hold
 FALL_BACK_UNITS = 300.0  # horizontal units farther from the reference point = fall back
+# A move (>= HOLD_RADIUS, no peek, no fall back) is "advance" when the horizontal distance to the
+# reference point shrank by at least this much, else "rotate". The spike's single "reposition" bucket
+# held ~30% of safe pro moments and was not actionable as a suggestion; toward vs not toward the
+# fight is. Same size as HOLD_RADIUS: at least a hold radius worth of the move went toward the point.
+ADVANCE_UNITS = 150.0
 # "Moving at contact": mean speed over this window before the (spotted-flag) contact > HOLD_MAX_SPEED.
 # PEEK_WINDOW_SECONDS (0.5) plus the typical lag of the flag behind ray-cast (median 0.22 s on the spike
 # cases); with 0.5 s the window often held only the stop after the peek.

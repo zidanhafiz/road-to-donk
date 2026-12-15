@@ -45,11 +45,15 @@ CHOICE (what a player did in [t0, t0 + CHOICE_HORIZON_SECONDS]; samples every RE
                    contact and none was within REF_TRADE_UNITS (3D) at the contact
   4 team_peek      contact while moving, with such a teammate
   5 hold           largest horizontal displacement from the t0 position in the window < HOLD_RADIUS
-  6 reposition     the rest: moved >= HOLD_RADIUS without a peek or a fall back (not in the plan's
-                   table; kept separate instead of forcing it into one of the five)
+  6 advance        moved toward the reference point: the horizontal distance to it shrank by
+                   >= ADVANCE_UNITS from t0 to the end of the window
+  7 rotate         the rest: moved >= HOLD_RADIUS sideways or elsewhere, without a peek, a fall back
+                   or an advance (also every move when there is no reference point)
+  6 and 7 are not in the plan's table; they split the spike's single "reposition" bucket (a move
+  without a peek or a fall back), which was not actionable as a suggestion.
   Reference point: the query player's position at the query's contact tick ("the player's contact
   point"); for a decision point classified on its own, the nearest alive enemy's position at t0.
-  Both are hindsight, used only to label a choice, never to pick candidates.
+  Both are hindsight, used only to label a choice (fall_back, advance), never to pick candidates.
 
 OUTCOME (window (t0, t0 + OUTCOME_HORIZON_SECONDS])
   wp_delta   own team win probability at the window end minus at t0, from the G2 eval-bar steps
@@ -75,7 +79,7 @@ import numpy as np
 import polars as pl
 
 from road_to_donk.config import (
-    CHOICE_HORIZON_SECONDS, DECISION_FALLBACK_SECONDS, DECISION_LOOKBACK_SECONDS, DECISION_MIN_LEAD_SECONDS,
+    ADVANCE_UNITS, CHOICE_HORIZON_SECONDS, DECISION_FALLBACK_SECONDS, DECISION_LOOKBACK_SECONDS, DECISION_MIN_LEAD_SECONDS,
     FALL_BACK_UNITS,
     GHOST_ALIVE_SCALE, GHOST_EQUIP_SCALE, GHOST_POS_SCALE, GHOST_TIME_SCALE, GHOST_UTIL_SCALE, GHOST_Z_WEIGHT,
     HOLD_MAX_SPEED, HOLD_RADIUS, OUTCOME_HORIZON_SECONDS, RADAR_MEMORY_SECONDS,
@@ -85,7 +89,8 @@ from road_to_donk.config import (
     REF_TRADE_UNITS, SNAPSHOT_KNOWN_SCALE,
 )
 
-CHOICES = ("solo_peek", "team_peek", "utility_first", "hold", "fall_back", "reposition")
+# In rule order: the first rule that matches wins (module docstring, CHOICE).
+CHOICES = ("utility_first", "fall_back", "solo_peek", "team_peek", "hold", "advance", "rotate")
 UTIL = ["util_he", "util_flash", "util_smoke", "util_fire"]
 GROUP = ("map", "side", "bomb_planted")
 CASE_KEY = ["demo_id", "round_num", "steamid"]
@@ -318,8 +323,10 @@ def classify_choice(tr: Track, steamid: int, t0: int, ref_xy=None,
         choice = "team_peek" if (facts["mate_contact"] or facts["mate_close"]) else "solo_peek"
     elif displacement < HOLD_RADIUS:
         choice = "hold"
+    elif ref_change <= -ADVANCE_UNITS:
+        choice = "advance"
     else:
-        choice = "reposition"
+        choice = "rotate"
     return {"choice": choice, **facts}
 
 

@@ -167,14 +167,26 @@ def test_choice_utility_first():
     assert ref.classify_choice(tr, P1, 0)["choice"] == "solo_peek"
 
 
-def test_choice_fall_back_and_reposition():
+def test_choice_fall_back_advance_and_rotate():
     away = lambda t: {"x": -min(t, 48) * 230.0 / RATE, "vx": -230.0 if t < 48 else 0.0}  # 690 u away from +x
     tr = _track({P1: away})
     c = ref.classify_choice(tr, P1, 0, ref_xy=(2000.0, 0.0))
     assert c["choice"] == "fall_back" and c["contact_tick"] is None and c["ref_change"] == pytest.approx(690.0)
     side = lambda t: {"y": min(t, 16) * 230.0 / RATE, "vy": 230.0 if t < 16 else 0.0}  # 230 u sideways
     c = ref.classify_choice(_track({P1: side}), P1, 0, ref_xy=(2000.0, 0.0))
-    assert c["choice"] == "reposition" and c["displacement"] == pytest.approx(230.0)
+    assert c["choice"] == "rotate" and c["displacement"] == pytest.approx(230.0)
+    assert c["ref_change"] == pytest.approx(np.hypot(2000.0, 230.0) - 2000.0)  # +13 u: sideways, not toward
+    # 230 u toward the reference point, stopped before any contact: advance
+    toward = lambda t: {"x": min(t, 16) * 230.0 / RATE, "vx": 230.0 if t < 16 else 0.0}
+    c = ref.classify_choice(_track({P1: toward}), P1, 0, ref_xy=(2000.0, 0.0))
+    assert c["choice"] == "advance" and c["ref_change"] == pytest.approx(-230.0)
+    # the same move toward a point off to the side shrinks the distance by less than ADVANCE_UNITS: rotate
+    c = ref.classify_choice(_track({P1: toward}), P1, 0, ref_xy=(0.0, 2000.0))
+    assert c["choice"] == "rotate"
+    # no reference point at all (no alive enemy, none given): every move is a rotate
+    dead = {E1: lambda t: {"health": 0}, E2: lambda t: {"health": 0}}
+    c = ref.classify_choice(_track({P1: toward, **dead}), P1, 0)
+    assert c["choice"] == "rotate" and c["ref_change"] == 0.0
 
 
 def test_choice_window_stops_at_round_end_and_death():
