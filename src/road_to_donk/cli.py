@@ -71,6 +71,19 @@ def _list(args) -> int:
     return 0
 
 
+def _dashboard(args) -> int:
+    import subprocess
+
+    app = Path(__file__).parent / "dashboard" / "app.py"
+    cmd = [sys.executable, "-m", "streamlit", "run", str(app), "--server.maxUploadSize", "1024",
+           "--theme.base", "light", "--server.port", str(args.port), "--browser.gatherUsageStats", "false",
+           # hanya bisa dibuka dari komputer ini (bukan dari jaringan lokal/internet)
+           "--server.address", "localhost"]
+    if args.no_browser:
+        cmd += ["--server.headless", "true"]
+    return subprocess.call(cmd)
+
+
 def main(argv: list[str] | None = None) -> int:
     # Konsol Windows default cp1252 tidak bisa mencetak tabel polars / nama pemain unicode
     for stream in (sys.stdout, sys.stderr):
@@ -94,6 +107,10 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument("--appear", choices=["crosshair", "edge"], help="filter appear_type")
     pr.set_defaults(fn=_report)
     sub.add_parser("list", help="daftar demo yang sudah diproses").set_defaults(fn=_list)
+    pd = sub.add_parser("dashboard", help="buka dashboard web lokal (Streamlit)")
+    pd.add_argument("--port", type=int, default=8501)
+    pd.add_argument("--no-browser", action="store_true", help="jangan buka browser otomatis")
+    pd.set_defaults(fn=_dashboard)
 
     args = ap.parse_args(argv)
     return args.fn(args)

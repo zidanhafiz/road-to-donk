@@ -38,7 +38,7 @@ def resolve_demo(demo_id: str, player: str) -> str:
     return hit["demo_id"][0]
 
 
-def _compare(A: pl.DataFrame, demo_id: str, player: str, map_name: str) -> pl.DataFrame:
+def compare(A: pl.DataFrame, demo_id: str, player: str, map_name: str) -> pl.DataFrame:
     rows = [
         ("Match ini", A.filter((pl.col("demo_id") == demo_id) & (pl.col("player") == player))),
         ("Kamu, semua match lain", A.filter((pl.col("demo_id") != demo_id) & (pl.col("player") == player))),
@@ -54,7 +54,7 @@ def _compare(A: pl.DataFrame, demo_id: str, player: str, map_name: str) -> pl.Da
     return pl.concat(out).select("pembanding", *METRIC_COLS)
 
 
-def _tag_compare(D: pl.DataFrame, demo_id: str, player: str) -> pl.DataFrame:
+def tag_compare(D: pl.DataFrame, demo_id: str, player: str) -> pl.DataFrame:
     E = D.filter(pl.col("kill_type") == "enemy")
     this = E.filter((pl.col("demo_id") == demo_id) & (pl.col("player") == player))
     rest = E.filter((pl.col("demo_id") != demo_id) & (pl.col("player") == player))
@@ -69,7 +69,7 @@ def _tag_compare(D: pl.DataFrame, demo_id: str, player: str) -> pl.DataFrame:
     })
 
 
-def _note(r: dict, tr: float) -> str:
+def death_note(r: dict, tr: float) -> str:
     notes = []
     if r.get("lost_first_sight"):
         notes.append(f"kamu lihat {(r['killer_first_seen_tick'] - r['first_seen_tick']) / tr:.2f} dtk lebih dulu")
@@ -117,8 +117,8 @@ def build_match_report(demo_id: str, player: str = "jkowi", out: Path = OUTPUT_D
     my_d = D.filter((pl.col("demo_id") == demo_id) & (pl.col("player") == player))
     deaths = my_d.height
 
-    cmp = _compare(A, demo_id, player, m["map"])
-    tags = _tag_compare(D, demo_id, player)
+    cmp = compare(A, demo_id, player, m["map"])
+    tags = tag_compare(D, demo_id, player)
 
     lst = my_d.sort(["priority", "round_num"], descending=[True, False])
     rows = []
@@ -129,7 +129,7 @@ def build_match_report(demo_id: str, player: str = "jkowi", out: Path = OUTPUT_D
             "pembunuh": (f"{r['killer']} ({r['killer_weapon']}{', HS' if r['headshot'] else ''})"
                          if r["killer"] else f"({r['killer_weapon']})"),
             "tag": ", ".join(r["tags"]) or "-", "prioritas": r["priority"],
-            "catatan": _note(r, tr), "tonton": f"`demo_gototick {r['goto_tick']}`",
+            "catatan": death_note(r, tr), "tonton": f"`demo_gototick {r['goto_tick']}`",
         })
     death_tbl = pl.DataFrame(rows) if rows else pl.DataFrame({"info": ["tidak ada kematian"]})
 
