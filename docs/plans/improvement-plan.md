@@ -4,6 +4,8 @@ _Disusun 15 Des 2026, direvisi di hari yang sama setelah diskusi dengan Zidan. D
 
 _Revisi ini menggantikan versi awal (track A/B/C). Klip video, anotasi in-game, overlay di CS2, dan coach GSI **tidak dikerjakan untuk sekarang** (lihat bagian 9). Item versi awal yang tetap ada dipetakan ulang ke ID G di bagian 6._
 
+_Revisi kedua (15 Des 2026), setelah rencana dicek terhadap kode dan data: Phase 6.4 sudah selesai (bagian 4); G2 dibangun dari tabel event, tidak butuh G1, dan mendapat bucket waktu serta pengecekan FACEIT vs pro (G2); urutan prioritas label G3 ditetapkan; kandidat G5 disaring seperti titik keputusan; G9 dikirim dalam dua tahap; urutan kerja di bagian 7 diubah._
+
 ## 1. Tujuan
 
 Zidan me-replay match-nya seperti **Game Review di chess.com**:
@@ -54,15 +56,15 @@ Total 1.301 ronde. Per map (demo jkowi / donk): Mirage 3/13, Nuke 2/8, Anubis 2/
 - **Bagian UI** hanya di React: halaman Replay (6.3, sudah jadi) mendapat mode Game Review (G10); halaman Review match (6.4) mendapat death summary (G9). Tidak ada UI baru di Streamlit.
 - API mengirim **kunci stabil berbahasa Inggris** + parameter angka (mis. `label: "blunder"`, `template: "solo_peek_outnumbered"`, `params: {...}`); teks en/id ada di `web/src/locales/`. Kode, docstring, dan komentar berbahasa Inggris (aturan `CLAUDE.md`).
 - Identitas pemain dibaca dari `config.PLAYERS`, tidak di-hardcode (persiapan 6.8).
-- Bila 6.4 belum dikerjakan saat G9 siap, urutan prioritas kematian di 6.4 langsung memakai `wp_lost` (G2) alih-alih `DEATH_TAG_WEIGHTS`.
+- Phase 6.4 (halaman Review match React) sudah selesai 15 Des 2026. UI ✓/✗ G0 dan UI G9 langsung masuk ke halaman itu; G9 mengganti urutan prioritas kematian berbasis `DEATH_TAG_WEIGHTS` dengan `wp_lost` (G2).
 
 ## 5. Arsitektur
 
 ```
 ingest (sudah ada) ─► ticks, kills, rounds, economy, bomb, engagements, deaths
         │
+        ├─► G2 winprob         dari kills/bomb/economy/rounds: tabel lookup + backoff ─► wp per momen, eval bar
         ├─► G1 snapshots       state tiap pemain, 2 Hz, semua demo (info yang diketahui pemain)
-        ├─► G2 winprob         tabel lookup peluang menang + backoff  ─► wp per momen, eval bar
         ├─► G4 duel facts      peek/hold, saw_first, prefire (pemain target)
         ├─► G3 moments         momen per ronde + label (wp + eksekusi)
         ├─► G5 references      titik keputusan → NN atas snapshot pro → pilihan → hasil → saran
@@ -83,7 +85,7 @@ Ringkasan dan urutan ada di bagian 7. Pemetaan dari versi awal: A0 → G0, A1 �
 
 - `labels/death_tags.csv` (`demo_id`, `round_num`, `death_tick`, `tag`, `verdict`, `note`, `labeled_at`). Di luar `data/` karena tidak bisa dibuat ulang; tanpa nickname, jadi di-commit sebagai backup.
 - Nanti diperluas ke label momen (G3) dan rujukan (G5): `labels/moments.csv` dengan kolom yang sama ditambah `label`/`choice`.
-- Modul `labels.py` + endpoint `GET/PUT /api/matches/{demo_id}/labels`. UI ✓/✗ di halaman Review match React (6.4). Sebelum itu CSV bisa diisi langsung dari daftar kematian di match report.
+- Modul `labels.py` + endpoint `GET/PUT /api/matches/{demo_id}/labels`. UI ✓/✗ di halaman Review match React (6.4, sudah ada), di daftar kematian yang sudah tampil di sana.
 - Presisi per tag di `summary.md`.
 
 **Selesai bila:** ≥20 kematian dilabeli; tag dengan presisi < 70% dicatat untuk diperbaiki.
@@ -99,24 +101,29 @@ Tabel `snapshots.parquet` per demo, **semua pemain**, diturunkan ke `SNAPSHOT_HZ
 - `team_equip` (rata-rata tim sendiri saat freeze end)
 - granat yang dibawa (`util_he`, `util_flash`, `util_smoke`, `util_fire`)
 - `mates_near`: rekan hidup dalam `MATE_NEAR_UNITS`
-- `enemies_known`: musuh yang sedang/baru terlihat di radar tim (dari `spotted_mask`, jendela `RADAR_MEMORY_SECONDS`), plus jarak ke yang terdekat
+- `enemies_known`: musuh yang sedang/baru terlihat di radar tim (dari `spotted_mask`, jendela `RADAR_MEMORY_SECONDS`), plus jarak ke yang terdekat. Dihitung di level tim (OR bit semua rekan hidup), sama seperti radar in-game
 
 Ukuran: ±44 ribu baris per demo (±22 ronde × ±100 dtk × 2 Hz × 10 pemain), ±1,7 juta untuk 39 demo pro, ±250 ribu per (map, side). Pencarian NumPy brute force di ukuran ini: milidetik.
 
-**Tugas:** modul `snapshots.py`, cache dengan `SNAPSHOT_VERSION`, unit test dengan data sintetis, ukur waktu dan RAM tambahan per demo saat ingest.
+**Tugas:** modul `snapshots.py`, cache dengan `SNAPSHOT_VERSION`, unit test dengan data sintetis, ukur waktu dan RAM tambahan per demo saat ingest. Snapshot dibuat dari `ticks` yang sudah ada (tanpa parse ulang), jadi bisa diisi untuk 61 demo tanpa ingest ulang.
 
 ### G2. Peluang menang (tabel lookup) dan biaya momen
 
+**Sumber.** Dibangun langsung dari tabel event `kills`, `bomb`, `economy`, `rounds`; **tidak butuh G1**. Karena itu G2 bisa dikerjakan pertama.
+
 **Definisi awal**
-- Kunci state: `alive_ct`, `alive_t` (0–5), `bomb_planted`, kelas buy tiap tim dari equipment saat freeze end (`eco` / `force` / `full`, ambang di `config.py`).
-- Nilai: persentase ronde yang dimenangkan CT dari semua snapshot dengan kunci itu, dari **semua 1.301 ronde** (state tim tidak bergantung pada pemain target). Snapshot diambil di freeze end dan setelah setiap kill/plant.
-- **Backoff** bila n sel < `WP_MIN_CELL`: buang kelas buy, lalu buang status bom, sampai sel cukup. Simpan n dan tingkat backoff.
+- Kunci state: `alive_ct`, `alive_t` (0–5), `bomb_planted`, **bucket waktu**, kelas buy tiap tim dari equipment saat freeze end (`eco` / `force` / `full`, ambang di `config.py`).
+- Bucket waktu (`WP_TIME_BUCKETS` di `config.py`): sebelum plant dari detik sejak freeze end (awal / tengah / akhir ronde); setelah plant dari detik sejak plant (sisa waktu bom). Alasannya: 2v2 tanpa plant di awal ronde dan 10 detik sebelum habis sangat berbeda untuk T.
+- Nilai: persentase ronde yang dimenangkan CT dari semua titik state dengan kunci itu, dari **semua 1.301 ronde** (state tim tidak bergantung pada pemain target). Titik state diambil di freeze end dan setelah setiap kill/plant (tidak sama dengan snapshot 2 Hz G1).
+- **Backoff** bila n sel < `WP_MIN_CELL`: buang bucket waktu, lalu kelas buy, lalu status bom, sampai sel cukup. Simpan n dan tingkat backoff.
+- **Tanpa bocoran demo sendiri:** tabel disimpan sebagai hitungan (menang CT, total) per sel; saat menilai sebuah demo, hitungan demo itu dikurangi dulu (leave-one-demo-out yang sama dengan validasi, murah karena hanya pengurangan).
+- **FACEIT vs pro:** tabel gabungan dipakai dulu. Bila validasi menunjukkan kalibrasi FACEIT jelas lebih buruk dengan tabel gabungan (Brier lebih tinggi dari tabel khusus FACEIT), `source` (`faceit`/`pro`) ditambahkan ke kunci dengan backoff ke tabel gabungan. Keputusannya dicatat di log keputusan.
 - `wp_before`/`wp_after` setiap kill, kematian, dan plant untuk tim pemain; `wp_lost` per kematian, `wp_added` per kill.
 - Eval bar per ronde: deret bertingkat yang berubah di setiap kill/plant.
 
 **Catatan.** Tabel ini memakai ekonomi musuh dan jumlah musuh hidup. Tidak melanggar aturan informasi, karena ini evaluasi, bukan konteks keputusan. Dicatat di log keputusan.
 
-**Validasi:** leave-one-demo-out, Brier score dibandingkan baseline (selisih jumlah hidup saja), plot kalibrasi; FACEIT dan pro dicek terpisah. Tampilan dibulatkan ke 5% dan menampilkan n sel di tooltip.
+**Validasi:** leave-one-demo-out, Brier score dibandingkan baseline (selisih jumlah hidup saja) dan versi tanpa bucket waktu, plot kalibrasi; FACEIT dan pro dicek terpisah (tabel gabungan vs tabel per source). Tampilan dibulatkan ke 5% dan menampilkan n sel di tooltip.
 
 **Tugas:** `winprob.py` (bangun tabel, simpan `data/models/winprob.parquet` dengan `WINPROB_VERSION`), laporan `output/winprob.md`, kolom `wp_lost`/`wp_added`.
 
@@ -126,16 +133,16 @@ Ukuran: ±44 ribu baris per demo (±22 ronde × ±100 dtk × 2 Hz × 10 pemain),
 
 Setiap momen membawa: tick, `wp_before`, `wp_after`, fakta eksekusi (kecepatan saat tembak, akurat atau tidak, crosshair error, `appear_type`, `peek_type`/`prefire` dari G4), tag kematian.
 
-**Label awal** (ambang di `config.py`, dikalibrasi di match Zidan, divalidasi lewat G0):
+**Label awal** (ambang di `config.py`, dikalibrasi di match Zidan, divalidasi lewat G0). Aturan dicek **berurutan dari atas; aturan pertama yang cocok menang**, jadi setiap momen punya tepat satu label:
 
-| Label | Aturan awal |
-|---|---|
-| `great` | `wp_added` ≥ 0,20 dan eksekusi bersih |
-| `good` | hasil positif/netral, tanpa kesalahan eksekusi |
-| `inaccuracy` | ada kesalahan eksekusi (tembak sambil bergerak, musuh dari tepi, tembakan pertama lambat) tapi hasilnya tidak buruk, atau `wp_lost` < 0,10 |
-| `mistake` | `wp_lost` 0,10–0,25 dengan ≥1 penyebab yang bisa dihindari |
-| `blunder` | `wp_lost` ≥ 0,25 dengan ≥1 penyebab yang bisa dihindari |
-| `neutral` | kematian/duel kalah tanpa penyebab yang terdeteksi ("tidak terlihat kesalahan jelas") |
+| Urutan | Label | Aturan awal |
+|---|---|---|
+| 1 | `blunder` | `wp_lost` ≥ 0,25 dengan ≥1 penyebab yang bisa dihindari |
+| 2 | `mistake` | `wp_lost` 0,10–0,25 dengan ≥1 penyebab yang bisa dihindari |
+| 3 | `inaccuracy` | ada kesalahan eksekusi (tembak sambil bergerak, musuh dari tepi, tembakan pertama lambat) atau penyebab yang bisa dihindari, tapi biayanya kecil (`wp_lost` < 0,10, atau momen bukan kematian/duel kalah) |
+| 4 | `neutral` | kematian/duel kalah tanpa penyebab yang terdeteksi, berapa pun `wp_lost`-nya ("tidak terlihat kesalahan jelas") |
+| 5 | `great` | `wp_added` ≥ 0,20 dan eksekusi bersih |
+| 6 | `good` | sisanya: hasil positif/netral tanpa kesalahan eksekusi |
 
 "Penyebab yang bisa dihindari" = tag `lost_first_sight`, `moving_shot`, `seen_from_edge`, `crossfire`, atau (setelah G5) pilihan yang jelas lebih buruk dari rujukan. `not_traded` dan `flashed` tidak cukup sendirian.
 
@@ -150,7 +157,7 @@ Definisi sama dengan versi awal (dulu A1), untuk pemain target:
 - `saw_first`: pemain melihat musuh (`pairs`) sebelum musuh melihat pemain (`seen_by`), plus selisih tick.
 - `prefire`: tembakan dalam `[first_seen − PREFIRE_SECONDS, first_seen)` yang arahnya ≤ `PREFIRE_MAX_DEG` dari dada musuh; `wallbang_before_seen` dari damage.
 
-`PIPELINE_VERSION` 7, ingest ulang, catat di log keputusan. Benchmark win rate per `peek_type` jkowi vs donk. Fakta ini dipakai G3 (eksekusi) dan G7 (teks).
+`PIPELINE_VERSION` 7, ingest ulang semua 61 demo (ukur total waktunya dulu di 2–3 demo dan catat), catat di log keputusan. Benchmark win rate per `peek_type` jkowi vs donk. Fakta ini dipakai G3 (eksekusi) dan G7 (teks).
 
 ### G5. Titik keputusan dan rujukan pro ("seharusnya apa?")
 
@@ -161,6 +168,8 @@ Inti Phase 7, dan bagian yang belum ada di tool lain. Berlaku untuk kematian dan
 **2. Situasi.** Snapshot G1 pemain di titik keputusan: hanya info yang diketahui saat itu. Crossfire di balik sudut yang belum terlihat **tidak** termasuk situasi; itu hindsight dan ditulis terpisah.
 
 **3. Kandidat.** Snapshot G1 semua pemain di demo pro (dan donk FACEIT), map + side + status bom sama. Jarak berbobot gaya ghost: posisi /300 (z ×2), jam /20 dtk, jumlah hidup /1,5, kelas buy, granat, `mates_near`, `enemies_known`. Ambil `REF_K` terdekat di bawah `REF_MAX_DISTANCE`. Satu kandidat per (demo, ronde, pemain) supaya satu momen panjang tidak mendominasi.
+
+   **Saringan kandidat = syarat titik keputusan.** Snapshot kandidat hanya dipakai bila kandidat juga sedang "aman dan belum berkomitmen", dengan syarat yang sama seperti titik keputusan pemain: kecepatan < `HOLD_MAX_SPEED` dan tidak ada kontak dengan musuh (`spotted_mask` dua arah) dalam `REF_NO_CONTACT_SECONDS` (±1–2 dtk) sebelumnya. Tanpa saringan ini kandidat bisa diambil di tengah duel atau saat sedang lari lewat, sehingga porsi hold vs peek bergeser.
 
 **4. Pilihan kandidat** dalam `CHOICE_HORIZON_SECONDS` (±4 dtk) berikutnya, dengan aturan:
 
@@ -219,10 +228,18 @@ Aturan lama tetap: semua angka harus ada di input (`check_review`), bahasa mengi
 
 ### G9. Death summary per match
 
-- Semua kematian diurutkan menurut `wp_lost` (G2), menggantikan bobot tag manual `DEATH_TAG_WEIGHTS`.
-- Per kematian: label (G3), tag, penyebab, saran rujukan singkat (G5) atau "kasus serupa belum cukup", tautan ke replay di titik keputusan, `demo_gototick`.
-- Ringkasan match: jumlah tiap label, total peluang menang yang hilang dari kematian bisa-dihindari, 3 kematian termahal.
-- Inti: bagian di match report Markdown + endpoint. UI: halaman Review match React (6.4).
+Dikirim dalam dua tahap supaya hasil terlihat lebih awal:
+
+**G9a (setelah G2).**
+- Semua kematian diurutkan menurut `wp_lost` (G2), menggantikan bobot tag manual `DEATH_TAG_WEIGHTS` di halaman Review match.
+- Per kematian: `wp_before` → `wp_after`, tag dan penyebab yang sudah ada, tautan replay, `demo_gototick`.
+- Ringkasan match: total peluang menang yang hilang dari kematian, 3 kematian termahal.
+
+**G9b (setelah G3, lalu G5).**
+- Per kematian ditambah label (G3) dan saran rujukan singkat (G5) atau "kasus serupa belum cukup"; tautan replay ke titik keputusan.
+- Ringkasan match ditambah jumlah tiap label dan total peluang menang yang hilang dari kematian bisa-dihindari.
+
+Inti: bagian di match report Markdown + endpoint. UI: halaman Review match React (6.4, sudah ada).
 
 ### G10. Mode Game Review di replay React
 
@@ -243,19 +260,20 @@ Dibangun di halaman Replay (6.3):
 
 | Urutan | Item | Perkiraan | Butuh |
 |---|---|---|---|
-| 1 | G0 validasi tag | 0,5–1 hari | – (UI di 6.4) |
-| 2 | G1 snapshot | 1–2 hari | – |
-| 3 | G2 peluang menang | 2–3 hari | G1 |
-| 4 | G4 fakta duel | 2–3 hari | – |
-| 5 | G3 momen + label | 2–3 hari | G2, G4 |
-| 6 | G9 death summary (inti + report) | 1 hari | G2, G3 |
+| 1 | G0 validasi tag (UI ✓/✗ di halaman Review match) | 0,5–1 hari | – |
+| 2 | G2 peluang menang (dengan bucket waktu) | 2–3 hari | – (tabel event) |
+| 3 | G9a death summary urut `wp_lost` (inti, report, UI Review match) | 1 hari | G2 |
+| 4 | G1 snapshot | 1–2 hari | – |
+| 5 | G4 fakta duel (+ ingest ulang 61 demo) | 2–3 hari | – |
+| 6 | G3 momen + label | 2–3 hari | G2, G4 |
 | 7 | G5 rujukan pro | 6–9 hari (spike 3–4, modul 2–3, validasi 1–2) | G1, G2, G3 |
-| 8 | G7 teks template | 2 hari | G3, G5 |
-| 9 | G10 UI Game Review + G9 UI | 5–7 hari | G7, Phase 6.4 untuk G9 UI |
-| 10 | G8 AI opsional | 1–2 hari | G7 |
-| 11 | G6 pre-aim | 4–6 hari | – |
+| 8 | G9b death summary: label + saran rujukan | 0,5–1 hari | G3, G5, G9a |
+| 9 | G7 teks template | 2 hari | G3, G5 |
+| 10 | G10 UI Game Review | 5–7 hari | G7 |
+| 11 | G8 AI opsional | 1–2 hari | G7 |
+| 12 | G6 pre-aim | 4–6 hari | – |
 
-Total G0–G10 ±23–33 hari efektif. Langkah 1–8 adalah inti Python dan bisa dikerjakan sebelum, di sela, atau setelah sisa Phase 6 (6.4–6.8). Setiap item: satu commit per tugas, tunjukkan hasil, catat definisi di log keputusan.
+Total G0–G10 ±23–34 hari efektif. G2 dan G9a didahulukan karena paling murah dan langsung terlihat di halaman Review match; G1 baru dibutuhkan oleh G5. Langkah 1–9 adalah inti Python (kecuali UI kecil G0 dan G9a di halaman Review match yang sudah ada). Phase 6 tinggal uji OBS dan 6.8 (ditunda), jadi tidak ada yang menghalangi. Setiap item: satu commit per tugas, tunjukkan hasil, catat definisi di log keputusan.
 
 **Selesai (Game Review v1) bila:**
 - Untuk match baru, setiap ronde punya eval bar, momen berlabel, dan teks; kematian `mistake`/`blunder` punya saran rujukan atau "kasus serupa belum cukup".
