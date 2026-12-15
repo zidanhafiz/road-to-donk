@@ -6,13 +6,14 @@ Tool analisis demo CS2 pribadi untuk Zidan (FACEIT `jkowi`): membandingkan perma
 - `docs/roadmap.md`: konteks, phase, rencana kerja, dan log keputusan. **Sumber utama untuk tahu apa yang sedang dikerjakan.**
 - `docs/research-brief.md`: riset sumber data, biaya, risiko visibility, dan hasil spike.
 - `docs/plans/migration-plan.md`: rencana dan hasil Phase 6, migrasi dashboard Streamlit ke aplikasi web lokal FastAPI + React.
+- `docs/plans/ui-polish-plan.md`: keputusan desain UI aplikasi web (tema gelap, token, komponen bersama `web/src/ui/`), dari analisis Leetify.
 - `docs/plans/improvement-plan.md`: rencana Phase 7, Game Review di replay 2D (eval bar, momen berlabel, teks coaching per ronde, saran dari situasi serupa donk/pro) dan death summary.
 
 ## Stack
 - Python 3.12 + uv, pytest. Entry point CLI: `road-to-donk import|ingest|list|report|coach|ghost|dashboard` (`cli.py`); `dashboard` menjalankan aplikasi web.
 - awpy 3.7 (parser demo, ray-cast visibility), zstandard (demo `.dem.zst`), Polars + NumPy.
 - Penyimpanan: Parquet + `meta.json` per demo di `data/` (tanpa database).
-- Output: matplotlib (grafik 16:9) dan aplikasi web lokal: API FastAPI (`api/`, 127.0.0.1:8502) yang juga menyajikan frontend React (`web/`: Vite, React, TypeScript strict, TanStack Query, react-i18next, Recharts, radar replay canvas sendiri, tampilan OBS `/obs/*`). Build frontend ke `src/road_to_donk/api/static/` (tidak di-commit).
+- Output: matplotlib (grafik 16:9) dan aplikasi web lokal: API FastAPI (`api/`, 127.0.0.1:8502) yang juga menyajikan frontend React (`web/`: Vite, React, TypeScript strict, TanStack Query, react-i18next, Recharts, lucide-react, font Inter + Rajdhani self-hosted, radar replay canvas sendiri, tampilan OBS `/obs/*`). Halaman memakai komponen dan token bersama (`web/src/ui/`, `web/src/styles/tokens.css`). Build frontend ke `src/road_to_donk/api/static/` (tidak di-commit).
 - AI coach: Anthropic SDK, structured output Pydantic (`coach.py`). FACEIT Data API opsional dan sedang ditunda (`faceit.py`).
 
 ## Arsitektur

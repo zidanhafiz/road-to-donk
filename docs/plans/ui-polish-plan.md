@@ -72,3 +72,15 @@ Aplikasi web (Phase 6) sudah lengkap secara fungsi, tapi tampilannya masih "admi
 6. Cek: `npm test`, `npm run lint`, `npm run build`, tangkapan layar tiap halaman, tampilan OBS tidak berubah.
 
 Kriteria selesai: semua halaman memakai komponen bersama, test dan build lulus, teks UI baru ada di EN dan ID, tidak ada warna sebagai satu-satunya penanda (selalu teks/ikon/panah).
+
+## 5. Hasil (15 Des 2026)
+
+Langkah 1–6 selesai, satu commit per langkah (`UI polish 1` … `5`, lalu dokumen ini).
+- Semua halaman (Match, Review match, Radar replay, Progres, Saya vs donk, Ingest demo) memakai `web/src/ui/` dan token gelap. Salinan CSS tabel/kartu/tombol/notice per halaman dihapus.
+- Match: tile dengan panah vs donk, rekor M/K, thumbnail radar per map, skor diwarnai hasil, meter untuk duel menang dan tembakan pertama akurat, sel crosshair/TTD/akurat diwarnai vs donk FACEIT dengan tooltip nilai donk.
+- Review match: hero dengan radar map sebagai latar, navigasi seksi, tile vs donk di map ini, baris "Match ini" di tabel mekanik diwarnai vs donk, strip ronde dengan sisi CT/T dan jeda pergantian sisi, kartu kematian dengan chip tag.
+- Progres: kontrol segmented, tile "match terakhir vs donk", area tipis di bawah garis. Elo pindah ke bawah karena FACEIT API masih ditunda.
+- Radar replay: toolbar dengan ikon, pemilih gaya filter bar, opsi ghost berbentuk pill.
+- Ingest: kartu berikon, drop zone (seluruh area adalah input file), pill status berikon.
+- Cek: 117 test lulus, `tsc -b` dan `oxlint` bersih, `npm run build` jalan, tangkapan layar tiap halaman dalam EN dan ID. Tampilan OBS tetap jalan; perubahan yang terlihat di OBS hanya font (Inter) dan tema grafik yang sudah gelap.
+- Catatan: bundle utama ±507 kB (peringatan Vite > 500 kB); tidak masalah untuk aplikasi lokal, bisa dipecah dengan lazy route bila perlu.
