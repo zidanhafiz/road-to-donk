@@ -546,5 +546,11 @@
     "nextMomentTitle": "Jump to a few seconds before the next moment worth a look (N)",
     "nextRound": "Next round",
     "nextRoundTitle": "Go to the next round (R)"
+  },
+  "preaim": {
+    "toggle": "donk's eyes",
+    "toggleTitle": "Pre-aim layer: where donk aims from the player's current spot while not in a fight (his pro and FACEIT demos). Wedges = his most common angles; the number = share of his time there.",
+    "unavailable": "Pre-aim data is not available for this round",
+    "noData": "not enough donk data here"
   }
 }

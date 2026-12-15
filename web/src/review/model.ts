@@ -155,7 +155,7 @@ export function parseReviewOptions(search: URLSearchParams): ReviewOptions {
 }
 
 /** URL params of the review options: kept when the page moves to another round or match. */
-export const REVIEW_PARAMS = ["eval", "moments", "fog", "card", "coach"] as const;
+export const REVIEW_PARAMS = ["eval", "moments", "fog", "card", "coach", "preaim"] as const;
 
 /** The search string with some review options changed; defaults are left out, other params are kept. */
 export function withReviewOptions(search: URLSearchParams, patch: Partial<ReviewOptions>): URLSearchParams {

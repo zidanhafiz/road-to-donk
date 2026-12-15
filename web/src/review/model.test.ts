@@ -99,7 +99,7 @@ describe("review options in the URL", () => {
     expect(withReviewOptions(q("coach=1&card=0"), { fog: "reality" }).toString()).toBe("coach=1&card=0&fog=reality");
     expect(withReviewOptions(q(""), { coach: true }).toString()).toBe("coach=1");
     expect(withReviewOptions(q("coach=1"), { coach: false, roundCard: false }).toString()).toBe("card=0");
-    expect([...REVIEW_PARAMS].sort()).toEqual(["card", "coach", "eval", "fog", "moments"]);
+    expect([...REVIEW_PARAMS].sort()).toEqual(["card", "coach", "eval", "fog", "moments", "preaim"]);
   });
 
   it("changes one option and keeps the other params; defaults are left out of the URL", () => {

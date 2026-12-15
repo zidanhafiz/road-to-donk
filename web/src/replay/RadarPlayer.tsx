@@ -14,6 +14,8 @@ import { cx } from "../ui/helpers";
 import { canvasSize, drawFrame } from "./draw";
 import { type Mark, type Replay, clampTick, clock, jumpBefore, timelineMarks } from "./engine";
 import { useCanvasText, useRadarImages } from "./hooks";
+import { type PreaimProps, drawPreaim } from "./preaim"; // G6 pre-aim layer
+import { PreaimToggle } from "./PreaimToggle";
 import styles from "./RadarPlayer.module.css";
 
 const SPEEDS = [0.25, 0.5, 1, 2, 4];
@@ -195,12 +197,15 @@ export function RadarPlayer({
   options,
   onOptions,
   onNextRound,
+  preaim,
 }: {
   replay: Replay;
   review?: RoundReview | null;
   options?: ReviewOptions;
   onOptions?: (patch: Partial<ReviewOptions>) => void;
   onNextRound?: () => void;
+  /** G6 pre-aim layer and its toggle (see preaim.ts) */
+  preaim?: PreaimProps;
 }) {
   const { t } = useTranslation();
   const fmt = useFormat();
@@ -228,7 +233,8 @@ export function RadarPlayer({
   const redraw = useCallback(() => {
     const ctx = canvasRef.current?.getContext("2d");
     if (ctx) drawFrame(ctx, P, cur.current, radars.current, text, { fog });
-  }, [P, radars, text, fog]);
+    if (ctx) drawPreaim(ctx, P, cur.current, preaim?.layer);
+  }, [P, radars, text, fog, preaim?.layer]);
 
   const moveTo = useCallback(
     (to: number) => {
@@ -426,6 +432,7 @@ export function RadarPlayer({
             }
           />
         )}
+        {preaim && <PreaimToggle {...preaim} />}
         <div className={styles.hud}>
           <span>
             {t("replay.round")} <b>{P.round}</b>

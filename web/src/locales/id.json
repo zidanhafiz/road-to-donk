@@ -546,5 +546,11 @@
     "nextMomentTitle": "Lompat ke beberapa detik sebelum momen berikutnya yang perlu dilihat (N)",
     "nextRound": "Ronde berikutnya",
     "nextRoundTitle": "Pindah ke ronde berikutnya (R)"
+  },
+  "preaim": {
+    "toggle": "Mata donk",
+    "toggleTitle": "Lapisan pre-aim: ke mana donk membidik dari posisi pemain sekarang saat tidak sedang duel (demo pro dan FACEIT-nya). Irisan = sudut yang paling sering ia jaga; angka = porsi waktunya di sana.",
+    "unavailable": "Data pre-aim tidak tersedia untuk ronde ini",
+    "noData": "data donk di sini belum cukup"
   }
 }

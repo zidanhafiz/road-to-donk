@@ -180,6 +180,14 @@ def _references(args) -> int:
     return 0
 
 
+def _preaim(args) -> int:
+    """G6: donk's pre-aim table, per-engagement donk_cover, benchmark report (output/preaim.md)."""
+    from road_to_donk import preaim_report
+
+    print(f"written: {preaim_report.write_report()}")
+    return 0
+
+
 def _dashboard(args) -> int:
     """The local web app: FastAPI serving the API and the React frontend (built into api/static)."""
     import threading
@@ -259,6 +267,9 @@ def main(argv: list[str] | None = None) -> int:
     pf.add_argument("--cases", type=int, default=20, help="cases of the player in the sheet (default 20)")
     pf.add_argument("--sample", type=int, default=20, help="random pro decision points in the sheet (default 20)")
     pf.set_defaults(fn=_references)
+    pa = sub.add_parser("preaim", help="G6: donk's pre-aim map (data/models/preaim*.parquet), donk_cover per "
+                        "engagement and the benchmark report (output/preaim.md)")
+    pa.set_defaults(fn=_preaim)
     sub.add_parser("list", help="daftar demo yang sudah diproses").set_defaults(fn=_list)
     pd = sub.add_parser("dashboard", help="buka aplikasi web lokal (FastAPI + React) di http://127.0.0.1:8502")
     pd.add_argument("--port", type=int, default=8502)
