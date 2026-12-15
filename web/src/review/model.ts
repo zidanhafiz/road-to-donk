@@ -110,7 +110,8 @@ export function deltaText(before: number, after: number): string {
   return d > 0 ? `+${d}` : d < 0 ? `−${-d}` : "0";
 }
 
-/** Review options in the URL (?eval=0, ?moments=0, ?fog=view): defaults are eval on, moments on, reality. */
+/** Review options in the URL (?eval=0, ?moments=0, ?fog=reality): defaults are eval on, moments on, the
+ * player's view (hindsight only when asked for). */
 export interface ReviewOptions {
   evalBar: boolean;
   moments: boolean;
@@ -121,7 +122,7 @@ export function parseReviewOptions(search: URLSearchParams): ReviewOptions {
   return {
     evalBar: search.get("eval") !== "0",
     moments: search.get("moments") !== "0",
-    fog: search.get("fog") === "view" ? "view" : "reality",
+    fog: search.get("fog") === "reality" ? "reality" : "view",
   };
 }
 
@@ -132,6 +133,6 @@ export function withReviewOptions(search: URLSearchParams, patch: Partial<Review
   const set = (k: string, v: string | null) => (v == null ? q.delete(k) : q.set(k, v));
   set("eval", o.evalBar ? null : "0");
   set("moments", o.moments ? null : "0");
-  set("fog", o.fog === "view" ? "view" : null);
+  set("fog", o.fog === "reality" ? "reality" : null);
   return q;
 }

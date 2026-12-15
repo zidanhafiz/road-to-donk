@@ -73,16 +73,16 @@ describe("moments", () => {
 
 describe("review options in the URL", () => {
   const q = (s: string) => new URLSearchParams(s);
-  it("defaults to eval bar and moments on, fog reality", () => {
-    expect(parseReviewOptions(q(""))).toEqual({ evalBar: true, moments: true, fog: "reality" });
-    expect(parseReviewOptions(q("eval=0&moments=0&fog=view"))).toEqual({ evalBar: false, moments: false, fog: "view" });
-    expect(parseReviewOptions(q("fog=nonsense&eval=1"))).toEqual({ evalBar: true, moments: true, fog: "reality" });
+  it("defaults to eval bar and moments on, fog the player's view", () => {
+    expect(parseReviewOptions(q(""))).toEqual({ evalBar: true, moments: true, fog: "view" });
+    expect(parseReviewOptions(q("eval=0&moments=0&fog=reality"))).toEqual({ evalBar: false, moments: false, fog: "reality" });
+    expect(parseReviewOptions(q("fog=nonsense&eval=1"))).toEqual({ evalBar: true, moments: true, fog: "view" });
   });
 
   it("changes one option and keeps the other params; defaults are left out of the URL", () => {
     const base = q("player=jkowi&ghost=g1&t=500");
-    expect(withReviewOptions(base, { fog: "view" }).toString()).toBe("player=jkowi&ghost=g1&t=500&fog=view");
-    expect(withReviewOptions(q("fog=view&eval=0"), { fog: "reality", evalBar: true }).toString()).toBe("");
+    expect(withReviewOptions(base, { fog: "reality" }).toString()).toBe("player=jkowi&ghost=g1&t=500&fog=reality");
+    expect(withReviewOptions(q("fog=reality&eval=0"), { fog: "view", evalBar: true }).toString()).toBe("");
     expect(withReviewOptions(q(""), { moments: false }).toString()).toBe("moments=0");
   });
 });
