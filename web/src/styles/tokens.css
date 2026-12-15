@@ -1,0 +1,31 @@
+/* Design tokens. Group colors match the matplotlib charts and the Streamlit dashboard. */
+:root {
+  /* groups */
+  --c-jkowi: #257de0;
+  --c-donk-faceit: #f47230;
+  --c-donk-pro: #00b894;
+  --c-ghost: #b46cf5; /* ghost donk in the radar replay */
+  /* sides (radar) */
+  --c-ct: #257de0;
+  --c-t: #f47230;
+  /* status: always paired with a text label */
+  --c-good: #0aac23;
+  --c-critical: #dc3c3d;
+  /* neutrals */
+  --ink: #191919;
+  --ink-2: #666666;
+  --line: #e7e7e7;
+  --surface: #ffffff;
+  --surface-2: #f6f6f6;
+  --radar-bg: #1d1d1d;
+
+  --radius: 8px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
