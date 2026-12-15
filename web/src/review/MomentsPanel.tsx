@@ -6,6 +6,7 @@ import { Delta } from "../ui";
 import { cx } from "../ui/helpers";
 import { LABEL_STYLE, type Moment, PANEL_FULL_MAX, deltaText, displayPct, mmss, momentJump, panelLines } from "./model";
 import s from "./review.module.css";
+import { RefChipView } from "./References";
 import { ReviewText } from "./ReviewText";
 
 const TYPE_ICON: Record<Moment["type"], LucideIcon> = {
@@ -126,6 +127,7 @@ export const MomentsPanel = memo(function MomentsPanel({
                           {t("gameReview.decisive")}
                         </span>
                       )}
+                      <RefChipView moment={m} />
                     </span>
                   </button>
                   <MomentText m={m} open={open.has(m.idx)} onToggle={() => toggle(m.idx)} />

@@ -1,9 +1,10 @@
-import { ChevronsRight, GraduationCap, Play, SkipBack, SkipForward, Users, X } from "lucide-react";
+import { ChevronsRight, GraduationCap, Play, SkipBack, SkipForward, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { translated } from "../i18n/deathNote";
 import { Delta } from "../ui";
 import { type Moment, deltaText, displayPct, mmss } from "./model";
 import { LabelBadge } from "./MomentsPanel";
+import { CaseReferences } from "./References";
 import s from "./review.module.css";
 import { ReviewText } from "./ReviewText";
 
@@ -18,7 +19,8 @@ export interface CoachNav {
 
 /**
  * Coaching card at a stop: the moment's label, what the player did (G7 sentences, hindsight in its own
- * box), an empty marked place for similar situations (G5 references, later), and the navigation.
+ * box), similar situations of pros and donk for a death (G5 references, from the page's
+ * ReferencesContext: table, suggestion, ghost examples), and the navigation.
  * The keyboard shortcuts are in the buttons' titles (and the coaching toggle's tooltip).
  */
 export function CoachCard({ moment: m, n, total, nav }: { moment: Moment; n: number; total: number; nav: CoachNav }) {
@@ -50,12 +52,7 @@ export function CoachCard({ moment: m, n, total, nav }: { moment: Moment; n: num
         <h3 className={s.sectionHead}>{t("gameReview.whatYouDid")}</h3>
         <ReviewText items={m.text} />
       </div>
-      <div className={s.section} data-slot="references">
-        <h3 className={s.sectionHead}>
-          <Users size={12} aria-hidden /> {t("gameReview.similar")}
-        </h3>
-        <p className={s.slot}>{t("gameReview.similarSoon")}</p>
-      </div>
+      <CaseReferences moment={m} />
       <div className={s.actions}>
         <button type="button" className={s.primary} title={t("gameReview.continueTitle")} onClick={nav.onContinue}>
           <Play size={14} aria-hidden />

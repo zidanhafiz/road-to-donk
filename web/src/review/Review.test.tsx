@@ -165,7 +165,7 @@ describe("round card", () => {
 describe("coaching mode", () => {
   const nav = { onContinue: noop, onPrev: noop, onNext: undefined, onNextRound: noop, onClose: noop };
 
-  it("coaching card: label, what you did, hindsight apart, the empty similar-situations slot, navigation", () => {
+  it("coaching card: label, what you did, hindsight apart, the similar-situations section, navigation", () => {
     const html = renderToString(<CoachCard moment={R.moments[2]} n={2} total={2} nav={nav} />);
     expect(html).toContain("Blunder");
     expect(html).toContain("Stop 2 of 2");
@@ -176,7 +176,7 @@ describe("coaching mode", () => {
     expect(html).toContain("Hindsight");
     expect(html).toContain('data-slot="references"');
     expect(html).toContain("Similar situations");
-    expect(html).toContain("Coming later");
+    expect(html).toContain("References compare your deaths with donk and pros"); // no ReferencesContext (OBS)
     expect(html).toContain("Continue");
     expect(html).toContain("(Space)");
     expect(html).toContain("(P)");

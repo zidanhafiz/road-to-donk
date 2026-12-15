@@ -1,12 +1,14 @@
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
-import { useGhosts, useMatch, useMatchReview, useMatches, usePlayers, useReplay, useRoundReview } from "../api/queries";
+import { useGhosts, useMatch, useMatchReview, useMatches, usePlayers, useReferences, useReplay, useRoundReview } from "../api/queries";
 import { translated } from "../i18n/deathNote";
 import { useFormat } from "../i18n/useFormat";
 import { engagementLabel, ghostOptionLabel, groupByEngagement } from "../replay/ghostText";
 import { RadarPlayer } from "../replay/RadarPlayer";
 import { BAD_LABELS, JUMP_BEFORE_S, REVIEW_PARAMS, parseReviewOptions, withReviewOptions } from "../review/model";
+import { FollowNote, RefGhostNote } from "../review/RefGhostNote";
+import { type ReferencesState, ReferencesContext, decisionStart, parseFollow, parseRefGhost } from "../review/referenceModel";
 import { Ghost, Skull } from "lucide-react";
 import { Card, ErrorNotice, Loading, Notice, PageHeader, SelectField } from "../ui";
 import { ui } from "../ui/helpers";
@@ -22,7 +24,9 @@ const intOrUndefined = (v: string | null | undefined) => (v != null && /^\d+$/.t
  * browser source) opens the same view: /replay/<demo>/<round>?player=&ghost=<query>&rank=&t=<tick>
  * plus the Game Review options ?eval=0 (no eval bar), ?moments=0 (no moments panel), ?fog=reality
  * (hindsight), ?card=0 (no round card at the round start), ?coach=1 (coaching mode). The review options
- * stay when moving to another round or match.
+ * stay when moving to another round or match. G10c: ?ref=<death tick>&ex=<n> plays example n of that
+ * death's G5 reference case as the ghost, synced at the decision point (instead of ?ghost=); ?follow=<steamid>
+ * highlights one player (links of the references sheet).
  */
 export function Replay() {
   const { t } = useTranslation();
@@ -68,14 +72,34 @@ export function Replay() {
   const ghost = group?.options.find((o) => o.rank === rank) ?? group?.first;
 
   const tickRate = detail.data?.tick_rate ?? 64;
+  // A reference ghost (?ref=&ex=) replaces an engagement ghost; it starts where its link says (?t=)
+  const refGhost = ghost ? undefined : parseRefGhost(search);
+  const follow = parseFollow(search);
   // With a ghost: start JUMP_BEFORE_S before the sync point (you first see your enemy); else ?t= or the round start
   const start = ghost ? ghost.first_seen_tick - Math.round(JUMP_BEFORE_S * tickRate) : intOrUndefined(search.get("t"));
   const waitForGhost = !!ghostQuery && ghostsQ.isPending;
   const replay = useReplay(
     waitForGhost ? undefined : demoId,
     round,
-    { player, start, ...(ghost ? { ghost_query: ghost.query_id, ghost_rank: ghost.rank } : {}) },
+    {
+      player,
+      start,
+      ...(ghost ? { ghost_query: ghost.query_id, ghost_rank: ghost.rank } : {}),
+      ...(refGhost ? { ref_death: refGhost.death, ref_ex: refGhost.ex } : {}),
+    },
   );
+
+  // G5 references for the coaching card and the moments panel; donk is the reference, not compared
+  const refs = useReferences(player === GHOST_PLAYER ? undefined : demoId, player);
+  const refState: ReferencesState = {
+    cases: refs.data?.cases,
+    map: refs.data?.map,
+    loading: refs.isPending && player !== GHOST_PLAYER,
+    error: refs.error?.message,
+    active: refGhost,
+    onGhost: (c, n) =>
+      go(demoId, c.round, { ref: String(c.death_tick), ex: String(n), t: String(decisionStart(c.decision_tick, tickRate)) }),
+  };
 
   const review = useRoundReview(demoId, round, player);
   const summary = useMatchReview(demoId, player);
@@ -200,6 +224,12 @@ export function Replay() {
             )}
           </div>
         ) : null}
+        {refGhost && replay.data?.ghost?.kind === "reference" && (
+          <RefGhostNote ghost={replay.data.ghost} onRemove={() => go(demoId, round, { t: search.get("t") ?? undefined })} />
+        )}
+        {follow && replay.data && (
+          <FollowNote replay={replay.data} sid={follow} onStop={() => go(demoId, round, { t: search.get("t") ?? undefined, ref: search.get("ref") ?? undefined, ex: search.get("ex") ?? undefined })} />
+        )}
         {ghost?.loose && (
           <Notice tone="warning">
             <p>{t("replay.loose", { distance: fmt.number(ghost.distance, 1) })}</p>
@@ -215,13 +245,16 @@ export function Replay() {
         </Notice>
       ) : replay.data ? (
         <div>
-          <RadarPlayer
-            replay={replay.data}
-            review={review.data ?? null}
-            options={reviewOptions}
-            onOptions={setReviewOptions}
-            onNextRound={nextRound != null ? () => go(demoId, nextRound) : undefined}
-          />
+          <ReferencesContext.Provider value={player === GHOST_PLAYER ? null : refState}>
+            <RadarPlayer
+              replay={replay.data}
+              review={review.data ?? null}
+              options={reviewOptions}
+              onOptions={setReviewOptions}
+              onNextRound={nextRound != null ? () => go(demoId, nextRound) : undefined}
+              follow={follow}
+            />
+          </ReferencesContext.Provider>
           {review.error && (
             <Notice tone="warning">
               <p>{t("gameReview.unavailable", { message: review.error.message })}</p>

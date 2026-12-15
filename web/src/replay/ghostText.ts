@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import type { Schemas } from "../api/client";
 import { translated } from "../i18n/deathNote";
 import type { Format } from "../i18n/format";
+import { exampleWho, ppOf, signedPp } from "../review/referenceModel";
 
 export type GhostOption = Schemas["GhostOption"];
 
@@ -64,3 +65,31 @@ export function groupByEngagement(rows: GhostOption[]): { query: string; first: 
     return { query, first: sorted[0], options: sorted };
   });
 }
+
+type ReplayGhost = Schemas["ReplayGhost"];
+
+/** The line under the radar about the ghost being played: where it comes from and how it is synced. */
+export function ghostInfo(t: TFunction, fmt: Format, G: ReplayGhost): string {
+  if (G.kind === "reference") {
+    return t("references.ghostInfo", {
+      name: G.name,
+      who: exampleWho(t, G),
+      demo: G.demo_id,
+      round: G.round,
+      choice: translated(t, `review:enum.choice.${G.choice ?? G.outcome}`, G.choice ?? G.outcome),
+      pp: G.wp_delta == null ? "?" : signedPp(ppOf(G.wp_delta)),
+      distance: fmt.number(G.distance, 2),
+    });
+  }
+  return t("replay.ghostInfo", {
+    who: translated(t, `group.donk ${G.source === "pro" ? "pro" : "FACEIT"}`, G.source),
+    demo: G.demo_id,
+    round: G.round,
+    outcome: duel(t, G.outcome),
+    distance: fmt.number(G.distance, 2),
+  });
+}
+
+/** The legend entry of the ghost (its marks differ: engagement ghost vs reference example). */
+export const ghostLegend = (t: TFunction, G: ReplayGhost): string =>
+  G.kind === "reference" ? t("references.legendGhost") : t("replay.legendGhost");

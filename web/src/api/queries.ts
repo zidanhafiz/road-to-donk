@@ -14,6 +14,7 @@ export const keys = {
   replay: (demoId: string, round: number, p: ReplayParams) => [...keys.all, "replay", demoId, round, p] as const,
   review: (demoId: string, player?: string, round?: number) =>
     [...keys.all, "review", demoId, player ?? "default", round ?? "all"] as const,
+  references: (demoId: string, player?: string) => [...keys.all, "references", demoId, player ?? "default"] as const,
   progress: (player?: string) => [...keys.all, "progress", player ?? "default"] as const,
   benchmark: (f: BenchmarkFilters) => [...keys.all, "benchmark", f] as const,
   faceit: () => [...keys.all, "faceit"] as const,
@@ -30,6 +31,9 @@ export interface ReplayParams {
   start?: number;
   ghost_query?: string;
   ghost_rank?: number;
+  /** reference ghost: death tick of the case and which example (1 = first), synced at the decision point */
+  ref_death?: number;
+  ref_ex?: number;
 }
 export interface BenchmarkFilters {
   map?: string;
@@ -145,6 +149,19 @@ export const useJobs = () =>
     queryKey: keys.jobs(),
     queryFn: async () => unwrap(await api.GET("/api/jobs")),
     refetchInterval: (q) => (q.state.data?.some((j) => ACTIVE.has(j.status)) ? 1000 : false),
+  });
+
+/**
+ * G5 references of a match: every death of the player with what pros and donk did in similar
+ * situations. The first request after an ingest can take a few seconds (the API builds a cache).
+ */
+export const useReferences = (demoId: string | undefined, player?: Player) =>
+  useQuery({
+    queryKey: keys.references(demoId ?? "", player),
+    enabled: !!demoId,
+    staleTime: 5 * 60_000, // changes only with an ingest (which invalidates everything)
+    queryFn: async () =>
+      unwrap(await api.GET("/api/references/{demo_id}", { params: { path: { demo_id: demoId! }, query: { player } } })),
   });
 
 // --- writes ---------------------------------------------------------------------------------------
