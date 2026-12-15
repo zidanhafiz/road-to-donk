@@ -18,7 +18,14 @@ import polars as pl  # noqa: E402
 from road_to_donk import benchmark as bm  # noqa: E402
 from road_to_donk import store  # noqa: E402
 from road_to_donk.benchmark import Filters  # noqa: E402
-from road_to_donk.config import APPEAR_EDGE_DEG, OUTPUT_DIR  # noqa: E402
+from road_to_donk.config import (  # noqa: E402
+    APPEAR_EDGE_DEG,
+    HOLD_MAX_SPEED,
+    OUTPUT_DIR,
+    PEEK_WINDOW_SECONDS,
+    PREFIRE_MAX_DEG,
+    PREFIRE_SECONDS,
+)
 
 # Palet dataviz, slot kategori tetap (validasi all-pairs untuk 3 slot pertama).
 GROUPS = {
@@ -38,6 +45,13 @@ DEFINITIONS = f"""## Definisi
   selain itu `edge`. Crosshair error resmi hanya dihitung dari `crosshair`.
 - **weapon_class**: kelas senjata tembakan pertama (atau damage pertama): rifle, sniper, pistol, smg, heavy.
 - Angka milidetik adalah perkiraan sudut pandang server, bukan reaction time.
+- **peek_type**: dari kecepatan rata-rata pemain dan musuh dalam {PEEK_WINDOW_SECONDS:g} detik sampai
+  first_seen; bergerak = > {HOLD_MAX_SPEED:g} u/s. `peek` = pemain bergerak, musuh diam; `hold` = pemain diam,
+  musuh bergerak; `both_moving` / `both_still`.
+- **saw_first**: pemain melihat musuh (ray-cast + FOV pemain) sebelum musuh melihat pemain (ray-cast + FOV
+  musuh) di kontak yang sama; musuh yang tidak pernah melihat pemain dihitung `saw_first`.
+- **prefire**: tembakan dalam {PREFIRE_SECONDS:g} detik sebelum first_seen yang arahnya <= {PREFIRE_MAX_DEG:g} deg
+  dari dada musuh. **wallbang_before_seen**: damage senjata ke musuh dalam 1 detik sebelum first_seen.
 """
 
 
@@ -124,6 +138,8 @@ def build_report(out: Path = OUTPUT_DIR, filters: Filters = Filters()) -> dict[s
         "death_tags": bm.death_rates(D, ["group"]),
         "trend_jkowi": bm.trend(A, D, X),
         "spotted_vs_raycast": bm.spotted(A),
+        "duel_per_peek_type": bm.peek_types(A),
+        "duel_facts": bm.duel_facts(A),
     }
     filtered = filters != Filters()
     if not filtered:
@@ -138,6 +154,11 @@ def build_report(out: Path = OUTPUT_DIR, filters: Filters = Filters()) -> dict[s
         "\n\n## Penyebab kematian (% kematian oleh musuh dengan tag)\n\n"
         "Definisi tag di `src/road_to_donk/deaths.py`. Satu kematian bisa punya beberapa tag.\n\n"
         + bm.md(tabs["death_tags"]) +
+        "\n\n## Duel: peek vs hold (set engaged)\n\n`pct_of_engaged` = bagian duel kelompok itu dengan "
+        "peek_type tersebut.\n\n" + bm.md(tabs["duel_per_peek_type"]) +
+        "\n\n## Fakta duel (set engaged)\n\nPenglihatan pertama dibagi tiga: pemain lebih dulu "
+        "(`saw_first`), tick yang sama, atau musuh lebih dulu. LOS simetris, jadi sebagian besar duel mulai di tick "
+        "yang sama. `pct_win_*` = win rate di subset itu.\n\n" + bm.md(tabs["duel_facts"]) +
         "\n\n## Tren jkowi per match\n\n`match_no` = urutan perkiraan (build game, lalu waktu unduh demo). "
         "Kolom tag = jumlah kematian dengan tag itu.\n\n" + bm.md(tabs["trend_jkowi"]) +
         "\n\n## Mekanik per kelas senjata (set engaged)\n\n" + bm.md(tabs["mechanics_per_weapon"]) +

@@ -95,3 +95,28 @@ def test_wallbang_before_seen(eng):
     # utility damage before seen does not count; AK damage at 310 is after first_seen
     assert not _get(eng, C_SID)["wallbang_before_seen"]
     assert not _get(eng, A_SID)["wallbang_before_seen"]
+
+
+def test_benchmark_per_peek_type():
+    from road_to_donk import benchmark as bm
+
+    A = pl.DataFrame({
+        "group": ["jkowi"] * 4 + ["donk pro"] * 2,
+        "engaged": [True, True, True, False, True, True],
+        "peek_type": ["peek", "peek", "hold", "hold", "hold", None],
+        "outcome": ["win", "loss", "win", "none", "loss", "win"],
+        "saw_first": [True, False, True, True, False, True],
+        "enemy_first_seen_tick": [None, 5, 9, None, 1, 2],
+        "saw_first_ticks": [None, 0, 3, None, -2, 1],
+        "prefire": [True, False, False, False, False, False],
+        "wallbang_before_seen": [False, False, False, False, True, False],
+    })
+    t = bm.peek_types(A)
+    assert t.select("group", "peek_type").rows() == [("jkowi", "peek"), ("jkowi", "hold"), ("donk pro", "hold")]
+    j = t.row(0, named=True)
+    assert j["engaged"] == 2 and j["pct_duel_win"] == 50 and j["pct_of_engaged"] == 67
+    f = bm.duel_facts(A).row(0, named=True)
+    assert f["group"] == "jkowi" and f["engaged"] == 3
+    assert f["pct_saw_first"] == 67 and f["pct_win_saw_first"] == 100
+    assert f["pct_same_tick"] == 33 and f["pct_win_same_tick"] == 0 and f["pct_enemy_first"] == 0
+    assert f["pct_enemy_never_saw"] == 33 and f["pct_prefire"] == 33

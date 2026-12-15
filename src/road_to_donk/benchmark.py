@@ -74,6 +74,59 @@ def mechanics(A: pl.DataFrame, by: list[str]) -> pl.DataFrame:
     return order(A.filter("engaged").group_by(by).agg(mechanics_aggs()), by)
 
 
+PEEK_ORDER = ("peek", "hold", "both_moving", "both_still")
+
+
+def peek_types(A: pl.DataFrame) -> pl.DataFrame:
+    """Duel win rate per peek_type on the engaged set (Phase 7 G4).
+
+    pct_of_engaged = share of the group's engaged duels with that peek_type.
+    """
+    E = A.filter(pl.col("engaged") & pl.col("peek_type").is_not_null())
+    rank = {p: i for i, p in enumerate(PEEK_ORDER)}
+    t = E.group_by("group", "peek_type").agg(
+        pl.len().alias("engaged"),
+        (pl.col("outcome") == "win").mean().mul(100).round(0).alias("pct_duel_win"),
+        (pl.col("outcome") == "loss").mean().mul(100).round(0).alias("pct_duel_loss"),
+    ).with_columns(
+        (pl.col("engaged") / pl.col("engaged").sum().over("group")).mul(100).round(0).alias("pct_of_engaged"),
+        pl.col("peek_type").replace_strict(rank, default=99).alias("_p"),
+    )
+    return order(t.sort("_p"), ["group", "_p"]).drop("_p").select(
+        "group", "peek_type", "engaged", "pct_of_engaged", "pct_duel_win", "pct_duel_loss"
+    )
+
+
+def duel_facts(A: pl.DataFrame) -> pl.DataFrame:
+    """First sight, prefire and wallbang rates on the engaged set, with win rates (Phase 7 G4).
+
+    First sight is split three ways because LOS is symmetric: most duels start on the same tick
+    for both players (saw_first_ticks = 0), and saw_first counts those as False.
+    """
+    E = A.filter("engaged")
+    win = pl.col("outcome") == "win"
+    first = pl.col("saw_first")
+    same = (pl.col("saw_first_ticks") == 0).fill_null(False)
+    enemy = (pl.col("saw_first_ticks") < 0).fill_null(False)
+
+    def pct(e: pl.Expr) -> pl.Expr:
+        return e.mean().mul(100).round(0)
+
+    return order(E.group_by("group").agg(
+        pl.len().alias("engaged"),
+        pct(first).alias("pct_saw_first"),
+        pct(same).alias("pct_same_tick"),
+        pct(enemy).alias("pct_enemy_first"),
+        pct(win.filter(first)).alias("pct_win_saw_first"),
+        pct(win.filter(same)).alias("pct_win_same_tick"),
+        pct(win.filter(enemy)).alias("pct_win_enemy_first"),
+        pct(pl.col("enemy_first_seen_tick").is_null()).alias("pct_enemy_never_saw"),
+        pct(pl.col("prefire")).alias("pct_prefire"),
+        pct(win.filter(pl.col("prefire"))).alias("pct_win_prefire"),
+        pct(pl.col("wallbang_before_seen")).alias("pct_wallbang_before_seen"),
+    ), ["group"])
+
+
 def overview(A: pl.DataFrame, D: pl.DataFrame) -> pl.DataFrame:
     eng = A.group_by("group").agg(
         pl.col("demo_id").n_unique().alias("demo"),
