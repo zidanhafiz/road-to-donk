@@ -1,0 +1,298 @@
+.intro {
+  color: var(--ink-2);
+  margin: 0 0 var(--space-4);
+  max-width: 900px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+}
+
+.card h2 {
+  font-size: 18px;
+}
+
+.card h3 {
+  font-size: 14px;
+  color: var(--ink-2);
+  margin: var(--space-3) 0 var(--space-2);
+}
+
+.caption {
+  color: var(--ink-2);
+  font-size: 13px;
+  margin: 0 0 var(--space-3);
+}
+
+.muted {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.ok {
+  color: var(--c-good);
+  font-weight: 600;
+  margin: 0 0 var(--space-2);
+}
+
+.warn {
+  color: #a35a00;
+}
+
+.error {
+  color: var(--c-critical);
+  margin: var(--space-2) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  background: #fff7e6;
+  border-left: 4px solid var(--c-donk-faceit);
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+  font-size: 14px;
+}
+
+.notice p {
+  margin: var(--space-1) 0;
+}
+
+/* --- tables, lists --- */
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: 8px 10px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--surface-2);
+}
+
+.table th {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.table .n {
+  text-align: right;
+}
+
+.table .check {
+  width: 32px;
+}
+
+.file {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.table .file {
+  white-space: normal;
+}
+
+.fileList {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-6);
+  font-size: 14px;
+}
+
+/* --- buttons, inputs --- */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.actions button {
+  font: inherit;
+  font-size: 14px;
+  padding: 7px 14px;
+  border: 1px solid #c2c2c2;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.actions button:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.actions button.primary {
+  background: var(--c-jkowi);
+  border-color: var(--c-jkowi);
+  color: #fff;
+  font-weight: 600;
+}
+
+.actions button.primary:hover:not(:disabled) {
+  background: #1b6bc4;
+}
+
+.actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.uploadRow {
+  margin-bottom: var(--space-2);
+  font-size: 14px;
+}
+
+.option {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.outcome {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.outcome p {
+  margin: 0 0 var(--space-1);
+}
+
+/* --- jobs --- */
+
+.jobs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.job {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--surface-2);
+}
+
+.job:last-child {
+  border-bottom: none;
+}
+
+.jobHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.kind {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.output {
+  margin: var(--space-1) 0 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.outputLabel {
+  color: var(--ink-2);
+}
+
+.reviewLink {
+  font-weight: 600;
+  color: var(--c-jkowi);
+}
+
+.log {
+  margin-top: var(--space-1);
+  font-size: 13px;
+}
+
+.log summary {
+  cursor: pointer;
+  color: var(--ink-2);
+}
+
+.log pre {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2);
+  max-height: 240px;
+  overflow: auto;
+  background: var(--surface-2);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* status pills: always text, the color only repeats it */
+.pill,
+.pillActive,
+.pillDone,
+.pillFailed {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+}
+
+.pillActive {
+  background: #e8f1fc;
+  color: #1b5fa8;
+  border-color: #bcd6f5;
+}
+
+.pillDone {
+  background: #e7f6e9;
+  color: #08791a;
+  border-color: #b9e3bf;
+}
+
+.pillFailed {
+  background: #fdecec;
+  color: #b02a2b;
+  border-color: #f3c2c2;
+}

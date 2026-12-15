@@ -95,7 +95,67 @@
     "title": "Me vs donk"
   },
   "ingest": {
-    "title": "Ingest demos"
+    "title": "Ingest demos",
+    "intro": "Download demos from the FACEIT match room into the demos/ folder (tournament demos into demos/pro/), or upload them here, then process them. .dem.zst files are extracted automatically.",
+    "requestFailed": "Request failed: {{message}}",
+    "pending": {
+      "title": "New demos",
+      "none": "All demos in demos/ are processed.",
+      "count": "New demos in demos/: {{count}}.",
+      "hint": "They are processed one at a time, about 15–30 s each; a parse briefly needs several GB of RAM.",
+      "selectAll": "Select all",
+      "col": { "file": "File", "source": "Source", "folder": "Folder", "size": "Size", "status": "Status" },
+      "queued": "in the queue",
+      "processAll": "Process all new demos ({{count}})",
+      "processSelected": "Process selected ({{count}})"
+    },
+    "source": { "faceit": "FACEIT", "pro": "Tournament" },
+    "jobs": {
+      "title": "Jobs",
+      "none": "No jobs since the server started.",
+      "active": "Running and queued: {{count}}",
+      "finished": "Finished: {{done}} succeeded, {{failed}} failed",
+      "queuedAt": "queued at {{time}}",
+      "startedAt": "started at {{time}}",
+      "seconds": "{{seconds}} s",
+      "output": "Result:",
+      "error": "Error:",
+      "failedHint": "The demo stays in demos/ and is listed as new again; the log below shows what went wrong.",
+      "log": "Log (last {{count}} lines)",
+      "openReview": "Open match review",
+      "notYourMatch": "No match review: jkowi is not in this demo (tournament demos feed the donk comparison).",
+      "memoryNote": "The server keeps this list in memory only: a restart clears it (processed data stays)."
+    },
+    "status": { "queued": "Queued", "running": "Running", "done": "Done", "failed": "Failed" },
+    "kind": { "ingest": "Ingest", "import": "Archive import", "faceit_sync": "FACEIT sync" },
+    "upload": {
+      "title": "Upload demos",
+      "hint": ".dem or .dem.zst files, up to 2 GB each. Existing files are never overwritten; saved demos are processed right away.",
+      "pick": "Demo files",
+      "pro": "Tournament demos (save in demos/pro/)",
+      "submit": "Save and process",
+      "sending": "Uploading…",
+      "saved": "Saved and queued: {{count}}",
+      "nothingSaved": "No file was saved.",
+      "skipped": "Skipped: {{count}}"
+    },
+    "skip": {
+      "bad_name": "not a .dem or .dem.zst file",
+      "exists": "a file with this name is already there",
+      "too_large": "larger than 2 GB"
+    },
+    "archive": {
+      "title": "Tournament archives (.rar)",
+      "hint": "Put HLTV .rar archives in demos/. Import extracts them into demos/pro/, moves each archive to demos/pro/archives/, then processes the new demos.",
+      "run": "Import archives"
+    },
+    "faceit": {
+      "title": "FACEIT",
+      "hint": "Fetch match dates and scores, an Elo snapshot, and the list of matches whose demo is not downloaded yet.",
+      "run": "Sync FACEIT",
+      "unavailable": "FACEIT sync is off: no FACEIT API key is set. It is optional; everything else works without it.",
+      "setup": "To turn it on, create a server-side API key at developers.faceit.com, add this line to the .env file in the project folder, then reload this page:"
+    }
   },
   "obs": {
     "title": "OBS views"
