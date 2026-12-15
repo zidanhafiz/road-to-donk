@@ -234,3 +234,34 @@ SAW_FIRST_MIN_LEAD_TICKS = 2
 # A grenade ammo drop is a throw only when the player's weapon_fire event of the same grenade type is
 # at most this long before it (otherwise the grenade was dropped or given away).
 GRENADE_THROW_MATCH_SECONDS = 0.5
+
+# --- Phase 7 G5: references ---
+# See references.py for the definitions. Spike values (Mirage), calibrated in output/g5_spike.md.
+# Decision point: the last snapshot within DECISION_LOOKBACK_SECONDS before contact where the player
+# moves slower than HOLD_MAX_SPEED; if none, the snapshot at contact - DECISION_FALLBACK_SECONDS.
+DECISION_LOOKBACK_SECONDS = 4.0
+DECISION_FALLBACK_SECONDS = 2.0
+# The still snapshot must be at least this long before contact: a peek ends with a counter-strafe, so a
+# slow sample in the last second is usually the stop at the end of the peek, not the decision (spike).
+DECISION_MIN_LEAD_SECONDS = 1.0
+# Candidate filter ("safe and not committed"): speed < HOLD_MAX_SPEED and no own contact this long before.
+REF_NO_CONTACT_SECONDS = 1.5
+CHOICE_HORIZON_SECONDS = 4.0  # the choice is read from what the player does in this window
+OUTCOME_HORIZON_SECONDS = 10.0  # win probability change, survival, kills and damage over this window
+REF_K = 60  # nearest candidates kept per decision point (one per demo, round and player)
+REF_MAX_DISTANCE = 2.5  # L1: candidates farther than this (weighted distance) are not similar
+REF_L2_POS_FACTOR = 2.0  # L2: position scale times this (wider position radius), same max distance
+REF_MIN_CASES = 15  # fewer similar cases than this: "not enough similar cases", no suggestion
+REF_MIN_PER_CHOICE = 5  # a choice needs this many cases to be suggested
+REF_BOOTSTRAP = 2000  # bootstrap resamples for the mean win probability change
+REF_CI = 0.90  # two-sided interval; "clearly better" = interval of the difference entirely above 0
+REF_SAMPLE_STEP = 4  # ticks between samples when reading choices (16 Hz at 64 tick)
+HOLD_RADIUS = 150.0  # horizontal units: moving less than this in the horizon is a hold
+FALL_BACK_UNITS = 300.0  # horizontal units farther from the reference point = fall back
+# "Moving at contact": mean speed over this window before the (spotted-flag) contact > HOLD_MAX_SPEED.
+# PEEK_WINDOW_SECONDS (0.5) plus the typical lag of the flag behind ray-cast (median 0.22 s on the spike
+# cases); with 0.5 s the window often held only the stop after the peek.
+REF_MOVING_WINDOW_SECONDS = 0.75
+REF_TRADE_UNITS = 600.0  # a teammate this close (3D) at contact makes a peek a team peek
+REF_MATE_CONTACT_SECONDS = 1.0  # ... as does a teammate's own contact within this many seconds
+REF_HINDSIGHT_UNITS = 1000.0  # hindsight line: enemies not on radar within this (3D) of the contact point

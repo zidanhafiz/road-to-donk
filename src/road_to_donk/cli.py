@@ -1,4 +1,4 @@
-"""Entry point: `road-to-donk import|ingest|report|list|coach|ghost|winprob|snapshots|moments|dashboard`."""
+"""Entry point: `road-to-donk import|ingest|report|list|coach|ghost|winprob|snapshots|moments|references|dashboard`."""
 
 from __future__ import annotations
 
@@ -165,6 +165,14 @@ def _moments(args) -> int:
     return 0
 
 
+def _references(args) -> int:
+    """G5 spike: decision points, pro references and the manual check sheet (output/g5_spike.md)."""
+    from road_to_donk import references_spike
+
+    references_spike.run_spike(args.spike, n_cases=args.cases, n_sample=args.sample)
+    return 0
+
+
 def _dashboard(args) -> int:
     """The local web app: FastAPI serving the API and the React frontend (built into api/static)."""
     import threading
@@ -236,6 +244,12 @@ def main(argv: list[str] | None = None) -> int:
     pmo.add_argument("--check", action="store_true",
                      help="rebuild all and write the calibration report output/moments_check.md")
     pmo.set_defaults(fn=_moments)
+    pf = sub.add_parser("references", help="G5 spike: decision points and pro references for one map "
+                        "(output/g5_spike.md)")
+    pf.add_argument("--spike", required=True, metavar="MAP", help="map without de_, e.g. mirage")
+    pf.add_argument("--cases", type=int, default=20, help="cases of the player in the sheet (default 20)")
+    pf.add_argument("--sample", type=int, default=20, help="random pro decision points in the sheet (default 20)")
+    pf.set_defaults(fn=_references)
     sub.add_parser("list", help="daftar demo yang sudah diproses").set_defaults(fn=_list)
     pd = sub.add_parser("dashboard", help="buka aplikasi web lokal (FastAPI + React) di http://127.0.0.1:8502")
     pd.add_argument("--port", type=int, default=8502)
