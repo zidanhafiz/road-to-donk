@@ -1,91 +1,141 @@
-.pickers {
-  display: grid;
-  grid-template-columns: minmax(0, 560px);
-  margin-bottom: var(--space-4);
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-.field {
+/* --- hero --- */
+
+.hero {
+  position: relative;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+/* the radar art sits on the right and fades out toward the text */
+.heroArt {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  right: -2%;
+  width: 62%;
+  background-size: cover;
+  background-position: center 45%;
+  filter: blur(2px) saturate(1.15);
+  opacity: 0.55;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(19, 18, 24, 0.85) 0%, transparent 45%);
+  pointer-events: none;
+}
+
+.heroBody,
+.sections {
+  position: relative;
+  z-index: 1;
+}
+
+.heroBody {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+  padding: var(--space-6) var(--space-6) var(--space-5);
+}
+
+.heroMain {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
-  color: var(--ink-2);
-  min-width: 0;
-}
-
-.field select {
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-  padding: 6px 8px;
-  border: 1px solid #c2c2c2;
-  border-radius: 6px;
-  background: var(--surface);
-  min-width: 0;
-}
-
-.kpis {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-4);
-  margin-bottom: var(--space-2);
 }
 
-.kpi {
-  background: var(--surface);
+.scoreBox {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-5);
+  padding: var(--space-2) var(--space-6);
   border-radius: var(--radius);
-  padding: var(--space-4);
-}
-
-.kpiLabel {
-  color: var(--ink-2);
-  font-size: 13px;
-}
-
-.kpiValue {
-  font-size: 28px;
+  background: rgba(19, 18, 24, 0.7);
+  border: 1px solid var(--line-2);
+  font-family: var(--font-display);
   font-weight: 700;
+  line-height: 1.1;
+  align-self: flex-start;
+}
+
+.resultWord {
+  font-size: 46px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.score {
+  font-size: 46px;
   font-variant-numeric: tabular-nums;
-  margin: var(--space-1) 0;
+  color: var(--ink);
 }
 
-.kpiSub {
-  font-size: 13px;
+.heroMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.metaChip {
+  padding: 6px 14px 6px 6px;
+  border-radius: 999px;
+  background: rgba(19, 18, 24, 0.7);
+  border: 1px solid var(--line-2);
+  font-size: 15px;
+}
+
+.metaText {
   color: var(--ink-2);
+  font-size: 13.5px;
 }
 
-.win {
-  color: var(--c-good);
-  font-weight: 600;
+.heroPicker {
+  margin-left: auto;
 }
 
-.loss {
-  color: var(--c-critical);
-  font-weight: 600;
+/* in-page navigation (Leetify's match tabs, as anchors: the review reads top to bottom) */
+.sections {
+  display: flex;
+  gap: var(--space-1);
+  padding: 0 var(--space-4);
+  border-top: 1px solid var(--line);
+  overflow-x: auto;
 }
 
-.draw {
+.sectionLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 13px var(--space-3);
   color: var(--ink-2);
-  font-weight: 600;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
 }
 
-.faceit {
-  margin: 0 0 var(--space-2);
-  font-size: 14px;
+.sectionLink:hover {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
 }
 
-.caption {
-  color: var(--ink-2);
-  font-size: 13px;
-  margin: var(--space-2) 0 0;
-}
-
-.caption code {
-  font-family: var(--font-mono);
-  font-size: 13px;
-}
-
-.page h2 {
-  font-size: 18px;
-  margin: var(--space-8) 0 var(--space-3);
+/* anchors land a little below the window top */
+.anchor {
+  scroll-margin-top: var(--space-6);
 }

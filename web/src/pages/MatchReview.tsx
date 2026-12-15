@@ -1,6 +1,7 @@
+import { Crosshair, ExternalLink, Gauge, ListOrdered, ScanEye, Skull, Sparkles, Swords, Timer } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import type { Schemas } from "../api/client";
 import { useMatch, useMatches } from "../api/queries";
 import { translated } from "../i18n/deathNote";
@@ -8,17 +9,64 @@ import { useFormat } from "../i18n/useFormat";
 import { CoachSection } from "../match/CoachSection";
 import { DEFAULT_PLAYER, isPlayer, matchHref } from "../match/helpers";
 import { DeathList, DeathTagsTable, type LinkCtx, MechanicsTable, RoundStrip } from "../match/MatchSections";
+import { Card, EmptyState, ErrorNotice, Loading, MapBadge, SelectField, StatTile, Tiles } from "../ui";
+import { compare, cx, mapArt, ui } from "../ui/helpers";
 import styles from "./MatchReview.module.css";
 
 type Detail = Schemas["MatchDetail"];
+type Match = Schemas["MatchRow"];
 
-function Kpi({ label, value, sub }: { label: string; value: string; sub?: string }) {
+const SECTIONS = [
+  { id: "coach", key: "coach.title", icon: Sparkles },
+  { id: "mechanics", key: "matchReview.nav.mechanics", icon: Crosshair },
+  { id: "rounds", key: "matchReview.roundsTitle", icon: ListOrdered },
+  { id: "causes", key: "matchReview.causesTitle", icon: ScanEye },
+  { id: "deaths", key: "matchReview.nav.deaths", icon: Skull },
+] as const;
+
+/** Result, score, map and date over the map's radar art (blurred, decorative). */
+function Hero({ m, picker }: { m: Match; picker: React.ReactNode }) {
+  const { t } = useTranslation();
+  const fmt = useFormat();
+  const tone = m.result === "win" ? ui.good : m.result === "loss" ? ui.bad : undefined;
   return (
-    <div className={styles.kpi}>
-      <div className={styles.kpiLabel}>{label}</div>
-      <div className={styles.kpiValue}>{value}</div>
-      {sub && <div className={styles.kpiSub}>{sub}</div>}
-    </div>
+    <header className={styles.hero}>
+      <div className={styles.heroArt} style={{ backgroundImage: `url("${mapArt(m.map)}")` }} aria-hidden />
+      <div className={styles.heroBody}>
+        <div className={styles.heroMain}>
+          <div className={styles.scoreBox}>
+            <span className={cx(styles.resultWord, tone)}>{translated(t, `result.${m.result}`, m.result)}</span>
+            <span className={styles.score}>
+              {m.rounds_won}:{m.rounds_lost}
+            </span>
+          </div>
+          <div className={styles.heroMeta}>
+            <span className={styles.metaChip}>
+              <MapBadge map={m.map} />
+            </span>
+            <span className={styles.metaText}>
+              {t("matchReview.matchNo", { no: m.match_no })} · {m.date_known ? "" : "~"}
+              {fmt.date(m.date)} · {m.source}
+            </span>
+            {m.faceit_url && (
+              <a className={ui.button} href={m.faceit_url} target="_blank" rel="noreferrer noopener">
+                {t("matchReview.faceitRoom")}
+                <ExternalLink size={14} aria-hidden />
+              </a>
+            )}
+          </div>
+        </div>
+        <div className={styles.heroPicker}>{picker}</div>
+      </div>
+      <nav className={styles.sections} aria-label={t("matchReview.nav.label")}>
+        {SECTIONS.map((s) => (
+          <a key={s.id} href={`#${s.id}`} className={styles.sectionLink}>
+            <s.icon size={15} aria-hidden />
+            {t(s.key)}
+          </a>
+        ))}
+      </nav>
+    </header>
   );
 }
 
@@ -26,52 +74,65 @@ function Review({ d, ctx }: { d: Detail; ctx: LinkCtx }) {
   const { t, i18n } = useTranslation();
   const fmt = useFormat();
   const m = d.match;
-  const resultClass = { win: styles.win, loss: styles.loss, draw: styles.draw }[m.result];
+  const me = d.mechanics.find((r) => r.row === "this_match");
+  // donk on this map when the data has it, else donk on all maps
+  const donk = d.mechanics.find((r) => r.row === "donk_faceit_map") ?? d.mechanics.find((r) => r.row === "donk_faceit");
+  const donkName = donk ? t(`compare.${donk.row}`, { map: m.map }) : "";
+  const vs = (v: number | null | undefined, text: (v: number) => string) => (donk && v != null ? t("matchReview.vsRef", { who: donkName, value: text(v) }) : undefined);
   return (
     <>
-      <div className={styles.kpis}>
-        <div className={styles.kpi}>
-          <div className={styles.kpiLabel}>{t("matchReview.kpi.score")}</div>
-          <div className={styles.kpiValue}>
-            {m.rounds_won}-{m.rounds_lost}
-          </div>
-          <div className={`${styles.kpiSub} ${resultClass}`}>
-            {translated(t, `result.${m.result}`, m.result)} · {m.map}
-          </div>
-        </div>
-        <Kpi label={t("matchReview.kpi.kd")} value={`${fmt.number(m.kills)}/${fmt.number(m.deaths)}`} />
-        <Kpi label={t("matchReview.kpi.duelWin")} value={fmt.percent(m.duel_win_pct)} />
-        <Kpi label={t("matchReview.kpi.ttd")} value={fmt.ms(m.ttd_ms)} />
-      </div>
-      {m.faceit_url && (
-        <p className={styles.faceit}>
-          <a href={m.faceit_url} target="_blank" rel="noreferrer noopener">
-            {t("matchReview.faceitRoom")} ↗
-          </a>
-        </p>
-      )}
+      <Tiles>
+        <StatTile icon={Swords} label={t("matchReview.kpi.kd")} value={`${fmt.number(m.kills)}/${fmt.number(m.deaths)}`} sub={t("matchReview.duelsCount", { n: fmt.number(m.engaged) })} />
+        <StatTile
+          icon={Gauge}
+          label={t("matchReview.kpi.duelWin")}
+          value={fmt.percent(m.duel_win_pct)}
+          sub={vs(donk?.pct_duel_win, fmt.percent)}
+          tone={compare(m.duel_win_pct, donk?.pct_duel_win, false)}
+        />
+        <StatTile icon={Timer} label={t("matchReview.kpi.ttd")} value={fmt.ms(m.ttd_ms)} sub={vs(donk?.ttd_med_ms, fmt.ms)} tone={compare(m.ttd_ms, donk?.ttd_med_ms, true)} />
+        <StatTile
+          icon={Crosshair}
+          label={t("matchReview.kpi.crosshair")}
+          value={`${fmt.number(me?.xh_med_deg, 1)}°`}
+          sub={vs(donk?.xh_med_deg, (v) => `${fmt.number(v, 1)}°`)}
+          tone={compare(me?.xh_med_deg, donk?.xh_med_deg, true)}
+        />
+      </Tiles>
 
-      <h2>{t("coach.title")}</h2>
-      {/* keyed: a pending/failed paid request belongs to one match and one language */}
-      <CoachSection key={`${ctx.demoId}|${ctx.player}|${i18n.language}`} deaths={d.deaths} ctx={ctx} />
+      <Card id="coach" title={t("coach.title")} icon={Sparkles} className={styles.anchor}>
+        {/* keyed: a pending/failed paid request belongs to one match and one language */}
+        <CoachSection key={`${ctx.demoId}|${ctx.player}|${i18n.language}`} deaths={d.deaths} ctx={ctx} />
+      </Card>
 
-      <h2>{t("matchReview.mechanicsTitle")}</h2>
-      <MechanicsTable rows={d.mechanics} map={m.map} />
-      <p className={styles.caption}>{t("matchReview.mechanicsCaption")}</p>
+      <Card id="mechanics" title={t("matchReview.mechanicsTitle")} icon={Crosshair} className={styles.anchor}>
+        <MechanicsTable rows={d.mechanics} map={m.map} />
+        <p className={ui.caption}>{t("matchReview.mechanicsCaption")}</p>
+      </Card>
 
-      <h2>{t("matchReview.roundsTitle")}</h2>
-      <RoundStrip rounds={d.rounds} ctx={ctx} />
-      <p className={styles.caption}>{t("matchReview.roundsHint")}</p>
+      <Card id="rounds" title={t("matchReview.roundsTitle")} icon={ListOrdered} className={styles.anchor}>
+        <RoundStrip rounds={d.rounds} ctx={ctx} />
+        <p className={ui.caption}>{t("matchReview.roundsHint")}</p>
+      </Card>
 
-      <h2>{t("matchReview.causesTitle")}</h2>
-      <DeathTagsTable rows={d.death_tags} />
+      <Card id="causes" title={t("matchReview.causesTitle")} icon={ScanEye} className={styles.anchor}>
+        <DeathTagsTable rows={d.death_tags} />
+      </Card>
 
-      <h2>{t("matchReview.deathsTitle")}</h2>
-      <p className={styles.caption} style={{ marginBottom: 8 }}>
-        {t("matchReview.deathsCaptionBefore")} <code>{`playdemo ${d.playdemo}`}</code>
-        {t("matchReview.deathsCaptionAfter")}
-      </p>
-      <DeathList deaths={d.deaths} ctx={ctx} />
+      <Card
+        id="deaths"
+        title={t("matchReview.deathsTitle")}
+        icon={Skull}
+        className={styles.anchor}
+        hint={
+          <>
+            {t("matchReview.deathsCaptionBefore")} <code>{`playdemo ${d.playdemo}`}</code>
+            {t("matchReview.deathsCaptionAfter")}
+          </>
+        }
+      >
+        <DeathList deaths={d.deaths} ctx={ctx} />
+      </Card>
     </>
   );
 }
@@ -102,39 +163,41 @@ export function MatchReview() {
   const error = matches.error ?? detail.error;
   const ctx: LinkCtx | undefined = demoId ? { demoId, player, lang } : undefined;
 
-  return (
-    <section className={styles.page}>
-      <h1>{t("matchReview.title")}</h1>
-      <div className={styles.pickers}>
-        <label className={styles.field}>
-          {t("matchReview.match")}
-          <select value={demoId ?? ""} onChange={(e) => navigate(matchHref(e.target.value, player, lang))}>
-            {(matches.data?.matches ?? []).map((m) => (
-              <option key={m.demo_id} value={m.demo_id}>
-                {t("replay.matchOption", {
-                  no: m.match_no,
-                  map: m.map,
-                  score: `${m.rounds_won}-${m.rounds_lost}`,
-                  source: m.source,
-                  demo: m.demo_id,
-                })}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+  const picker = (
+    <SelectField label={t("matchReview.match")} value={demoId ?? ""} onChange={(v) => navigate(matchHref(v, player, lang))} width={340}>
+      {(matches.data?.matches ?? []).map((m) => (
+        <option key={m.demo_id} value={m.demo_id}>
+          {t("replay.matchOption", {
+            no: m.match_no,
+            map: m.map,
+            score: `${m.rounds_won}-${m.rounds_lost}`,
+            source: m.source,
+            demo: m.demo_id,
+          })}
+        </option>
+      ))}
+    </SelectField>
+  );
 
+  return (
+    <div className={ui.page}>
+      <h1 className={styles.srOnly}>{t("matchReview.title")}</h1>
       {error ? (
-        <p role="alert">{t("common.error", { message: error.message })}</p>
+        <ErrorNotice message={error.message} />
       ) : matches.data && !matches.data.matches.length ? (
-        <p>
-          <Link to="/ingest">{t("common.noData")}</Link>
-        </p>
+        <Card>
+          <EmptyState />
+        </Card>
       ) : detail.data && ctx ? (
-        <Review d={detail.data} ctx={ctx} />
+        <>
+          <Hero m={detail.data.match} picker={picker} />
+          <Review d={detail.data} ctx={ctx} />
+        </>
       ) : (
-        <p>{t("common.loading")}</p>
+        <Card>
+          <Loading rows={5} />
+        </Card>
       )}
-    </section>
+    </div>
   );
 }

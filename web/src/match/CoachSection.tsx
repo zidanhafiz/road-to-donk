@@ -1,9 +1,12 @@
+import { Eye, ListChecks, Radar, Sparkles, TriangleAlert } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Schemas } from "../api/client";
 import { type Lang, useCoach, useCoachMutation } from "../api/queries";
 import { useFormat } from "../i18n/useFormat";
+import { Loading, Notice } from "../ui";
+import { ui } from "../ui/helpers";
 import { CopyGoto } from "./CopyGoto";
 import { coachError, dateTime, localizeCost, paragraphs, replayHref } from "./helpers";
 import type { LinkCtx } from "./MatchSections";
@@ -20,22 +23,31 @@ export function CoachReview({ result, deaths, ctx }: { result: CoachResult; deat
   const r = result.review;
   return (
     <>
-      {result.stale && <p className={styles.notice}>{t("coach.stale")}</p>}
+      {result.stale && (
+        <Notice>
+          <p>{t("coach.stale")}</p>
+        </Notice>
+      )}
       {!result.passed && (
-        <div className={styles.warning} role="alert">
-          {t("coach.notPassed")}
+        <Notice tone="warning" role="alert">
+          <p>{t("coach.notPassed")}</p>
           <ul>
             {result.problems.map((p, i) => (
               <li key={i}>{p}</li>
             ))}
           </ul>
-        </div>
+        </Notice>
       )}
       {paragraphs(r.summary).map((p, i) => (
-        <p key={i}>{p}</p>
+        <p key={i} className={styles.summary}>
+          {p}
+        </p>
       ))}
 
-      <h3>{t("coach.mistakes")}</h3>
+      <h3>
+        <TriangleAlert size={16} aria-hidden />
+        {t("coach.mistakes")}
+      </h3>
       <ol>
         {r.mistakes.map((m, i) => (
           <li key={i}>
@@ -46,29 +58,35 @@ export function CoachReview({ result, deaths, ctx }: { result: CoachResult; deat
         ))}
       </ol>
 
-      <h3>{t("coach.moments")}</h3>
+      <h3>
+        <Eye size={16} aria-hidden />
+        {t("coach.moments")}
+      </h3>
       <div className={styles.cards}>
         {r.moments.map((m, i) => (
           <div key={i} className={styles.card}>
-            <p className={styles.head}>
-              {t("matchReview.deathHead", { rank: m.death_rank, round: m.round, time: byRank.get(m.death_rank)?.time ?? "?" })}
-            </p>
-            <div>
-              <p>{m.what_to_watch}</p>
+            <span className={styles.rank}>{m.death_rank}</span>
+            <div className={styles.cardBody}>
+              <p className={styles.head}>
+                {t("matchReview.deathHead", { rank: m.death_rank, round: m.round, time: byRank.get(m.death_rank)?.time ?? "?" })}
+              </p>
+              <p className={styles.note}>{m.what_to_watch}</p>
+            </div>
+            <div className={styles.cardActions}>
+              <Link className={ui.button} to={replayHref(ctx.demoId, m.round, m.goto_tick, ctx.player, ctx.lang)} title={t("matchReview.radarTitle")}>
+                <Radar size={15} aria-hidden />
+                {t("matchReview.radar")}
+              </Link>
               <CopyGoto tick={m.goto_tick} />
             </div>
-            <Link
-              className={styles.button}
-              to={replayHref(ctx.demoId, m.round, m.goto_tick, ctx.player, ctx.lang)}
-              title={t("matchReview.radarTitle")}
-            >
-              {t("matchReview.radar")}
-            </Link>
           </div>
         ))}
       </div>
 
-      <h3>{t("coach.drills")}</h3>
+      <h3>
+        <ListChecks size={16} aria-hidden />
+        {t("coach.drills")}
+      </h3>
       <ul>
         {r.drills.map((d, i) => (
           <li key={i}>
@@ -77,7 +95,7 @@ export function CoachReview({ result, deaths, ctx }: { result: CoachResult; deat
         ))}
       </ul>
 
-      <p className={styles.caption}>
+      <p className={ui.caption}>
         {t("coach.meta", {
           model: result.model,
           fallback: result.fallback_models.length ? t("coach.fallback", { models: result.fallback_models.join(", ") }) : "",
@@ -121,7 +139,7 @@ export function CoachSection({ deaths, ctx }: { deaths: Death[]; ctx: LinkCtx })
   };
 
   let body: ReactNode;
-  if (q.isPending) body = <p>{t("common.loading")}</p>;
+  if (q.isPending) body = <Loading />;
   else if (q.isError) body = <p role="alert">{t("common.error", { message: q.error.message })}</p>;
   else {
     const s = q.data;
@@ -131,28 +149,35 @@ export function CoachSection({ deaths, ctx }: { deaths: Death[]; ctx: LinkCtx })
         <>
           <p>{t("coach.noReview")}</p>
           {otherQ.data?.result && (
-            <p className={styles.notice}>{t("coach.otherLang", { language: t(`app.languages.${other}`) })}</p>
+            <Notice>
+              <p>{t("coach.otherLang", { language: t(`app.languages.${other}`) })}</p>
+            </Notice>
           )}
           {!s.available ? (
-            <p className={styles.notice}>{t("coach.noKey")}</p>
+            <Notice tone="warning">
+              <p>{t("coach.noKey")}</p>
+            </Notice>
           ) : (
             <>
-              <p className={styles.caption}>{t("coach.intro")}</p>
+              <p className={ui.muted}>{t("coach.intro")}</p>
               {asking ? (
+                <Notice tone="warning">
                 <div className={styles.confirm} role="group" aria-label={t("coach.create", { cost })}>
                   {t("coach.confirmCreate", { model: s.model, cost })}
-                  <div className={styles.actions}>
-                    <button type="button" className={styles.primary} disabled={make.isPending} onClick={() => run(false)}>
+                  <div className={ui.actions}>
+                    <button type="button" className={ui.primary} disabled={make.isPending} onClick={() => run(false)}>
                       {t("coach.confirmYes")}
                     </button>
-                    <button type="button" className={styles.button} disabled={make.isPending} onClick={() => setAsking(false)}>
+                    <button type="button" className={ui.button} disabled={make.isPending} onClick={() => setAsking(false)}>
                       {t("coach.cancel")}
                     </button>
                   </div>
                 </div>
+                </Notice>
               ) : (
-                <div className={styles.actions}>
-                  <button type="button" className={styles.primary} disabled={make.isPending} onClick={() => setAsking(true)}>
+                <div className={ui.actions}>
+                  <button type="button" className={ui.primary} disabled={make.isPending} onClick={() => setAsking(true)}>
+                    <Sparkles size={15} aria-hidden />
                     {t("coach.create", { cost })}
                   </button>
                 </div>
@@ -168,12 +193,12 @@ export function CoachSection({ deaths, ctx }: { deaths: Death[]; ctx: LinkCtx })
           {s.available && (
             <details className={styles.regen}>
               <summary>{t("coach.regenerate")}</summary>
-              <div className={styles.actions}>
+              <div className={ui.actions}>
                 <label>
                   <input type="checkbox" checked={regenOk} disabled={make.isPending} onChange={(e) => setRegenOk(e.target.checked)} />
                   {t("coach.regenerateConfirm", { cost })}
                 </label>
-                <button type="button" className={styles.button} disabled={!regenOk || make.isPending} onClick={() => run(true)}>
+                <button type="button" className={ui.button} disabled={!regenOk || make.isPending} onClick={() => run(true)}>
                   {t("coach.regenerateButton")}
                 </button>
               </div>
@@ -188,14 +213,14 @@ export function CoachSection({ deaths, ctx }: { deaths: Death[]; ctx: LinkCtx })
     <div className={styles.coach}>
       {body}
       {make.isPending && (
-        <p className={styles.notice} role="status">
-          {t("coach.pending", { model: q.data?.model ?? "" })}
-        </p>
+        <Notice role="status">
+          <p>{t("coach.pending", { model: q.data?.model ?? "" })}</p>
+        </Notice>
       )}
       {make.isError && (
-        <p className={styles.error} role="alert">
-          {coachError(make.error, t)}
-        </p>
+        <Notice tone="error" role="alert">
+          <p>{coachError(make.error, t)}</p>
+        </Notice>
       )}
     </div>
   );
