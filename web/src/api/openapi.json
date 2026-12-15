@@ -1,6 +1,412 @@
 {
   "components": {
     "schemas": {
+      "AiEstimate": {
+        "properties": {
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "method": {
+            "const": "chars",
+            "description": "input tokens from the character count; no API call",
+            "title": "Method",
+            "type": "string"
+          },
+          "output_tokens": {
+            "description": "assumed, adaptive thinking included",
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "usd": {
+            "description": "rough price of one call, shown before asking for confirmation",
+            "title": "Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "input_tokens",
+          "output_tokens",
+          "usd",
+          "method"
+        ],
+        "title": "AiEstimate",
+        "type": "object"
+      },
+      "AiRequest": {
+        "properties": {
+          "confirm": {
+            "description": "must be true: the user confirmed the estimated cost (paid Claude API call)",
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "force": {
+            "default": false,
+            "description": "replace an existing result (paid again)",
+            "title": "Force",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "confirm"
+        ],
+        "title": "AiRequest",
+        "type": "object"
+      },
+      "AiRoundResult": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "fallback_models": {
+            "description": "models that served instead of `model` (server-side fallback)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Fallback Models",
+            "type": "array"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "lang": {
+            "title": "Lang",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "passed": {
+            "description": "false: the result failed the number/reference check after the retries",
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "problems": {
+            "description": "what the last check found (empty when passed)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "result": {
+            "$ref": "#/components/schemas/RoundExplanation"
+          },
+          "stale": {
+            "description": "made with an older prompt version, or the Game Review data changed since",
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "via": {
+            "enum": [
+              "direct",
+              "batch"
+            ],
+            "title": "Via",
+            "type": "string"
+          }
+        },
+        "required": [
+          "passed",
+          "problems",
+          "model",
+          "fallback_models",
+          "attempts",
+          "input_tokens",
+          "output_tokens",
+          "created_at",
+          "stale",
+          "lang",
+          "via",
+          "result"
+        ],
+        "title": "AiRoundResult",
+        "type": "object"
+      },
+      "AiRoundState": {
+        "properties": {
+          "allowed": {
+            "description": "the AI mode allows this kind of call",
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "available": {
+            "description": "an Anthropic API key is configured (LLM_API_KEY)",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "estimate": {
+            "$ref": "#/components/schemas/AiEstimate"
+          },
+          "mode": {
+            "enum": [
+              "off",
+              "match_summary",
+              "round_on_demand"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiRoundResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "allowed",
+          "available",
+          "model",
+          "estimate",
+          "round",
+          "result"
+        ],
+        "title": "AiRoundState",
+        "type": "object"
+      },
+      "AiSettingsBody": {
+        "properties": {
+          "mode": {
+            "description": "off ($0, default), match_summary, or round_on_demand (also allows the summary)",
+            "enum": [
+              "off",
+              "match_summary",
+              "round_on_demand"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "model": {
+            "enum": [
+              "claude-sonnet-5-5",
+              "claude-haiku-5-5"
+            ],
+            "title": "Model",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "model"
+        ],
+        "title": "AiSettingsBody",
+        "type": "object"
+      },
+      "AiSettingsState": {
+        "properties": {
+          "available": {
+            "description": "an Anthropic API key is configured (LLM_API_KEY)",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "mode": {
+            "description": "off ($0, default), match_summary, or round_on_demand (also allows the summary)",
+            "enum": [
+              "off",
+              "match_summary",
+              "round_on_demand"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "model": {
+            "enum": [
+              "claude-sonnet-5-5",
+              "claude-haiku-5-5"
+            ],
+            "title": "Model",
+            "type": "string"
+          },
+          "models": {
+            "items": {
+              "enum": [
+                "claude-sonnet-5-5",
+                "claude-haiku-5-5"
+              ],
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "modes": {
+            "items": {
+              "enum": [
+                "off",
+                "match_summary",
+                "round_on_demand"
+              ],
+              "type": "string"
+            },
+            "title": "Modes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mode",
+          "model",
+          "modes",
+          "models",
+          "available"
+        ],
+        "title": "AiSettingsState",
+        "type": "object"
+      },
+      "AiSummaryResult": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "fallback_models": {
+            "description": "models that served instead of `model` (server-side fallback)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Fallback Models",
+            "type": "array"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "lang": {
+            "title": "Lang",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "passed": {
+            "description": "false: the result failed the number/reference check after the retries",
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "problems": {
+            "description": "what the last check found (empty when passed)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "result": {
+            "$ref": "#/components/schemas/MatchSummary"
+          },
+          "stale": {
+            "description": "made with an older prompt version, or the Game Review data changed since",
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "via": {
+            "enum": [
+              "direct",
+              "batch"
+            ],
+            "title": "Via",
+            "type": "string"
+          }
+        },
+        "required": [
+          "passed",
+          "problems",
+          "model",
+          "fallback_models",
+          "attempts",
+          "input_tokens",
+          "output_tokens",
+          "created_at",
+          "stale",
+          "lang",
+          "via",
+          "result"
+        ],
+        "title": "AiSummaryResult",
+        "type": "object"
+      },
+      "AiSummaryState": {
+        "properties": {
+          "allowed": {
+            "description": "the AI mode allows this kind of call",
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "available": {
+            "description": "an Anthropic API key is configured (LLM_API_KEY)",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "estimate": {
+            "$ref": "#/components/schemas/AiEstimate"
+          },
+          "mode": {
+            "enum": [
+              "off",
+              "match_summary",
+              "round_on_demand"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiSummaryResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "mode",
+          "allowed",
+          "available",
+          "model",
+          "estimate",
+          "result"
+        ],
+        "title": "AiSummaryState",
+        "type": "object"
+      },
       "Benchmark": {
         "properties": {
           "death_rates": {
@@ -1908,6 +2314,25 @@
         "title": "JobInfo",
         "type": "object"
       },
+      "KeyRound": {
+        "properties": {
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "why": {
+            "description": "why this round mattered, from its moments and card",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "round",
+          "why"
+        ],
+        "title": "KeyRound",
+        "type": "object"
+      },
       "LabelsUpdate": {
         "properties": {
           "labels": {
@@ -2275,6 +2700,56 @@
         "title": "MatchRow",
         "type": "object"
       },
+      "MatchSummary": {
+        "properties": {
+          "focus": {
+            "description": "1 to 3 concrete things to work on next match",
+            "items": {
+              "type": "string"
+            },
+            "title": "Focus",
+            "type": "array"
+          },
+          "hindsight": {
+            "description": "observations from the hindsight part only; may be empty",
+            "items": {
+              "type": "string"
+            },
+            "title": "Hindsight",
+            "type": "array"
+          },
+          "key_rounds": {
+            "description": "2 to 5 rounds that decided the match for the player",
+            "items": {
+              "$ref": "#/components/schemas/KeyRound"
+            },
+            "title": "Key Rounds",
+            "type": "array"
+          },
+          "patterns": {
+            "description": "1 to 3 recurring patterns in the moments",
+            "items": {
+              "$ref": "#/components/schemas/Pattern"
+            },
+            "title": "Patterns",
+            "type": "array"
+          },
+          "summary": {
+            "description": "at most 4 sentences",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "key_rounds",
+          "patterns",
+          "focus",
+          "hindsight"
+        ],
+        "title": "MatchSummary",
+        "type": "object"
+      },
       "MechanicsRow": {
         "properties": {
           "engaged": {
@@ -2445,6 +2920,52 @@
           "what_to_watch"
         ],
         "title": "Moment",
+        "type": "object"
+      },
+      "MomentNote": {
+        "properties": {
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "idx": {
+            "title": "Idx",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "idx",
+          "explanation"
+        ],
+        "title": "MomentNote",
+        "type": "object"
+      },
+      "Pattern": {
+        "properties": {
+          "explanation": {
+            "description": "the pattern, quoting numbers from the input",
+            "title": "Explanation",
+            "type": "string"
+          },
+          "rounds": {
+            "description": "rounds where it shows",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Rounds",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "explanation",
+          "rounds"
+        ],
+        "title": "Pattern",
         "type": "object"
       },
       "PendingDemo": {
@@ -3381,6 +3902,44 @@
         "title": "ReviewMoment",
         "type": "object"
       },
+      "RoundExplanation": {
+        "properties": {
+          "hindsight": {
+            "description": "observations from the hindsight part only; may be empty",
+            "items": {
+              "type": "string"
+            },
+            "title": "Hindsight",
+            "type": "array"
+          },
+          "moments": {
+            "description": "a note per important moment, by idx",
+            "items": {
+              "$ref": "#/components/schemas/MomentNote"
+            },
+            "title": "Moments",
+            "type": "array"
+          },
+          "summary": {
+            "description": "what happened in the round for the player, at most 3 sentences",
+            "title": "Summary",
+            "type": "string"
+          },
+          "takeaway": {
+            "description": "one thing to keep or change next time",
+            "title": "Takeaway",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "moments",
+          "takeaway",
+          "hindsight"
+        ],
+        "title": "RoundExplanation",
+        "type": "object"
+      },
       "RoundReview": {
         "properties": {
           "decisive_idx": {
@@ -3815,6 +4374,340 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/ai/{demo_id}/rounds/{round_num}": {
+      "get": {
+        "description": "The cached explanation of one round in `lang`, if any, and the estimated cost of a new one (free).",
+        "operationId": "ai_round_api_ai__demo_id__rounds__round_num__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demo_id",
+            "required": true,
+            "schema": {
+              "title": "Demo Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "round_num",
+            "required": true,
+            "schema": {
+              "title": "Round Num",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          },
+          {
+            "description": "output language (the UI language); each language is a separate result",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "description": "output language (the UI language); each language is a separate result",
+              "enum": [
+                "en",
+                "id"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiRoundState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ai Round",
+        "tags": [
+          "ai"
+        ]
+      },
+      "post": {
+        "description": "Ask Claude to explain one round (paid, one call per click). Needs mode round_on_demand and `confirm: true`.",
+        "operationId": "make_ai_round_api_ai__demo_id__rounds__round_num__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demo_id",
+            "required": true,
+            "schema": {
+              "title": "Demo Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "round_num",
+            "required": true,
+            "schema": {
+              "title": "Round Num",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          },
+          {
+            "description": "output language (the UI language); each language is a separate result",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "description": "output language (the UI language); each language is a separate result",
+              "enum": [
+                "en",
+                "id"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiRoundState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Make Ai Round",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/ai/{demo_id}/summary": {
+      "get": {
+        "description": "The cached AI match summary in `lang`, if any, and the estimated cost of a new one (free).",
+        "operationId": "ai_summary_api_ai__demo_id__summary_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demo_id",
+            "required": true,
+            "schema": {
+              "title": "Demo Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          },
+          {
+            "description": "output language (the UI language); each language is a separate result",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "description": "output language (the UI language); each language is a separate result",
+              "enum": [
+                "en",
+                "id"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSummaryState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ai Summary",
+        "tags": [
+          "ai"
+        ]
+      },
+      "post": {
+        "description": "Ask Claude for a match summary (paid). Needs an AI mode that allows it and `confirm: true`.",
+        "operationId": "make_ai_summary_api_ai__demo_id__summary_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demo_id",
+            "required": true,
+            "schema": {
+              "title": "Demo Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          },
+          {
+            "description": "output language (the UI language); each language is a separate result",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "description": "output language (the UI language); each language is a separate result",
+              "enum": [
+                "en",
+                "id"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSummaryState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Make Ai Summary",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/benchmark": {
       "get": {
         "description": "Weapon and appear filters apply to the mechanics only, not to the death causes.",
@@ -5012,6 +5905,67 @@
         "summary": "Round Review",
         "tags": [
           "review"
+        ]
+      }
+    },
+    "/api/settings/ai": {
+      "get": {
+        "operationId": "get_ai_settings_api_settings_ai_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Ai Settings",
+        "tags": [
+          "ai"
+        ]
+      },
+      "put": {
+        "description": "Save the AI mode and model (data/settings.json). Changing it costs nothing.",
+        "operationId": "put_ai_settings_api_settings_ai_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiSettingsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Ai Settings",
+        "tags": [
+          "ai"
         ]
       }
     }

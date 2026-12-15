@@ -1,4 +1,4 @@
-"""Entry point: `road-to-donk import|ingest|report|list|coach|ghost|winprob|snapshots|moments|references|dashboard`."""
+"""Entry point: `road-to-donk import|ingest|report|list|coach|ai|ghost|winprob|snapshots|moments|references|dashboard`."""
 
 from __future__ import annotations
 
@@ -100,6 +100,65 @@ def _coach(args) -> int:
         status = "lolos cek" if out["passed"] else "TIDAK LOLOS cek (lihat peringatan di file)"
         failed += not out["passed"]
         print(f"{path}: {status}, {out['model']}, {how}")
+    return 1 if failed else 0
+
+
+def _ai(args) -> int:
+    """Phase 7 G8: AI match summary / round explanation (paid). Without --yes only the estimate is printed."""
+    import json
+
+    from road_to_donk import review_ai, settings, store
+    from road_to_donk.match_report import resolve_demo
+
+    if args.ai_cmd == "collect":
+        ids = args.batch_ids or review_ai.pending_batches()
+        if not ids:
+            print("no pending batches")
+        for bid in ids:
+            r = review_ai.collect_batch(bid)
+            print(f"{bid}: {r['status']}, {len(r['saved'])} saved"
+                  + (f", retry batch {r['retry_batch']}" if r["retry_batch"] else "")
+                  + "".join(f"\n  {e}" for e in r["errors"]))
+        return 0
+
+    model = args.model or settings.load_ai().model
+    if args.match == "all":
+        demo_ids = store.load_matches().filter(pl.col("player") == args.player).sort("match_no")["demo_id"].to_list()
+    else:
+        demo_ids = [resolve_demo(args.match, args.player)]
+    kind = "match" if args.ai_cmd == "summary" else "round"
+    rn = args.round if kind == "round" else None
+    jobs = []
+    for demo_id in demo_ids:
+        inp = (review_ai.match_input(demo_id, args.player, args.lang) if kind == "match"
+               else review_ai.round_input(demo_id, rn, args.player, args.lang))
+        if args.show_input:
+            print(json.dumps(inp, ensure_ascii=False, indent=1))
+            continue
+        cached = review_ai.load_cached(demo_id, kind, model, args.lang, rn)
+        if cached and not args.force:
+            print(f"{demo_id}: cached ({'passed' if cached['passed'] else 'NOT passed'}), nothing to pay")
+            continue
+        jobs.append({"demo_id": demo_id, "player": args.player, "input": inp})
+    if args.show_input or not jobs:
+        return 0
+    batch = kind == "match" and args.batch
+    est = [review_ai.estimate(kind, j["input"], model, batch=batch) for j in jobs]
+    print(f"{len(jobs)} paid call(s) with {model}{' (Message Batches API, half price, not instant)' if batch else ''}: "
+          f"~{sum(e['input_tokens'] for e in est):,} input tokens, ~{sum(e['output_tokens'] for e in est):,} output "
+          f"tokens, ~${sum(e['usd'] for e in est):.3f} (estimate from characters)")
+    if not args.yes:
+        print("nothing sent: add --yes to make the paid call(s)")
+        return 0
+    if batch:
+        print(f"batch {review_ai.submit_batch(jobs, model)} submitted; later: road-to-donk ai collect")
+        return 0
+    failed = 0
+    for j in jobs:
+        out = review_ai.generate(kind, j["input"], j["demo_id"], player=args.player, model=model, force=args.force)
+        failed += not out["passed"]
+        status = "passed the check" if out["passed"] else "did NOT pass the check: " + "; ".join(out["problems"])
+        print(f"{j['demo_id']}: {status}, {len(out['attempts'])} attempt(s)")
     return 1 if failed else 0
 
 
@@ -225,6 +284,26 @@ def main(argv: list[str] | None = None) -> int:
     pc.add_argument("--lang", default="id", choices=["id", "en"], help="bahasa review (default id); tiap bahasa review sendiri")
     pc.add_argument("--show-input", action="store_true", help="cetak JSON input tanpa memanggil API")
     pc.set_defaults(fn=_coach)
+    pa = sub.add_parser("ai", help="Phase 7 G8: AI match summary / round explanation on the Game Review (paid, --yes)")
+    asub = pa.add_subparsers(dest="ai_cmd", required=True)
+    for name, hlp in (("summary", "summary of a match"), ("round", "explanation of one round")):
+        q = asub.add_parser(name, help=hlp)
+        q.add_argument("--match", default="latest", help="demo_id (or a prefix), 'latest' (default)"
+                       + (", or 'all'" if name == "summary" else ""))
+        if name == "round":
+            q.add_argument("--round", type=int, required=True)
+        q.add_argument("--player", default="jkowi", choices=sorted(PLAYERS))
+        q.add_argument("--lang", default="en", choices=["en", "id"], help="output language (default en)")
+        q.add_argument("--model", help="default: the model in the AI settings")
+        q.add_argument("--force", action="store_true", help="make it again even when cached (paid)")
+        q.add_argument("--show-input", action="store_true", help="print the input JSON; no API call")
+        q.add_argument("--yes", action="store_true", help="make the paid call(s); without it only the estimate is shown")
+        if name == "summary":
+            q.add_argument("--batch", action="store_true",
+                           help="submit through the Message Batches API (half price, not instant); then `ai collect`")
+    qc = asub.add_parser("collect", help="collect ended batches (default: every pending one)")
+    qc.add_argument("batch_ids", nargs="*")
+    pa.set_defaults(fn=_ai, round=None)
     pg = sub.add_parser("ghost", help="engagement donk paling mirip untuk tiap engagement: output/ghost/<demo_id>.md")
     pg.add_argument("--match", default="latest", help="demo_id (boleh awalannya), 'latest' (default), atau 'all' (ringkasan per map)")
     pg.add_argument("--player", default="jkowi", choices=sorted(PLAYERS))
