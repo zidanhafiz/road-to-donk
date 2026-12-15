@@ -276,3 +276,34 @@ REF_MOVING_WINDOW_SECONDS = 0.75
 REF_TRADE_UNITS = 600.0  # a teammate this close (3D) at contact makes a peek a team peek
 REF_MATE_CONTACT_SECONDS = 1.0  # ... as does a teammate's own contact within this many seconds
 REF_HINDSIGHT_UNITS = 1000.0  # hindsight line: enemies not on radar within this (3D) of the contact point
+
+# --- Phase 7 G6: pre-aim ---
+# donk's view directions per map cell while not in contact (see preaim.py for every definition).
+# A derived cache with its own version: bump when a constant below or a rule in preaim.py changes;
+# data/models/preaim*.parquet and every preaim_<player>.parquet are rebuilt on the next load.
+PREAIM_VERSION = 1
+PREAIM_PATH = DATA_DIR / "models" / "preaim.parquet"  # per-demo yaw-bin counts (leave-own-demo-out)
+PREAIM_CELLS_PATH = DATA_DIR / "models" / "preaim_cells.parquet"  # per-cell summary (API, figure)
+PREAIM_PLAYER = "donk"  # whose eyes the map shows
+PREAIM_SAMPLE_HZ = 8  # samples per second of donk's view (time-weighted: every sample = 1/8 s)
+# No own contact (donk sees an enemy or an enemy sees donk, ray-cast + FOV) this long before a sample.
+# Same as the G5 candidate filter (REF_NO_CONTACT_SECONDS): aiming at an enemy just seen is a duel, not a pre-aim.
+PREAIM_NO_CONTACT_SECONDS = 1.5
+# Square cell size (Hammer units). ~6 player widths: small enough that the angles from the cell's far
+# sides to a common spot 1000+ u away differ by under ~10 deg (less than the angle window), large enough
+# that most cells jkowi fights in hold PREAIM_MIN_SAMPLES of donk time (see output/preaim.md).
+PREAIM_CELL_UNITS = 192.0
+PREAIM_BIN_DEG = 5.0  # yaw histogram bin
+# An "angle" is a window of +-PREAIM_MATCH_DEG around a direction (PREAIM_WINDOW_BINS bins). 15 deg is
+# half the appear_type edge threshold (APPEAR_EDGE_DEG): an enemy inside it is near the crosshair.
+PREAIM_MATCH_DEG = 15.0
+PREAIM_MIN_SAMPLES = 40  # donk samples in a cell (5 s of his time) needed for donk_cover; else null
+PREAIM_MIN_DEMOS = 2  # ... from at least this many demos (one long hold in one round is not a habit)
+# Commonly held: donk looks within the angle window this share of his time in the cell. A uniform
+# spread puts 30/360 = 8% in any window; 25% is three times that.
+PREAIM_COMMON_FRAC = 0.25
+# missed_common_angle: the crosshair at first sight (metrics xh_err_deg, to the enemy's head) was
+# farther than this from the enemy: outside the angle window.
+PREAIM_MISS_DEG = PREAIM_MATCH_DEG
+PREAIM_TOP_ANGLES = 4  # common angles kept per cell (greedy, non-overlapping windows)
+PREAIM_DRAW_MIN_SHARE = 0.10  # an angle below this share of the cell's time is not drawn or listed
