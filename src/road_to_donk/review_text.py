@@ -48,8 +48,8 @@ from functools import cache
 from pathlib import Path
 
 from road_to_donk.config import (
-    CHOICE_HORIZON_SECONDS, OUTCOME_HORIZON_SECONDS, REF_CI, REF_HINDSIGHT_UNITS, REF_MIN_CASES,
-    REF_MIN_PER_CHOICE, ROOT,
+    CHOICE_HORIZON_SECONDS, OUTCOME_HORIZON_SECONDS, PREAIM_RARE_FRAC, REF_CI, REF_HINDSIGHT_UNITS,
+    REF_MIN_CASES, REF_MIN_PER_CHOICE, ROOT,
 )
 from road_to_donk.death_cost import pct_step
 from road_to_donk.moments import LABELS, TYPES
@@ -116,6 +116,10 @@ TEMPLATES: dict[str, tuple[str, ...]] = {
     "context.not_traded.alive": ("teammates_alive",),
     "context.not_traded.plain": (),
     "context.after_round_end": (),
+    # pre-aim (G6): the enemy's direction at first sight against donk's habits from the player's cell
+    "preaim.missed": ("cover_pct", "xh_err_deg"),
+    "preaim.held": ("cover_pct",),
+    "preaim.uncommon": ("cover_pct",),  # context only, never a fault
     # round card
     "round.header": ("round", "side", "buy", "result"),
     "round.decisive": ("type", "label", "delta_pp"),
@@ -348,12 +352,42 @@ def context_items(key: str, p: dict) -> list[dict]:
     raise ValueError(f"no review text for context key: {key}")
 
 
-def moment_items(row: dict) -> list[dict]:
-    """Text items of one moments row: headline, verdict, reasons, context, then hindsight.
+PREAIM_TYPES = ("duel", "kill", "death")
+
+
+def preaim_items(p: dict | None) -> list[dict]:
+    """The pre-aim line of a fight (G6, preaim.py per engagement): did the enemy come from an angle
+    donk commonly holds from the player's cell, and was the crosshair there.
+
+    p: preaim.MOMENT_KEYS of the moment's engagement (donk_cover, xh_err_deg, common_angle,
+    missed_common_angle), or None. Nothing without enough donk data (no "not enough data" line).
+      missed    common angle and the crosshair was off it (missed_common_angle)
+      held      common angle and the crosshair was on it
+      uncommon  donk_cover < PREAIM_RARE_FRAC: context only, never a fault
+    Not hindsight: the enemy's direction is the one the player saw at first sight, and donk's
+    habits are reference data, so these are normal lines.
+    """
+    cover = None if not p else p.get("donk_cover")
+    if cover is None or math.isnan(cover):
+        return []
+    xh = p.get("xh_err_deg")
+    if p.get("missed_common_angle"):
+        return [_item("preaim.missed", cover_pct=pct(cover), xh_err_deg=whole(xh))]
+    if p.get("common_angle"):
+        return [] if xh is None else [_item("preaim.held", cover_pct=pct(cover))]
+    if cover < PREAIM_RARE_FRAC:
+        return [_item("preaim.uncommon", cover_pct=pct(cover))]
+    return []
+
+
+def moment_items(row: dict, preaim: dict[str, dict] | None = None) -> list[dict]:
+    """Text items of one moments row: headline, verdict, reasons, context, pre-aim, then hindsight.
 
     row: a moments_<player>.parquet row as a dict (type, label, evaluated, reasons, context,
-    params as JSON, wp_before, wp_after, team_kill). Unknown reason/context keys raise ValueError,
-    so a new key in moments.py fails the tests until it has a text.
+    params as JSON, wp_before, wp_after, team_kill, engagement_id). Unknown reason/context keys
+    raise ValueError, so a new key in moments.py fails the tests until it has a text.
+    preaim: engagement_id -> pre-aim facts (preaim.by_engagement); duels, kills and deaths with an
+    engagement in it get the pre-aim line (preaim_items).
     """
     p = _params(row)
     items = [headline(row)]
@@ -364,6 +398,8 @@ def moment_items(row: dict) -> list[dict]:
         items += reason_items(k, p.get(k, {}))
     for k in row.get("context") or []:
         items += context_items(k, p.get(k, {}))
+    if preaim and row["type"] in PREAIM_TYPES and not row.get("team_kill") and row.get("engagement_id"):
+        items += preaim_items(preaim.get(row["engagement_id"]))
     return _hindsight_last(items)
 
 

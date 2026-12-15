@@ -13,7 +13,7 @@ from pathlib import Path
 
 import polars as pl
 
-from road_to_donk import moments, review_text as rt, store, winprob
+from road_to_donk import moments, preaim, review_text as rt, store, winprob
 from road_to_donk.config import OUTPUT_DIR, PLAYERS
 
 PLAYER = "jkowi"
@@ -99,6 +99,7 @@ def write_sample(demo_id: str | None = None, out: Path = OUTPUT_DIR / "review_te
     if meta is None:
         raise FileNotFoundError(f"no ingested {PLAYER} demo")
     m = moments.load_moments(meta["demo_id"], PLAYER)
+    pa = preaim.by_engagement(meta["demo_id"], PLAYER)
     info = round_info(meta["demo_id"])
     rounds = pick_rounds(m, info)
     chosen = m.filter(pl.col("round_num").is_in(rounds)).sort("round_num", "moment_idx")
@@ -129,7 +130,7 @@ def write_sample(demo_id: str | None = None, out: Path = OUTPUT_DIR / "review_te
             if row["type"] == "grenade":
                 continue
             label = f" · {row['label']}" if row["evaluated"] else ""
-            lines += [f"### {_clock(row['clock_s'])} · {row['type']}{label}", "", *_table(rt.moment_items(row)), ""]
+            lines += [f"### {_clock(row['clock_s'])} · {row['type']}{label}", "", *_table(rt.moment_items(row, pa)), ""]
             r = refs.get(row["tick"]) if row["type"] == "death" else None
             if r:
                 lines += [f"**Similar situations (G5, level {r['level']})**", "", *_table(rt.case_items(r)), ""]

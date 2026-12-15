@@ -450,6 +450,22 @@ def load_preaim(demo_id: str, player: str) -> pl.DataFrame:
     return pl.read_parquet(_path(demo_id, player)) if is_fresh(demo_id, player) else build_for_demo(demo_id, player)
 
 
+MOMENT_KEYS = ("donk_cover", "xh_err_deg", "common_angle", "missed_common_angle")
+
+
+def by_engagement(demo_id: str, player: str) -> dict[str, dict]:
+    """engagement_id -> the pre-aim facts the review texts use (MOMENT_KEYS), for engagements with
+    enough donk data (donk_cover not null). Empty when the table cannot be read or built (no donk
+    data at all): a moment then simply has no pre-aim line."""
+    try:
+        df = load_preaim(demo_id, player)
+    except Exception:  # noqa: BLE001  (missing tables, no donk demo: the review must not break)
+        return {}
+    df = df.filter(pl.col("donk_cover").is_not_null() & pl.col("donk_cover").is_not_nan())
+    return {r["engagement_id"]: {k: r[k] for k in MOMENT_KEYS}
+            for r in df.select("engagement_id", *MOMENT_KEYS).iter_rows(named=True)}
+
+
 def build_all(force: bool = False, log=print) -> list[dict]:
     """Count table, then the per-engagement table of every demo and target player."""
     counts = build_table(log=log) if force else load_table()

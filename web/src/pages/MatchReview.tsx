@@ -1,14 +1,14 @@
 import { BrainCircuit, Crosshair, ExternalLink, Gauge, ListOrdered, ScanEye, Skull, Sparkles, Swords, Timer } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import type { Schemas } from "../api/client";
-import { useMatch, useMatches } from "../api/queries";
+import { useMatch, useMatches, useReferences } from "../api/queries";
 import { translated } from "../i18n/deathNote";
 import { useFormat } from "../i18n/useFormat";
 import { CoachSection } from "../match/CoachSection";
 import { DeathSummaryTiles } from "../match/DeathCost";
-import { DEFAULT_PLAYER, isPlayer, matchHref } from "../match/helpers";
+import { DEFAULT_PLAYER, isPlayer, matchHref, referencesPending, withReferences } from "../match/helpers";
 import { DeathList, DeathTagsTable, type LinkCtx, MechanicsTable, RoundStrip } from "../match/MatchSections";
 import { AiGameReview } from "../review/AiGameReview";
 import { Card, EmptyState, ErrorNotice, Loading, MapBadge, Notice, SelectField, StatTile, Tiles } from "../ui";
@@ -77,6 +77,12 @@ function Review({ d, ctx }: { d: Detail; ctx: LinkCtx }) {
   const { t, i18n } = useTranslation();
   const fmt = useFormat();
   const m = d.match;
+  // The match detail reads references from a fresh cache only (fast); when they are missing or stale,
+  // fetch them here (the API builds them, seconds) and fill the death cards when they arrive.
+  const pending = referencesPending(d.references_state);
+  const refs = useReferences(pending ? ctx.demoId : undefined, ctx.player);
+  const deaths = useMemo(() => withReferences(d.deaths, pending ? refs.data?.cases : undefined), [d.deaths, pending, refs.data]);
+  const refsError = d.references_error ?? (pending && refs.error ? refs.error.message : null);
   const me = d.mechanics.find((r) => r.row === "this_match");
   // donk on this map when the data has it, else donk on all maps
   const donk = d.mechanics.find((r) => r.row === "donk_faceit_map") ?? d.mechanics.find((r) => r.row === "donk_faceit");
@@ -105,7 +111,7 @@ function Review({ d, ctx }: { d: Detail; ctx: LinkCtx }) {
 
       <Card id="coach" title={t("coach.title")} icon={Sparkles} className={styles.anchor}>
         {/* keyed: a pending/failed paid request belongs to one match and one language */}
-        <CoachSection key={`${ctx.demoId}|${ctx.player}|${i18n.language}`} deaths={d.deaths} ctx={ctx} />
+        <CoachSection key={`${ctx.demoId}|${ctx.player}|${i18n.language}`} deaths={deaths} ctx={ctx} />
       </Card>
 
       <Card id="ai" title={t("aiReview.title")} icon={BrainCircuit} className={styles.anchor}>
@@ -138,13 +144,13 @@ function Review({ d, ctx }: { d: Detail; ctx: LinkCtx }) {
           </>
         }
       >
-        <DeathSummaryTiles summary={d.death_summary} deaths={d.deaths} />
-        {d.references_error && (
+        <DeathSummaryTiles summary={d.death_summary} deaths={deaths} />
+        {refsError && (
           <Notice tone="warning">
-            <p>{t("references.matchError", { message: d.references_error })}</p>
+            <p>{t("references.matchError", { message: refsError })}</p>
           </Notice>
         )}
-        <DeathList deaths={d.deaths} ctx={ctx} />
+        <DeathList deaths={deaths} ctx={ctx} refsLoading={pending && refs.isPending} />
       </Card>
     </>
   );

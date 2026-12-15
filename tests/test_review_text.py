@@ -245,8 +245,26 @@ SHORT = [rt.short_items(short_case(s, a)) for s, a in
          [("suggest", "own"), ("suggest", "others"), ("no_clear", None), ("not_enough", None)]]
 
 
+def pa(cover, xh, common=None, missed=None) -> dict:
+    """Pre-aim facts of one engagement (preaim.MOMENT_KEYS), flags as preaim.evaluate sets them."""
+    common = cover >= 0.25 if common is None else common
+    return {"donk_cover": cover, "xh_err_deg": xh, "common_angle": common,
+            "missed_common_angle": common and xh is not None and xh > 15 if missed is None else missed}
+
+
+PREAIM = {"e_missed": pa(0.415, 31.6), "e_held": pa(0.38, 4.2), "e_rare": pa(0.04, 60.0), "e_mid": pa(0.18, 40.0),
+          "e_nan": pa(float("nan"), 3.0, common=False, missed=False), "e_noxh": pa(0.5, None)}
+PREAIM_MOMENTS = [
+    moment("death", "mistake", wp=(0.6, 0.4), reasons=["moving_shot", "crossfire"], engagement_id="e_missed",
+           params={"moving_shot": {"speed": 103, "limit": 75, "shot": "last"}, "crossfire": {"viewers": 2}}),
+    moment("kill", "good", wp=(0.5, 0.6), engagement_id="e_held"),
+    moment("duel", "good", wp=(0.5, 0.5), engagement_id="e_rare"),
+]
+
+
 def all_items() -> list[dict]:
     out = [i for m in MOMENTS for i in rt.moment_items(m)]
+    out += [i for m in PREAIM_MOMENTS for i in rt.moment_items(m, PREAIM)]
     out += [i for items in REFS + HINDSIGHT + SHORT + rounds_items() for i in items]
     return out
 
@@ -268,6 +286,25 @@ def test_moment_items_order_and_hindsight_last():
     assert keys == ["moment.death.change", "verdict.mistake", "reason.moving_shot.last", "hindsight.crossfire.count"]
     items = rt.moment_items(MOMENTS[1])
     assert [i["hindsight"] for i in items] == [False, False, False, True]
+
+
+def test_preaim_lines():
+    keys = lambda m: [i["key"] for i in rt.moment_items(m, PREAIM)]  # noqa: E731
+    # after reasons and context, before hindsight; params whole numbers
+    assert keys(PREAIM_MOMENTS[0]) == ["moment.death.change", "verdict.mistake", "reason.moving_shot.last",
+                                       "preaim.missed", "hindsight.crossfire.count"]
+    assert rt.moment_items(PREAIM_MOMENTS[0], PREAIM)[3]["params"] == {"cover_pct": 42, "xh_err_deg": 32}
+    assert rt.moment_items(PREAIM_MOMENTS[0], PREAIM)[3]["hindsight"] is False
+    assert keys(PREAIM_MOMENTS[1])[-1] == "preaim.held"
+    assert rt.moment_items(PREAIM_MOMENTS[2], PREAIM)[-1] == rt._item("preaim.uncommon", cover_pct=4)
+    # nothing without enough donk data, between rare and common, without a crosshair error, without
+    # an engagement, for team kills, other moment types, or without the pre-aim table
+    for eng in ("e_mid", "e_nan", "e_noxh", "e_unknown", None):
+        assert not any(k.startswith("preaim.") for k in keys(moment("duel", engagement_id=eng))), eng
+    assert not any(k.startswith("preaim.") for k in keys(moment("kill", "mistake", reasons=["team_kill"],
+                                                                team_kill=True, engagement_id="e_held")))
+    assert not any(k.startswith("preaim.") for k in keys(moment("plant", engagement_id="e_held")))
+    assert rt.moment_items(PREAIM_MOMENTS[1]) == rt.moment_items(PREAIM_MOMENTS[1], {})
 
 
 def test_moment_items_rejects_unknown_keys():
@@ -388,7 +425,7 @@ def test_format_param():
 
 def _cases() -> list[dict]:
     picks = [rt.moment_items(MOMENTS[i]) for i in (0, 1, 3, 6, 21)] + [REFS[0], REFS[3], REFS[6], REFS[9]] + HINDSIGHT[:1]
-    picks += [rounds_items()[0], rounds_items()[5]]
+    picks += [rounds_items()[0], rounds_items()[5], rt.moment_items(PREAIM_MOMENTS[0], PREAIM)[3:4]]
     items = [i for p in picks for i in p] + [rt._item("ref.similar", n=1234, n_donk=0, level="L2")]
     return [{"item": i, **{lang: rt.render(i, lang) for lang in rt.LANGS}} for i in items]
 
@@ -412,12 +449,13 @@ def _jkowi_demos() -> list[str]:
 
 @pytest.mark.skipif(not _jkowi_demos(), reason="no ingested jkowi demo in data/")
 def test_every_real_moment_has_texts():
-    from road_to_donk import moments
+    from road_to_donk import moments, preaim
     for demo_id in _jkowi_demos():
         m = moments.load_moments(demo_id, "jkowi")
+        pa = preaim.by_engagement(demo_id, "jkowi")
         for row in m.iter_rows(named=True):
             for lang in rt.LANGS:
-                rt.render_lines(rt.moment_items(row), lang)
+                rt.render_lines(rt.moment_items(row, pa), lang)
         for (rn,), g in m.group_by(["round_num"]):
             rt.round_items(round_num=rn, side=g["side"][0] or "CT", buy="full", won=True, moments=g.to_dicts())
 

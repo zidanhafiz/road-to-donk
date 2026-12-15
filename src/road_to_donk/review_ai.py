@@ -12,21 +12,24 @@ INPUT (match_input / round_input; JSON, AI_INPUT_VERSION)
     rounds         per round: side, result, team buy, the eval bar (G2; a summary path of win
                    probability levels for the match, every step for one round), the round card
                    lines and the labelled moments with their G7 text lines (headline, verdict,
-                   reasons, context)
+                   reasons, context, the pre-aim line of a fight: G6, preaim.by_engagement)
     hindsight      SEPARATE: the G7 hindsight lines (enemies off the radar, crossfire angles not
                    seen yet, where the killer was). Facts the player did not have at that moment;
                    the model may use them only in its own `hindsight` field.
-    references     G5 hook: None until the references module is wired in (references argument)
+    references     G5: what pros and donk did in situations similar to each death (REFERENCES)
   Texts are the G7 template lines rendered in the review language (review_text.render), so every
   number in the input is a number as the UI shows it (win probability rounded to 5%, whole ms,
   signed percentage points). No nicknames: opponents are not named (moments carry no names here),
   only "you" and "donk".
 
-REFERENCES HOOK (G5)
+REFERENCES (G5)
   `references`: a list of per-death results, each {"round": int, "tick": int (the death tick),
-  "items": [G7 text items]}, the items as review_text.reference_items + hindsight_items make them.
-  Non-hindsight items go to input["references"] (linked to the death moment's idx when the tick
-  matches); hindsight items go to input["hindsight"]. Without the argument the key is None.
+  "items": [G7 text items]}, the items as review_text.case_items makes them (reference block, then
+  hindsight). By default (AUTO) they come from references_match.load_references (reference_input:
+  every case of the match, built when the cache is stale). Non-hindsight items go to
+  input["references"] (linked to the death moment's idx when the tick matches); hindsight items go to
+  input["hindsight"] (source "reference"). None (the reference player, or no reference could be
+  built) leaves the key None.
 
 OUTPUT (structured output, Pydantic)
   MatchSummary      summary, key rounds, recurring patterns, focus for the next match, hindsight
@@ -84,13 +87,15 @@ LANGS = ("en", "id")
 Kind = Literal["match", "round"]
 
 # Bump when the shape or content of the input changes: it is part of the cache key.
-AI_INPUT_VERSION = 1
+# 2: G5 references per death and the G6 pre-aim line of each fight.
+AI_INPUT_VERSION = 2
 # Bump when a prompt or an output schema changes: older results then show as stale.
 AI_PROMPT_VERSION = 1
 MAX_ATTEMPTS = 2
 MAX_TOKENS = 16000
 
 lock = threading.Lock()  # one paid call at a time (double clicks, two tabs)
+AUTO = "auto"  # references argument: load them (reference_input)
 
 
 # --- Input -----------------------------------------------------------------------------------------
@@ -128,9 +133,9 @@ def _render(items: list[dict], lang: str) -> list[str]:
     return [rt.render(i, lang, tree) for i in items]
 
 
-def _moment(row: dict, lang: str) -> tuple[dict, list[str]]:
+def _moment(row: dict, lang: str, preaim: dict[str, dict]) -> tuple[dict, list[str]]:
     """One moment as input: (known part, hindsight lines)."""
-    items = rt.moment_items(row)
+    items = rt.moment_items(row, preaim)
     known = [i for i in items if not i["hindsight"]]
     hind = [i for i in items if i["hindsight"]]
     return ({
@@ -155,7 +160,8 @@ def _path(steps: list[dict]) -> list[int]:
     return out
 
 
-def _round(rn: int, info: dict, rows: list[dict], bar: pl.DataFrame, lang: str, *, full: bool) -> tuple[dict, list[dict]]:
+def _round(rn: int, info: dict, rows: list[dict], bar: pl.DataFrame, lang: str, preaim: dict[str, dict], *,
+           full: bool) -> tuple[dict, list[dict]]:
     """A round as input (full: every eval step and grenade moment) and its hindsight entries."""
     side = info["side"]
     card = rt.round_items(round_num=rn, side=side, buy=info["buy"], won=info["won"], moments=rows)
@@ -171,7 +177,7 @@ def _round(rn: int, info: dict, rows: list[dict], bar: pl.DataFrame, lang: str, 
     for row in sorted(rows, key=lambda r: r["moment_idx"]):
         if row["type"] == "grenade" and not full:
             continue
-        m, h = _moment(row, lang)
+        m, h = _moment(row, lang, preaim)
         ms.append(m)
         if h:
             hind.append({"round": rn, "moment_idx": m["idx"], "text": h})
@@ -179,8 +185,28 @@ def _round(rn: int, info: dict, rows: list[dict], bar: pl.DataFrame, lang: str, 
     return out, hind
 
 
+def reference_input(demo_id: str, player: str) -> list[dict] | None:
+    """The G5 references of a match in the input's shape (module docstring, REFERENCES); None for the
+    reference player or when they cannot be built (the input then says null, it never fails)."""
+    from road_to_donk import references_match
+
+    if player == config.REF_PLAYER:
+        return None
+    try:
+        doc = references_match.load_references(demo_id, player)
+    except Exception:  # noqa: BLE001  (no reference demos, a broken cache)
+        return None
+    return [{"round": int(c["round"]), "tick": int(c["death_tick"]), "items": c["items"]} for c in doc["cases"]]
+
+
+def _preaim(demo_id: str, player: str) -> dict[str, dict]:
+    from road_to_donk import preaim
+
+    return preaim.by_engagement(demo_id, player)
+
+
 def _references(refs: list[dict] | None, rows: list[dict], lang: str) -> tuple[list[dict] | None, list[dict]]:
-    """The G5 hook (module docstring, REFERENCES HOOK): (references part, hindsight entries)."""
+    """The G5 part (module docstring, REFERENCES): (references part, hindsight entries)."""
     if refs is None:
         return None, []
     death_idx = {(int(r["round_num"]), int(r["tick"])): int(r["moment_idx"]) for r in rows if r["type"] == "death"}
@@ -233,12 +259,15 @@ def _load(demo_id: str, player: str) -> tuple[dict[int, dict], list[dict], pl.Da
     return info, rows, winprob.eval_bar(demo_id)
 
 
-def match_input(demo_id: str, player: str = "jkowi", lang: str = "en", references: list[dict] | None = None) -> dict:
+def match_input(demo_id: str, player: str = "jkowi", lang: str = "en", references: list[dict] | None | str = AUTO) -> dict:
     """Input of the match summary (module docstring, INPUT)."""
     info, rows, bar = _load(demo_id, player)
+    pa = _preaim(demo_id, player)
+    if references == AUTO:
+        references = reference_input(demo_id, player)
     rounds, hind = [], []
     for rn in sorted(info):
-        r, h = _round(rn, info[rn], [x for x in rows if x["round_num"] == rn], bar, lang, full=False)
+        r, h = _round(rn, info[rn], [x for x in rows if x["round_num"] == rn], bar, lang, pa, full=False)
         rounds.append(r)
         hind += h
     refs, ref_hind = _references(references, rows, lang)
@@ -255,13 +284,15 @@ def match_input(demo_id: str, player: str = "jkowi", lang: str = "en", reference
 
 
 def round_input(demo_id: str, round_num: int, player: str = "jkowi", lang: str = "en",
-                references: list[dict] | None = None) -> dict:
+                references: list[dict] | None | str = AUTO) -> dict:
     """Input of "explain this round" (module docstring, INPUT); every eval step and moment of the round."""
     info, rows, bar = _load(demo_id, player)
     if round_num not in info:
         raise ValueError(f"round {round_num} is not a round of {demo_id}")
+    if references == AUTO:
+        references = reference_input(demo_id, player)
     mine = [x for x in rows if x["round_num"] == round_num]
-    r, hind = _round(round_num, info[round_num], mine, bar, lang, full=True)
+    r, hind = _round(round_num, info[round_num], mine, bar, lang, _preaim(demo_id, player), full=True)
     refs, ref_hind = _references([x for x in references if int(x["round"]) == round_num] if references else references,
                                  mine, lang)
     return {
@@ -627,13 +658,13 @@ def generate(kind: Kind, inp: dict, demo_id: str, *, player: str = "jkowi", mode
 
 
 def summarize(demo_id: str, player: str = "jkowi", *, lang: str = "en", model: str, effort: str = AI_EFFORT,
-              force: bool = False, references: list[dict] | None = None, client=None) -> dict:
+              force: bool = False, references: list[dict] | None | str = AUTO, client=None) -> dict:
     inp = match_input(demo_id, player, lang, references)
     return generate("match", inp, demo_id, player=player, model=model, effort=effort, force=force, client=client)
 
 
 def explain_round(demo_id: str, round_num: int, player: str = "jkowi", *, lang: str = "en", model: str,
-                  effort: str = AI_EFFORT, force: bool = False, references: list[dict] | None = None,
+                  effort: str = AI_EFFORT, force: bool = False, references: list[dict] | None | str = AUTO,
                   client=None) -> dict:
     inp = round_input(demo_id, round_num, player, lang, references)
     return generate("round", inp, demo_id, player=player, model=model, effort=effort, force=force, client=client)

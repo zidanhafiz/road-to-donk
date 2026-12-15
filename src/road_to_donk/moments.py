@@ -681,19 +681,20 @@ def report_section(demo_id: str, player: str) -> str:
     """The "Momen per ronde" section of the match report (Markdown, Indonesian).
 
     `alasan` and `konteks` are the G7 review sentences of the moment (review_text.moment_items rendered
-    in Indonesian, the same words as the app): alasan = verdict and reasons, konteks = context and
-    hindsight lines. The headline sentence is left out: the moment and win probability columns say it.
+    in Indonesian, the same words as the app): alasan = verdict and reasons, konteks = context, pre-aim
+    and hindsight lines. The headline sentence is left out: the moment and win probability columns say it.
     """
     from road_to_donk import benchmark as bm
-    from road_to_donk import review_text
+    from road_to_donk import preaim, review_text
 
     m = load_moments(demo_id, player)
+    pa = preaim.by_engagement(demo_id, player)
     ev = m.filter("evaluated")
     counts = ", ".join(f"{lab} {n}" for lab in LABELS if (n := ev.filter(pl.col("label") == lab).height))
     rows = []
     for r in m.sort("round_num", "moment_idx").iter_rows(named=True):
         p = json.loads(r["params"])
-        items = review_text.moment_items(r)
+        items = review_text.moment_items(r, pa)
         if r["type"] == "grenade":
             typ = f"granat ({reason_text('grenade', p.get('grenade', {}))})"
         else:
@@ -703,7 +704,7 @@ def report_section(demo_id: str, player: str) -> str:
         rows.append({"ronde": r["round_num"], "waktu": _clock(r["clock_s"]), "momen": typ,
                      "label": r["label"] if r["evaluated"] else "–", "peluang menang": wp,
                      "alasan": _review_lines(items, ("verdict.", "reason.")) or "-",
-                     "konteks": _review_lines(items, ("context.", "hindsight.")),
+                     "konteks": _review_lines(items, ("context.", "preaim.", "hindsight.")),
                      "tonton": f"`demo_gototick {r['goto_tick']}`"})
     tbl = bm.md(pl.DataFrame(rows)) if rows else "tidak ada momen"
     return (

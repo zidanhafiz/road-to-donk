@@ -435,6 +435,25 @@ def load_references(demo_id: str, player: str) -> dict:
     return doc
 
 
+def cached_references(demo_id: str, player: str) -> tuple[dict | None, str]:
+    """References of one match from a fresh cache only, never built (fast: for pages that must not
+    wait). Returns (document with text items, "fresh"), or (None, "missing" | "stale")."""
+    from road_to_donk import review_text as rt
+
+    f = _path(demo_id, player)
+    if not f.exists():
+        return None, "missing"
+    if not is_fresh(demo_id, player):
+        return None, "stale"
+    try:
+        doc = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):  # being written by a build right now
+        return None, "stale"
+    for c in doc["cases"]:
+        c["items"] = rt.case_items(c)
+    return doc, "fresh"
+
+
 def find_case(doc: dict, round_num: int, death_tick: int) -> dict | None:
     """The case of one death (round and death tick) in a load_references document."""
     return next((c for c in doc["cases"] if c["round"] == round_num and c["death_tick"] == death_tick), None)

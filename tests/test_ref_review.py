@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from road_to_donk import references_match as rm
 from road_to_donk import replay, store, views
 from road_to_donk.config import REF_GHOST_POST_SECONDS, REF_GHOST_PRE_SECONDS, REF_PLAYER
-from road_to_donk.jobs import JobQueue, references_command
+from road_to_donk.jobs import JobQueue, prebuild_command, references_command
 
 MAP = {"pos_x": -3230.0, "pos_y": 1713.0, "scale": 5.0, "lower_max": None}
 ME, MATE, E1, E2 = 101, 102, 201, 202  # example player and a teammate (CT); two enemies (T)
@@ -90,6 +90,40 @@ def test_ref_ghost_synced_at_the_decision_point(ghost_demo):
     assert g["outcome"] == "hold" and g["source"] == "pro" and g["round"] == 3
 
 
+# --- Match review: references from a fresh cache only ---------------------------------------------
+
+def test_match_review_reads_references_from_a_fresh_cache_only(monkeypatch):
+    from road_to_donk import match_report
+
+    deaths = [{"round": 3, "death_tick": 3000, "label": "blunder", "reference": None},
+              {"round": 7, "death_tick": 7000, "label": None, "reference": None}]
+    s = {"demo_id": "d1", "player": "jkowi", "map": "mirage", "death_list": deaths}
+    case = {"round": 3, "death_tick": 3000, "level": "L2", "n": 24, "n_donk": 3, "decision_tick": 2800,
+            "own": {"choice": "solo_peek"}, "examples": [],
+            "suggestion": {"status": "no_clear", "n": 24, "best": None, "against": None, "diff": None}}
+    monkeypatch.setattr(store, "read_meta", lambda demo_id: {"map_name": "de_mirage"})
+    built = []
+    monkeypatch.setattr(rm, "load_references", lambda demo_id, player: built.append(demo_id) or {"cases": [case]})
+    for state in ("missing", "stale"):
+        monkeypatch.setattr(rm, "cached_references", lambda demo_id, player, st=state: (None, st))
+        out = match_report.with_references(s, "cache")
+        assert out["references_state"] == state and out["references_error"] is None
+        assert [d["reference"] for d in out["death_list"]] == [None, None]
+    monkeypatch.setattr(rm, "cached_references", lambda demo_id, player: ({"cases": [case]}, "fresh"))
+    out = match_report.with_references(s, "cache")
+    assert out["references_state"] == "fresh" and built == []  # never built in cache mode
+    assert out["death_list"][0]["reference"]["decision_tick"] == 2800 and out["death_list"][1]["reference"] is None
+    assert out["death_list"][0]["label"] == "blunder" and s["death_list"][0]["reference"] is None  # input untouched
+    assert match_report.with_references(s, "build")["references_state"] == "fresh" and built == ["d1"]
+    assert match_report.with_references(s | {"player": REF_PLAYER}, "cache")["references_state"] == "none"
+
+    def broken(demo_id, player):
+        raise FileNotFoundError("no reference demos")
+    monkeypatch.setattr(rm, "load_references", broken)
+    out = match_report.with_references(s, "build")
+    assert out["references_state"] == "error" and "no reference demos" in out["references_error"]
+
+
 # --- Replay route: ref_death / ref_ex ------------------------------------------------------------
 
 @pytest.fixture
@@ -151,6 +185,7 @@ def test_prebuild_once_after_the_last_queued_ingest():
         _wait(a), _wait(b)
         assert seen == [["aaaaaaaa", "bbbbbbbb"]]  # once, when the queue held no other ingest
         assert "references built: aaaaaaaa bbbbbbbb" in b.log and not any("references" in ln for ln in a.log)
+        assert any(ln.startswith("references: prebuild done in ") for ln in b.log)
         assert a.status == b.status == "done" and b.message == "ok"
     finally:
         q.stop()
@@ -162,7 +197,7 @@ def test_prebuild_failure_never_fails_the_ingest():
     try:
         job = _wait(q.ingest(Path("demos/1-abcdef12-0000-0000-0000-000000000000-1-1.dem")))
         assert job.status == "done" and job.message == "abcdef12: selesai (jkowi)"
-        assert any(ln.startswith("references: prebuild failed (no reference demos)") for ln in job.log)
+        assert any(ln.startswith("references: prebuild failed (no reference demos) after ") for ln in job.log)
     finally:
         q.stop()
     # a failed ingest builds nothing; without a prebuild command nothing is run either
@@ -175,6 +210,9 @@ def test_prebuild_failure_never_fails_the_ingest():
 
 def test_references_command_and_cli_demo_list(monkeypatch):
     assert references_command(["a1", "b2"])[-5:] == ["references", "--demo", "a1", "--demo", "b2"]
+    # the prebuild after ingests builds every stale match, not only the new demos (the win probability
+    # table changes with every ingest, which makes every cache stale)
+    assert prebuild_command(["a1"])[-1] == "references" and references_command()[-1] == "references"
     from road_to_donk import cli
 
     got = {}
@@ -236,7 +274,12 @@ def test_real_reference_ghost_in_the_replay():
         assert g is not None and g.kind == "reference" and g.sync == "decision" and g.seen == case["decision_tick"]
         assert g.demo_id == case["examples"][n - 1]["demo_id"] and g.frames[0] < g.seen < g.frames[-1]
         d = client.get(f"/api/matches/{demo}").json()
+        assert d["references_state"] == "fresh"  # load_references above made the cache fresh
         death = next(x for x in d["deaths"] if x["death_tick"] == case["death_tick"])
         assert death["reference"]["decision_tick"] == case["decision_tick"] and death["label"] == case["label"]
+        # /api/references carries the same short reference, for a page that got the match without it
+        refs = client.get(f"/api/references/{demo}").json()
+        short = next(c["short"] for c in refs["cases"] if c["death_tick"] == case["death_tick"])
+        assert short == death["reference"]
         return
     pytest.skip("no reference example on the match's own map")

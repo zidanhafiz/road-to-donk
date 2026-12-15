@@ -8,6 +8,7 @@ import type { Schemas } from "../api/client";
 import { keys } from "../api/queries";
 import { resources } from "../i18n/resources";
 import { MatchReview } from "../pages/MatchReview";
+import { makeCase } from "../review/refFixture";
 
 const EVIL = "<img src=x onerror=alert(1)>";
 const ESCAPED = "&lt;img src=x onerror=alert(1)&gt;";
@@ -69,6 +70,7 @@ const detail: Schemas["MatchDetail"] = {
     wp_lost_avoidable: 0.73,
   },
   references_error: null,
+  references_state: "fresh",
   rounds: [
     { round_num: 1, side: "T", result: "win", kills: 2, died: false, tags: [], death_tick: null, goto_tick: null,
       duels: 3, duels_won: 2, freeze_end_tick: 4767, end_tick: 9096 },
@@ -283,6 +285,42 @@ describe("MatchReview markup", () => {
       </QueryClientProvider>,
     );
     expect(html).toContain(`Pro references could not be built for this match: ValueError: no reference demos ${ESCAPED}`);
+  });
+
+  it("references not built yet: the deaths show a loading line, then the references from /api/references", () => {
+    // the match detail came without references (stale cache): an enemy death without one waits for them
+    const stale: Schemas["MatchDetail"] = { ...detail, references_state: "stale", deaths: detail.deaths.map((d) => ({ ...d, reference: null })) };
+    const page = (refs?: Schemas["MatchReferences"]) => {
+      void i18n.changeLanguage("en");
+      const c = new QueryClient();
+      c.setQueryData(keys.matches("jkowi"), { player: "jkowi", matches: [row], recent: null });
+      c.setQueryData(keys.match(DEMO, "jkowi"), stale);
+      c.setQueryData(keys.coach(DEMO, "en", "jkowi"), coach);
+      if (refs) c.setQueryData(keys.references(DEMO, "jkowi"), refs);
+      return renderToString(
+        <QueryClientProvider client={c}>
+          <MemoryRouter initialEntries={[`/match/${DEMO}`]}>
+            <Routes>
+              <Route path="match/:demoId?" element={<MatchReview />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+    };
+    const loading = page();
+    expect(loading.split("Looking for similar situations of donk and pros…").length - 1).toBe(2); // both enemy deaths
+    expect(loading).not.toContain("What usually worked here");
+    // the round-5 death has a case: its short result fills the card; the round-12 death has none
+    const refs: Schemas["MatchReferences"] = {
+      demo_id: DEMO, player: "jkowi", map: "nuke", references_version: 3, n_ref_demos: 51, seconds: 1.2,
+      cases: [makeCase({ round: 5, death_tick: 30320 })],
+    };
+    const html = page(refs);
+    expect(html).not.toContain("Looking for similar situations");
+    const first = html.slice(html.indexOf('id="death-1"'), html.indexOf('id="death-2"'));
+    expect(first).toContain("What usually worked here: hold, +21 pp compared with the other choices");
+    expect(first).toContain("Decision point");
+    expect(html.slice(html.indexOf('id="death-2"')).split("Coach")[0]).not.toContain("Pro reference");
   });
 
   it("speaks Indonesian with Indonesian number formats", () => {

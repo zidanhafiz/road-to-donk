@@ -760,6 +760,18 @@
  },
  {
   "item": {
+   "key": "preaim.missed",
+   "params": {
+    "cover_pct": 42,
+    "xh_err_deg": 32
+   },
+   "hindsight": false
+  },
+  "en": "The enemy came from an angle donk holds 42% of the time from here; your crosshair was 32° off.",
+  "id": "Musuh datang dari sudut yang dijaga donk 42% waktunya dari posisi ini; crosshair-mu meleset 32°."
+ },
+ {
+  "item": {
    "key": "ref.similar",
    "params": {
     "n": 1234,

@@ -40,7 +40,7 @@ import json
 
 import polars as pl
 
-from road_to_donk import moments, review_text, store, views, winprob
+from road_to_donk import moments, preaim, review_text, store, views, winprob
 from road_to_donk.config import PLAYERS
 from road_to_donk.moments import LABELS
 
@@ -73,9 +73,9 @@ def round_steps(bar: pl.DataFrame, round_num: int, side: str) -> list[dict]:
     return out
 
 
-def moment_items(m: pl.DataFrame, roster: dict[int, str]) -> list[dict]:
+def moment_items(m: pl.DataFrame, roster: dict[int, str], preaim: dict[str, dict] | None = None) -> list[dict]:
     """Moments of one round (rows of the moments cache) as API items, in moment order, each with its
-    G7 text items (`text`)."""
+    G7 text items (`text`; with `preaim` = preaim.by_engagement, the pre-aim line of each fight)."""
     out = []
     for r in m.sort("moment_idx").iter_rows(named=True):
         opp = r["opponent_steamid"]
@@ -91,7 +91,7 @@ def moment_items(m: pl.DataFrame, roster: dict[int, str]) -> list[dict]:
             "opponent": roster.get(int(opp)) if opp is not None else None,
             "weapon": r["weapon"], "grenade": r["grenade"], "trade": r["trade"],
             "team_kill": bool(r["team_kill"]), "after_round_end": bool(r["after_round_end"]),
-            "text": review_text.moment_items(r),
+            "text": review_text.moment_items(r, preaim),
         })
     return out
 
@@ -150,7 +150,7 @@ def round_review(demo_id: str, round_num: int, player: str) -> dict:
         "player_name": roster.get(PLAYERS[player].steamid, player),
         "side": side, "result": result, "buy": buy, "tick_rate": float(meta["tick_rate"]),
         "steps": round_steps(bar, round_num, side) if side else [],
-        "moments": moment_items(m, roster), "decisive_idx": decisive(m),
+        "moments": moment_items(m, roster, preaim.by_engagement(demo_id, player)), "decisive_idx": decisive(m),
         "card": round_card(round_num, side, result, buy, m),
     }
 

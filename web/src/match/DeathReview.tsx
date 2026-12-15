@@ -1,4 +1,4 @@
-import { Compass, ShieldAlert } from "lucide-react";
+import { Compass, LoaderCircle, ShieldAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Schemas } from "../api/client";
@@ -38,11 +38,23 @@ export function DeathLabel({ label }: { label: MomentLabel }) {
 /**
  * G9b, under a death's note: what usually worked in similar situations of pros and donk (one line, or
  * why there is no suggestion), a link to the replay at the decision point, and the examples as ghosts.
+ * `loading`: the references are still being fetched (built), so a death by an enemy shows a small
+ * placeholder until they arrive.
  */
-export function DeathReference({ d, ctx }: { d: Death; ctx: DeathLinkCtx }) {
+export function DeathReference({ d, ctx, loading = false }: { d: Death; ctx: DeathLinkCtx; loading?: boolean }) {
   const { t } = useTranslation();
   const ref = d.reference;
-  if (!ref) return null;
+  if (!ref) {
+    if (!loading || d.kill_type !== "enemy") return null;
+    return (
+      <div className={cx(s.ref, s.refLine)} role="status">
+        <span className={s.refHead}>{t("references.proRef")}</span>
+        <span className={cx(s.refText, ui.muted)}>
+          <LoaderCircle size={13} aria-hidden className={ui.spin} /> {t("references.loadingShort")}
+        </span>
+      </div>
+    );
+  }
   return (
     <div className={s.ref}>
       <div className={s.refLine}>

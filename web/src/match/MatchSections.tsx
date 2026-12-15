@@ -179,7 +179,7 @@ export function RoundStrip({ rounds, ctx }: { rounds: Round[]; ctx: LinkCtx }) {
 
 /** Deaths, costliest first (the API order, by win probability lost): what killed you, what it cost, its G3 label, the tags,
  * the numbers, what pros usually did in similar spots (G9b, with ghost examples), and where to rewatch. */
-export function DeathList({ deaths, ctx }: { deaths: Death[]; ctx: LinkCtx }) {
+export function DeathList({ deaths, ctx, refsLoading = false }: { deaths: Death[]; ctx: LinkCtx; refsLoading?: boolean }) {
   const { t } = useTranslation();
   const fmt = useFormat();
   const labels = useLabels(ctx.demoId, ctx.player);
@@ -205,7 +205,7 @@ export function DeathList({ deaths, ctx }: { deaths: Death[]; ctx: LinkCtx }) {
                 <TagLabels death={d} labels={labels.data} onSet={(l) => setLabel.mutate([l])} />
               </div>
               <p className={styles.note}>{deathNote(d.facts, d.kill_type, t, fmt)}</p>
-              <DeathReference d={d} ctx={ctx} />
+              <DeathReference d={d} ctx={ctx} loading={refsLoading} />
             </div>
             <div className={styles.cardActions}>
               <Link className={ui.button} to={replayHref(ctx.demoId, d.round, d.goto_tick, ctx.player, ctx.lang)} title={t("matchReview.radarTitle")}>

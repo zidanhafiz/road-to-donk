@@ -364,3 +364,10 @@ REF_PREBUILD_TIMEOUT_S = 15 * 60
 # every jump in the replay).
 APP_URL = "http://127.0.0.1:8502"
 JUMP_BEFORE_SECONDS = 3.0
+
+# --- Phase 7 wiring ---
+# Pre-aim line of a moment (review_text.preaim_items): the enemy came from an angle donk "rarely"
+# watches from the player's cell when donk_cover is below this share of his time there (a uniform
+# spread is 2 * PREAIM_MATCH_DEG / 360 = 8% per window). Between this and PREAIM_COMMON_FRAC the
+# angle is neither common nor rare: no line.
+PREAIM_RARE_FRAC = 0.10

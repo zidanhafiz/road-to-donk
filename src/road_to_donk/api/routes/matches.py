@@ -8,7 +8,7 @@ from typing import Literal
 import polars as pl
 from fastapi import APIRouter, HTTPException, Query
 
-from road_to_donk import coach, store, views
+from road_to_donk import coach, match_report, store, views
 from road_to_donk.api.deps import DEFAULT_PLAYER, PlayerParam, match_row, not_found
 from road_to_donk.api.schemas import (
     CoachRequest,
@@ -43,15 +43,18 @@ def matches(player: PlayerParam = DEFAULT_PLAYER):
 
 @router.get("/matches/{demo_id}", response_model=MatchDetail)
 def match_detail(demo_id: str, player: PlayerParam = DEFAULT_PLAYER):
-    """The match review. Deaths carry their G3 label and short G5 reference (G9b): the first request
-    after an ingest may build the references (seconds), later ones read the cache."""
+    """The match review. Deaths carry their G3 label and short G5 reference (G9b). References come
+    from a fresh cache only, never built here (the Review match and Replay pages must not wait):
+    `references_state` "missing" or "stale" means the deaths have none yet; GET /api/references
+    builds them (seconds) and each of its cases carries the same short reference."""
     m = match_row(demo_id, player)
-    s = views.match_summary(demo_id, player, review=True)
+    s = match_report.with_references(views.match_summary(demo_id, player, review=True, references="skip"), "cache")
     R = views.round_table(demo_id, player).with_columns(pl.col("tags").fill_null([]))
     return {
         "match": m, "playdemo": s["playdemo"], "tick_rate": store.read_meta(demo_id)["tick_rate"],
         "mechanics": s["mechanics"], "death_tags": s["death_tags"], "deaths": s["death_list"],
         "death_summary": s["death_summary"], "rounds": R.to_dicts(), "references_error": s["references_error"],
+        "references_state": s["references_state"],
     }
 
 

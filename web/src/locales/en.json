@@ -653,6 +653,7 @@
     "stopFollow": "Stop following",
     "labelTitle": "Label of this death in the Game Review: how much it cost and whether it was avoidable",
     "proRef": "Pro reference",
+    "loadingShort": "Looking for similar situations of donk and pros…",
     "decision": "Decision point",
     "decisionTitle": "Radar replay from a few seconds before your decision point (where you could still choose)",
     "avoidable": "Lost through avoidable deaths",

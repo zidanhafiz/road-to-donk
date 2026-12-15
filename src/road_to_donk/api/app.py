@@ -28,7 +28,7 @@ from road_to_donk import views
 from road_to_donk.api.routes import ai, ingest, labels, matches, preaim, references, replay, review, stats
 from road_to_donk.api.schemas import Health
 from road_to_donk.config import PIPELINE_VERSION
-from road_to_donk.jobs import JobQueue, references_command
+from road_to_donk.jobs import JobQueue, prebuild_command
 
 LOCAL_HOSTS = ("127.0.0.1", "localhost")
 DEFAULT_PORT = 8502  # next to Streamlit's 8501 while both run (until Phase 6.7)
@@ -52,7 +52,7 @@ def local_origin(origin: str | None) -> bool:
 
 
 def create_app(static_dir: Path = STATIC_DIR, jobs: JobQueue | None = None) -> FastAPI:
-    jobs = jobs or JobQueue(prebuild=references_command)  # references cache built after ingests
+    jobs = jobs or JobQueue(prebuild=prebuild_command)  # stale references caches built after ingests
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):

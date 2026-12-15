@@ -196,8 +196,11 @@ def players() -> list[dict]:
 
 
 @cached
-def match_summary(demo_id: str, player: str = PLAYER, review: bool = False) -> dict:
-    return match_report.match_summary(demo_id, player, review=review)
+def match_summary(demo_id: str, player: str = PLAYER, review: bool = False, references: str = "build") -> dict:
+    """Memoized match_report.match_summary. The references cache is not part of data_version, so a
+    page that must not wait reads the summary with references="skip" and adds them with
+    match_report.with_references (fresh cache only) on every request."""
+    return match_report.match_summary(demo_id, player, review=review, references=references)
 
 
 @cached

@@ -91,6 +91,11 @@
     },
     "after_round_end": "The round was already decided."
   },
+  "preaim": {
+    "missed": "The enemy came from an angle donk holds {{cover_pct}}% of the time from here; your crosshair was {{xh_err_deg}}° off.",
+    "held": "donk holds this angle {{cover_pct}}% of the time from here; your crosshair was on it.",
+    "uncommon": "donk rarely looks this way from here ({{cover_pct}}% of his time)."
+  },
   "round": {
     "header": "Round {{round}} · $t(enum.side.{{side}}) · $t(enum.buy.{{buy}}) · $t(enum.result.{{result}})",
     "decisive": "Biggest swing: $t(enum.moment.{{type}}), {{delta_pp}} pp win chance ($t(enum.label.{{label}})).",

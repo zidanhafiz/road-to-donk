@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 import polars as pl
 
@@ -187,25 +188,60 @@ def summary_text(s: dict) -> dict:
     }
 
 
-def death_review(demo_id: str, player: str, deaths: list[dict]) -> tuple[list[dict], str | None]:
-    """Deaths with their G3 label and short G5 reference (death_cost.add_review), and why the
-    references are missing, if they are: a failed reference build never breaks the match review.
-    The reference player (donk) has no reference cases."""
+RefMode = Literal["build", "cache", "skip"]
+
+
+def reference_cases(demo_id: str, player: str, mode: RefMode = "build") -> tuple[list[dict], str | None, str]:
+    """The G5 cases of a match: (cases, error, state).
+
+    mode  build: from the cache, built when missing or stale (seconds); a failed build gives no cases,
+                 the error text and state "error", it never breaks the match review.
+          cache: from a fresh cache only, never built (references_match.cached_references); state
+                 "missing" or "stale" when there is none, so the page can fetch GET /api/references.
+          skip:  no cases, state "skipped".
+    state "fresh" when the cases were read (or built); "none" for the reference player (donk), who has
+    no reference cases.
+    """
     from road_to_donk import references_match
 
+    if player == REF_PLAYER:
+        return [], None, "none"
+    if mode == "skip":
+        return [], None, "skipped"
+    if mode == "cache":
+        doc, state = references_match.cached_references(demo_id, player)
+        return (doc["cases"] if doc else []), None, state
+    try:
+        return references_match.load_references(demo_id, player)["cases"], None, "fresh"
+    except Exception as e:  # noqa: BLE001  (no reference demos, a broken cache: report, keep the page)
+        return [], f"{type(e).__name__}: {e}", "error"
+
+
+def death_review(demo_id: str, player: str, deaths: list[dict],
+                 references: RefMode = "build") -> tuple[list[dict], str | None, str]:
+    """Deaths with their G3 label and short G5 reference (death_cost.add_review), why the references
+    are missing if a build failed, and the references state (reference_cases)."""
     meta = store.read_meta(demo_id)
     m = moments.load_moments(demo_id, player).filter(pl.col("type") == "death")
     rows = m.select("round_num", "tick", "moment_idx", "label").to_dicts()
-    cases, error = [], None
-    if player != REF_PLAYER:
-        try:
-            cases = references_match.load_references(demo_id, player)["cases"]
-        except Exception as e:  # noqa: BLE001  (no reference demos, a broken cache: report, keep the page)
-            error = f"{type(e).__name__}: {e}"
-    return death_cost.add_review(deaths, rows, cases, meta["map_name"].removeprefix("de_")), error
+    cases, error, state = reference_cases(demo_id, player, references)
+    return death_cost.add_review(deaths, rows, cases, meta["map_name"].removeprefix("de_")), error, state
 
 
-def match_summary(demo_id: str, player: str = "jkowi", *, review: bool = False) -> dict:
+def with_references(s: dict, references: RefMode = "cache") -> dict:
+    """A match_summary(review=True, references="skip") with each death's short reference filled in
+    (`references` as in reference_cases), and references_error / references_state set. Labels and
+    the death summary do not depend on the references, so only `reference` changes."""
+    cases, error, state = reference_cases(s["demo_id"], s["player"], references)
+    by_death = {(int(c["round"]), int(c["death_tick"])): c for c in cases}
+    map_name = store.read_meta(s["demo_id"])["map_name"].removeprefix("de_")
+    deaths = [d | {"reference": death_cost.death_reference(c, map_name)
+                   if (c := by_death.get((int(d["round"]), int(d["death_tick"])))) else None}
+              for d in s["death_list"]]
+    return s | {"death_list": deaths, "references_error": error, "references_state": state}
+
+
+def match_summary(demo_id: str, player: str = "jkowi", *, review: bool = False, references: RefMode = "build") -> dict:
     """One match as plain data (dict/list/numbers, English keys, no display text).
 
     Source of the API, the Markdown report and the AI coach (the last two via summary_text).
@@ -213,8 +249,9 @@ def match_summary(demo_id: str, player: str = "jkowi", *, review: bool = False) 
     `death_list` is ordered by win probability lost (death_cost.py); `rank` is the priority order
     the AI coach input uses, `cost_rank` the position in this list.
     `review` (API, Markdown report; never the AI coach input): each death also gets its G3 label and
-    its short G5 reference (death_cost G9b), the death summary counts labels and avoidable deaths, and
-    `references_error` says why references are missing (null when they are not).
+    its short G5 reference (death_cost G9b), the death summary counts labels and avoidable deaths,
+    `references_error` says why references are missing (null when they are not) and
+    `references_state` where they came from (reference_cases; `references` picks build / cache / skip).
     """
     demo_id = resolve_demo(demo_id, player)
     meta = store.read_meta(demo_id)
@@ -243,9 +280,9 @@ def match_summary(demo_id: str, player: str = "jkowi", *, review: bool = False) 
             **{k: cost.get((r["round_num"], r["death_tick"]), {}).get(k) for k in death_cost.WP_KEYS},
         })
     deaths = death_cost.order_by_cost(deaths)
-    refs_error = None
+    refs_error, refs_state = None, None
     if review:
-        deaths, refs_error = death_review(demo_id, player, deaths)
+        deaths, refs_error, refs_state = death_review(demo_id, player, deaths, references)
 
     out = {
         "demo_id": demo_id,
@@ -265,6 +302,7 @@ def match_summary(demo_id: str, player: str = "jkowi", *, review: bool = False) 
     }
     if review:
         out["references_error"] = refs_error
+        out["references_state"] = refs_state
     return out
 
 
