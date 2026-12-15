@@ -1,4 +1,4 @@
-"""Entry point: `road-to-donk import|ingest|report|list|coach|ghost|dashboard`."""
+"""Entry point: `road-to-donk import|ingest|report|list|coach|ghost|winprob|dashboard`."""
 
 from __future__ import annotations
 
@@ -116,6 +116,15 @@ def _ghost(args) -> int:
     return 0
 
 
+def _winprob(args) -> int:
+    """Rebuild the win probability table and write the validation report (output/winprob.md)."""
+    from road_to_donk import winprob
+
+    md = winprob.write_report(check_alive=not args.no_alive_check)
+    print(f"{winprob.WINPROB_PATH} rebuilt (WINPROB_VERSION {winprob.WINPROB_VERSION}); {md} written")
+    return 0
+
+
 def _dashboard(args) -> int:
     """The local web app: FastAPI serving the API and the React frontend (built into api/static)."""
     import threading
@@ -173,6 +182,10 @@ def main(argv: list[str] | None = None) -> int:
     pg.add_argument("--player", default="jkowi", choices=sorted(PLAYERS))
     pg.add_argument("--k", type=int, default=3, help="jumlah engagement donk per engagement (default 3)")
     pg.set_defaults(fn=_ghost)
+    pw = sub.add_parser("winprob", help="build the win probability table (data/models/winprob.parquet) "
+                        "and its validation report (output/winprob.md)")
+    pw.add_argument("--no-alive-check", action="store_true", help="skip comparing alive counts with ticks")
+    pw.set_defaults(fn=_winprob)
     sub.add_parser("list", help="daftar demo yang sudah diproses").set_defaults(fn=_list)
     pd = sub.add_parser("dashboard", help="buka aplikasi web lokal (FastAPI + React) di http://127.0.0.1:8502")
     pd.add_argument("--port", type=int, default=8502)
