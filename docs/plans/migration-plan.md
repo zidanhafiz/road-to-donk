@@ -185,6 +185,12 @@ Selesai bila: satu halaman contoh (daftar match) tampil dengan data asli lewat A
 
 Selesai bila: semua fitur halaman Radar replay Streamlit ada; animasi mulus di 1920×1080; nama pemain (input dari demo orang lain) selalu dirender sebagai teks (JSX atau `fillText` canvas), tidak pernah lewat `dangerouslySetInnerHTML`, dan ini ditest. Pengganti test escape `<` di `test_replay.py`, yang hanya relevan untuk HTML Streamlit.
 
+**Hasil 6.3 (15 Des 2026).** Selesai dalam 4 commit, ±1 hari (anggaran 4–5 hari). Kriteria terpenuhi:
+- Paritas fitur dengan halaman Radar replay Streamlit, dicek satu per satu: pemilih pemain/match/ronde (tanpa ronde pisau), caption kematian per ronde, ghost donk (engagement, 3 situasi terdekat, catatan "cukup berbeda", mulai 3 detik sebelum titik sinkron), player (putar/jeda, ±5 dtk, kecepatan, slider, penanda timeline yang bisa diklik, jam ronde, `demo_gototick` yang bisa disalin, keyboard), radar dua lantai, smoke, tembakan, FOV, kill feed, legenda. Test `test_replay_page_gets_what_the_streamlit_page_got` membuktikan datanya sama persis dengan yang dipakai Streamlit (payload replay dengan ghost, byte PNG radar, daftar ronde, caption kematian). Logika player (`web/src/replay/engine.ts`) dicek sekali terhadap `replay_player.html` asli pada 15.000 sampel acak: identik.
+- Animasi mulus: diukur di iframe 1920×1080 pada ronde terberat dari 1301 ronde (payload 798 KB, ronde turnamen donk) dan ronde dengan tembakan terbanyak (304) plus ghost, pada 1× dan 4×: tidak ada frame yang terlewat di monitor ±200 Hz; kerja kode per frame median 0,1 ms, maks 2,9 ms. Radar selalu muat di layar 1080p (tinggi canvas mengikuti posisinya di halaman).
+- Nama pemain hanya dirender sebagai teks: `fillText` di canvas, teks/atribut JSX di DOM, tanpa `dangerouslySetInnerHTML`. Ditest dengan nama `<img src=x onerror=…>` (canvas dan markup server-side).
+- Tambahan dibanding Streamlit: semua pilihan ada di URL (`/replay/<demo>/<ronde>?player=&ghost=&rank=&t=`), jadi tautan dan browser source OBS membuka tampilan yang sama; penanda timeline berupa tombol (bisa keyboard); setelah tab disembunyikan replay lanjut, tidak meloncat.
+
 ### 6.4 Review match + AI coach (±2–3 hari)
 - Ringkasan metrik match vs match lain vs donk, tabel ronde, kematian bertag urut prioritas, tautan ke replay di tick kematian.
 - Bagian AI coach: tampilkan cache; tombol buat review menampilkan perkiraan biaya (`COACH_COST_HINT`) dan meminta konfirmasi sebelum `POST`.
@@ -230,7 +236,7 @@ Selesai bila: orang lain bisa clone, isi konfigurasi, import demonya sendiri, da
 |---|---|---|
 | Proses API idle | < 300 MB RAM (terukur 77 MB; ±315 MB setelah pemakaian berat) | Tidak memuat `ticks`/`pairs` utuh; tabel gabungan kecil boleh di-cache |
 | Respons halaman (selain replay) | < 200 ms | Tabel gabungan ±170 KB, dibaca Polars dalam milidetik; hasil olahan (mis. `match_table`, `kills_per_match`) di-cache dengan kunci `data_version()` |
-| Payload replay | satu ronde per request, target ±1–2 MB (terukur median 220 KB, maks 469 KB) | `scan_parquet` + filter ronde + 16 Hz seperti sekarang; kirim kolom sebagai array, bukan objek per titik; gambar radar terpisah dan di-cache browser |
+| Payload replay | satu ronde per request, target ±1–2 MB (terukur 6.1: median 220 KB, maks 469 KB untuk ronde jkowi; 6.3: maks 798 KB dari 1301 ronde termasuk turnamen donk) | `scan_parquet` + filter ronde + 16 Hz seperti sekarang; kirim kolom sebagai array, bukan objek per titik; gambar radar terpisah dan di-cache browser |
 | Ingest | satu demo per proses anak, tidak paralel | Puncak 7,6–13 GB committed di proses anak (terukur 6.1), dilepas saat selesai |
 | Frontend | animasi replay mulus di 1080p; bundle awal < 200 KB gzip (6.2: 118 KB) | Canvas 2D + `requestAnimationFrame`; tidak perlu WebGL; halaman berat dimuat lazy bila perlu |
 | Disk | usulan: simpan `.zst` saja setelah ingest (bagian 7) | Pipeline sudah dekompresi sesuai kebutuhan |

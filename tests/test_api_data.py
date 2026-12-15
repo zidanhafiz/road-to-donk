@@ -66,6 +66,49 @@ def test_ghosts_and_replay(client, matches):
               + "/ghosts?player=donk") == []
 
 
+def test_replay_page_gets_what_the_streamlit_page_got(client, matches):
+    """Phase 6.3 parity: the React Replay page is fed the same data as the Streamlit Radar replay page."""
+    import base64
+    import json
+
+    import polars as pl
+
+    from road_to_donk import store
+    from road_to_donk.replay import build_payload
+
+    demo = matches[0]["demo_id"]
+    ghosts = ok(client, f"/api/matches/{demo}/ghosts")
+    if not ghosts:
+        pytest.skip("no ghost options in the newest match")
+    g = max(ghosts, key=lambda r: r["rank"])  # not just rank 1
+    rnd, tick_rate = g["round_num"], store.read_meta(demo)["tick_rate"]
+    start = g["first_seen_tick"] - round(3 * tick_rate)  # what both pages start from with a ghost
+
+    api = ok(client, f"/api/replay/{demo}/{rnd}?start={start}&ghost_query={g['query_id']}&ghost_rank={g['rank']}")
+    row = next(r for r in views.ghost_rows(demo, "jkowi") if r["query_id"] == g["query_id"] and r["rank"] == g["rank"])
+    old = json.loads(json.dumps(build_payload(demo, rnd, "jkowi", start, ghost=row)))  # Streamlit's payload
+    radar, radar_lower = old.pop("radar"), old.pop("radar_lower")
+    assert api.pop("has_lower") == (radar_lower is not None)
+    assert api == old
+
+    # radar images: the same PNG bytes the Streamlit player embedded
+    png = client.get(f"/api/maps/{old['map']}/radar.png")
+    assert png.content == base64.b64decode(radar)
+    if radar_lower:
+        assert client.get(f"/api/maps/{old['map']}/radar.png?lower=true").content == base64.b64decode(radar_lower)
+
+    # round picker: Streamlit listed rounds.parquet without knife rounds
+    detail = ok(client, f"/api/matches/{demo}")
+    knife_free = pl.read_parquet(store.demo_dir(demo) / "rounds.parquet").filter(~pl.col("is_knife_round"))
+    assert [r["round_num"] for r in detail["rounds"]] == knife_free["round_num"].to_list()
+
+    # death captions: Streamlit showed every death of the player in the round, with killer and tags
+    D = views.deaths().filter((pl.col("demo_id") == demo) & (pl.col("player") == "jkowi"))
+    want = sorted((r["round_num"], r["killer"] or r["killer_weapon"], tuple(r["tags"])) for r in D.iter_rows(named=True))
+    got = sorted((d["round"], d["killer"] or d["killer_weapon"], tuple(d["tags"])) for d in detail["deaths"])
+    assert got == want
+
+
 def test_not_found_and_unknown_ids(client, matches):
     demo = matches[0]["demo_id"]
     donk_only = next(m["demo_id"] for m in ok(client, "/api/matches?player=donk")["matches"]
