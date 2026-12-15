@@ -249,10 +249,15 @@ DECISION_MIN_LEAD_SECONDS = 1.0
 REF_NO_CONTACT_SECONDS = 1.5
 CHOICE_HORIZON_SECONDS = 4.0  # the choice is read from what the player does in this window
 OUTCOME_HORIZON_SECONDS = 10.0  # win probability change, survival, kills and damage over this window
-REF_K = 60  # nearest candidates kept per decision point (one per demo, round and player)
+REF_K = 60  # nearest candidates WITH contact kept per decision point (one per demo, round and player)
+# The per-choice table compares only candidates that had a contact in the choice window, like the
+# player's own cases (deaths). Only ~19% of safe pro moments have one, so the REF_K are taken from a
+# larger pool: the REF_POOL_K nearest safe candidates within REF_MAX_DISTANCE (one per demo, round
+# and player). The whole pool also feeds the avoidance line (share of similar moments without contact).
+REF_POOL_K = 500
 REF_MAX_DISTANCE = 2.5  # L1: candidates farther than this (weighted distance) are not similar
 REF_L2_POS_FACTOR = 2.0  # L2: position scale times this (wider position radius), same max distance
-REF_MIN_CASES = 15  # fewer similar cases than this: "not enough similar cases", no suggestion
+REF_MIN_CASES = 15  # fewer similar cases with contact than this: "not enough similar cases", no suggestion
 REF_MIN_PER_CHOICE = 5  # a choice needs this many cases to be suggested
 REF_BOOTSTRAP = 2000  # bootstrap resamples for the mean win probability change
 REF_CI = 0.90  # two-sided interval; "clearly better" = interval of the difference entirely above 0

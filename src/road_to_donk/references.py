@@ -26,11 +26,18 @@ CANDIDATES
     alive_own, alive_enemy / GHOST_ALIVE_SCALE; team_equip / GHOST_EQUIP_SCALE;
     util_he, util_flash, util_smoke, util_fire / GHOST_UTIL_SCALE;
     mates_near, enemies_known / SNAPSHOT_KNOWN_SCALE.
-  Kept: the REF_K nearest with distance <= REF_MAX_DISTANCE, at most one per (demo, round, player)
-  (its nearest snapshot), so one long moment does not dominate.
-  Levels: L1 pos_scale = GHOST_POS_SCALE. L2 (when L1 has fewer than REF_MIN_CASES): pos_scale times
-  REF_L2_POS_FACTOR, i.e. a wider position radius at the same max distance. L3 (cross-map, abstract
-  situation without position) is not built yet.
+  Pool: the REF_POOL_K nearest with distance <= REF_MAX_DISTANCE, at most one per (demo, round,
+  player) (its nearest snapshot), so one long moment does not dominate.
+  Conditioned on contact: the player's cases always end in a contact (they are deaths), while most
+  safe pro moments have none, and without contact every choice looks safe (Δwp ~0, ~90% survival).
+  So the per-choice table and the suggestion use only pool candidates that HAD a contact in their
+  choice window (the same contact as in CHOICE: two-way spotted flag, or death), the REF_K nearest of
+  them. The question becomes "how to take this fight", not "fight or no fight". The rest of the pool
+  only feeds the avoidance line (AGGREGATION). Contact in the window is precomputed per candidate
+  with `contact_in_window` (equal to classify_choice finding a contact).
+  Levels: L1 pos_scale = GHOST_POS_SCALE. L2 (when L1 has fewer than REF_MIN_CASES candidates with
+  contact): pos_scale times REF_L2_POS_FACTOR, i.e. a wider position radius at the same max distance.
+  L3 (cross-map, abstract situation without position) is not built yet.
 
 CHOICE (what a player did in [t0, t0 + CHOICE_HORIZON_SECONDS]; samples every REF_SAMPLE_STEP ticks)
   contact  the first sample after t0 where the player has contact (an alive enemy's spotted_mask has
@@ -62,13 +69,16 @@ OUTCOME (window (t0, t0 + OUTCOME_HORIZON_SECONDS])
   kill       the player killed an enemy in the window; damage = health damage dealt to enemies
   round_won  the player's team won the round
 
-AGGREGATION AND SUGGESTION
+AGGREGATION AND SUGGESTION (over the candidates with contact, see CANDIDATES)
   Per choice: n, share, mean wp_delta with a bootstrap REF_CI interval, survival, kill and round-win
   rates. Fewer than REF_MIN_CASES cases in total: "not_enough". Otherwise the best choice is the one
   with the highest mean wp_delta among choices with n >= REF_MIN_PER_CHOICE. It is suggested
   ("suggest") when the bootstrap REF_CI interval of (its mean - the mean of the player's own choice)
   lies entirely above 0; when the own choice has fewer than REF_MIN_PER_CHOICE cases, the comparison is
   against all other cases. Otherwise "no_clear" (also when the own choice is the best one).
+  Avoidance line (context only, never a suggestion): over the whole pool at the level used, with and
+  without contact: the share of candidates without a contact in the choice window, and their mean
+  wp_delta and survival (beside the same for those with contact).
 """
 
 from __future__ import annotations
@@ -85,7 +95,7 @@ from road_to_donk.config import (
     HOLD_MAX_SPEED, HOLD_RADIUS, OUTCOME_HORIZON_SECONDS, RADAR_MEMORY_SECONDS,
     REF_BOOTSTRAP, REF_CI, REF_HINDSIGHT_UNITS, REF_K, REF_L2_POS_FACTOR, REF_MATE_CONTACT_SECONDS,
     REF_MAX_DISTANCE, REF_MIN_CASES, REF_MIN_PER_CHOICE, REF_MOVING_WINDOW_SECONDS, REF_NO_CONTACT_SECONDS,
-    REF_SAMPLE_STEP,
+    REF_POOL_K, REF_SAMPLE_STEP,
     REF_TRADE_UNITS, SNAPSHOT_KNOWN_SCALE,
 )
 
@@ -145,7 +155,11 @@ def features(df: pl.DataFrame, pos_scale: float = GHOST_POS_SCALE) -> np.ndarray
 
 
 class Pool:
-    """Candidate snapshots (already filtered with `safe`), grouped by map, side and bomb status."""
+    """Candidate snapshots (already filtered with `safe`), grouped by map, side and bomb status.
+
+    `similar` needs a boolean column `contact`: contact in the candidate's choice window
+    (`contact_in_window`).
+    """
 
     def __init__(self, candidates: pl.DataFrame):
         self.df = candidates
@@ -171,12 +185,19 @@ class Pool:
         return (sub[keep].with_columns(pl.Series("distance", d[keep]))
                 .unique(CASE_KEY, keep="first", maintain_order=True).head(k))
 
-    def similar(self, query: dict) -> tuple[pl.DataFrame, str]:
-        """L1 candidates, or L2 when L1 has fewer than REF_MIN_CASES (L3 not built: stays at L2)."""
-        c = self.nearest(query)
-        if c.height >= REF_MIN_CASES:
-            return c, "L1"
-        return self.nearest(query, pos_scale=GHOST_POS_SCALE * REF_L2_POS_FACTOR), "L2"
+    def similar(self, query: dict, *, pool_k: int = REF_POOL_K, k: int = REF_K) -> tuple[pl.DataFrame, pl.DataFrame, str]:
+        """(with_contact, pool, level) for a query snapshot (module docstring, CANDIDATES).
+
+        pool: up to pool_k nearest within REF_MAX_DISTANCE, one per (demo, round, player);
+        with_contact: the k nearest of the pool with a contact in the choice window. L1, or L2 when
+        L1 has fewer than REF_MIN_CASES with contact (L3 not built: stays at L2).
+        """
+        for level, scale in (("L1", GHOST_POS_SCALE), ("L2", GHOST_POS_SCALE * REF_L2_POS_FACTOR)):
+            pool = self.nearest(query, k=pool_k, pos_scale=scale)
+            hit = pool.filter(pl.col("contact")).head(k)
+            if hit.height >= REF_MIN_CASES:
+                break
+        return hit, pool, level
 
 
 # --- Dense track of one demo (for choices and hindsight) -----------------------------------------
@@ -265,6 +286,29 @@ def build_track(ticks: pl.DataFrame, slots: dict[int, int], tick_rate: float, st
 def _window(tr: Track, i0: int, seconds: float) -> np.ndarray:
     idx = np.arange(i0, tr.index(tr.tk[i0] + seconds * tr.tick_rate) + 1)
     return idx[tr.rnd[idx] == tr.rnd[i0]]
+
+
+def contact_in_window(tr: Track, steamids, ticks, horizon: float = CHOICE_HORIZON_SECONDS) -> np.ndarray:
+    """For each (player, t0): a contact in the choice window, as classify_choice finds it.
+
+    Same window as classify_choice (samples after t0's sample, up to the horizon, same round) and the
+    same contact (own two-way contact, or not alive), vectorized with cumulative sums over the track.
+    Raises KeyError for a player not in the track.
+    """
+    steamids = np.asarray(steamids, dtype=np.uint64)
+    ticks = np.asarray(ticks, dtype=np.float64)
+    cols = np.searchsorted(tr.players, steamids)
+    if len(cols) and ((cols >= len(tr.players)) | (tr.players[np.minimum(cols, len(tr.players) - 1)] != steamids)).any():
+        raise KeyError("player not in track")
+    T = len(tr.tk)
+    hit = tr.contact | ~tr.alive
+    cum = np.vstack([np.zeros((1, hit.shape[1]), dtype=np.int64), np.cumsum(hit, axis=0, dtype=np.int64)])
+    ends = np.append(np.flatnonzero(np.diff(tr.rnd) != 0), T - 1)  # last sample of each run of one round
+    run_end = ends[np.searchsorted(ends, np.arange(T))]
+    i0 = np.maximum(np.searchsorted(tr.tk, ticks, side="right") - 1, 0)
+    ih = np.maximum(np.searchsorted(tr.tk, tr.tk[i0] + horizon * tr.tick_rate, side="right") - 1, 0)
+    i1 = np.minimum(ih, run_end[i0])
+    return (cum[i1 + 1, cols] - cum[i0 + 1, cols]) > 0
 
 
 def nearest_enemy_xy(tr: Track, p: int, i: int) -> np.ndarray | None:
@@ -410,6 +454,26 @@ def aggregate(cases: pl.DataFrame) -> pl.DataFrame:
         pl.Series("ci_lo", [c[0] for c in ci]), pl.Series("ci_hi", [c[1] for c in ci]),
     ).select("choice", "n", "share", "wp_delta", "ci_lo", "ci_hi", "survived", "kill", "round_won", "n_donk"
              ).sort(["n", "wp_delta"], descending=True)
+
+
+def avoidance(pool: pl.DataFrame) -> dict:
+    """Avoidance line from the whole pool, with and without contact (context, never a suggestion).
+
+    pool: one row per pool candidate with contact (bool), wp_delta and survived. Returns n, n_avoided
+    (no contact in the choice window), share, and mean wp_delta / survival of the avoiders and of
+    those with contact (None when the group is empty).
+    """
+    def stats(df: pl.DataFrame) -> tuple[float | None, float | None]:
+        if df.is_empty():
+            return None, None
+        return float(df["wp_delta"].mean()), float(df["survived"].cast(pl.Float64).mean())
+
+    n = pool.height
+    no = pool.filter(~pl.col("contact")) if n else pool
+    yes = pool.filter(pl.col("contact")) if n else pool
+    (wp, sv), (wp_c, sv_c) = stats(no), stats(yes)
+    return {"n": n, "n_avoided": no.height, "share": no.height / n if n else None,
+            "wp_delta": wp, "survived": sv, "wp_delta_contact": wp_c, "survived_contact": sv_c}
 
 
 def suggest(cases: pl.DataFrame, own_choice: str) -> dict:

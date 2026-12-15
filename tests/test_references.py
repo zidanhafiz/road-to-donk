@@ -59,7 +59,8 @@ def _snap(**kw):
     row = {"demo_id": "d1", "round_num": 1, "tick": 0, "steamid": 1, "map": "mirage", "side": "CT",
            "bomb_planted": 0, "x": 0.0, "y": 0.0, "z": 0.0, "speed": 0.0, "since_contact": None, "clock": 30.0,
            "alive_own": 5, "alive_enemy": 5, "team_equip": 4500.0, "util_he": 0, "util_flash": 1,
-           "util_smoke": 1, "util_fire": 0, "mates_near": 1, "enemies_known": 0, "source": "pro"}
+           "util_smoke": 1, "util_fire": 0, "mates_near": 1, "enemies_known": 0, "source": "pro",
+           "contact": True}
     row.update(kw)
     return row
 
@@ -92,10 +93,29 @@ def test_nearest_groups_dedupes_and_caps_distance():
 def test_similar_widens_to_l2():
     # REF_MIN_CASES players 600 u away: too far for L1 (distance 2 * ... > max), inside L2
     rows = [_snap(steamid=i, x=900.0) for i in range(REF_MIN_CASES)]
-    c, level = ref.Pool(_frame(rows)).similar(_snap())
-    assert level == "L2" and c.height == REF_MIN_CASES
-    c, level = ref.Pool(_frame([_snap(steamid=i, x=30.0) for i in range(REF_MIN_CASES)])).similar(_snap())
+    c, pool, level = ref.Pool(_frame(rows)).similar(_snap())
+    assert level == "L2" and c.height == REF_MIN_CASES and pool.height == REF_MIN_CASES
+    c, _, level = ref.Pool(_frame([_snap(steamid=i, x=30.0) for i in range(REF_MIN_CASES)])).similar(_snap())
     assert level == "L1"
+
+
+def test_similar_keeps_the_nearest_with_contact_and_widens_on_contact_count():
+    # L1: many close candidates, but fewer than REF_MIN_CASES with contact; L2 adds far ones with contact
+    close = [_snap(steamid=i, x=30.0, contact=i < REF_MIN_CASES - 1) for i in range(40)]
+    far = [_snap(steamid=100 + i, x=900.0) for i in range(5)]
+    c, pool, level = ref.Pool(_frame(close + far)).similar(_snap())
+    assert level == "L2" and c["contact"].all() and c.height == REF_MIN_CASES - 1 + 5
+    assert pool.height == 45 and (~pool["contact"]).sum() == 40 - (REF_MIN_CASES - 1)
+    # pool_k caps the pool before the contact filter; k caps the contact set
+    rows = [_snap(steamid=i, x=float(i), contact=i % 2 == 0) for i in range(60)]
+    c, pool, level = ref.Pool(_frame(rows)).similar(_snap(), pool_k=40, k=REF_MIN_CASES)
+    assert level == "L1" and pool.height == 40 and c.height == REF_MIN_CASES
+    assert c["steamid"].to_list() == list(range(0, 2 * REF_MIN_CASES, 2))  # nearest first
+    # one per (demo, round, player) before the contact filter: the nearest snapshot decides
+    rows = [_snap(steamid=i, x=10.0, contact=False) for i in range(REF_MIN_CASES)] + \
+           [_snap(steamid=i, tick=32, x=20.0, contact=True) for i in range(REF_MIN_CASES)]
+    c, pool, _ = ref.Pool(_frame(rows)).similar(_snap())
+    assert c.height == 0 and pool.height == REF_MIN_CASES
 
 
 # --- Track and choice ----------------------------------------------------------------------------
@@ -195,6 +215,34 @@ def test_choice_window_stops_at_round_end_and_death():
     assert c["contact_tick"] == 20 and c["choice"] == "hold"
 
 
+def _two_rounds(plan):
+    """plan with round 2 from tick 80 on."""
+    return {s: (lambda t, f=plan.get(s, lambda t: {}): {**f(t), "round_num": 1 if t < 80 else 2}) for s in TEAM}
+
+
+@pytest.mark.parametrize("plan", [
+    {E1: seen_from(40)},  # P1 spotted from 40
+    {P1: lambda t: {"health": 0} if t >= 100 else {}},  # P1 dies at 100
+    {E2: lambda t: {"spotted_mask": _bit(P2)} if 30 <= t < 50 else {}},  # P2 sees E2 for a while, P1 never
+    _two_rounds({E1: seen_from(90)}),  # contact only in the next round
+    {P1: lambda t: {"spotted_mask": _bit(E2)} if t in (70, 71) else {}},  # E2 sees P1 briefly
+])
+def test_contact_in_window_matches_classify_choice(plan):
+    tr = _track(plan)
+    t0s = np.arange(0, 161, 3)
+    for sid in (P1, P2):
+        fast = ref.contact_in_window(tr, np.full(len(t0s), sid, dtype=np.uint64), t0s)
+        slow = [ref.classify_choice(tr, sid, int(t))["contact_tick"] is not None for t in t0s]
+        assert fast.tolist() == slow
+    with pytest.raises(KeyError):
+        ref.contact_in_window(tr, [BASE + 99], [0])
+
+
+def test_contact_in_window_round_boundary():
+    tr = _track(_two_rounds({E1: seen_from(90)}))
+    assert ref.contact_in_window(tr, [P1, P1], [60, 80]).tolist() == [False, True]
+
+
 # --- Outcome -------------------------------------------------------------------------------------
 
 def test_outcome():
@@ -227,6 +275,18 @@ def test_aggregate():
     h = a.row(0, named=True)
     assert h["n"] == 3 and h["share"] == 0.75 and h["wp_delta"] == pytest.approx(0.2)
     assert h["ci_lo"] <= 0.2 <= h["ci_hi"]
+
+
+def test_avoidance_line():
+    pool = pl.DataFrame({"contact": [False, False, False, True], "wp_delta": [0.02, 0.0, 0.04, -0.3],
+                         "survived": [True, True, False, False]})
+    a = ref.avoidance(pool)
+    assert a["n"] == 4 and a["n_avoided"] == 3 and a["share"] == 0.75
+    assert a["wp_delta"] == pytest.approx(0.02) and a["survived"] == pytest.approx(2 / 3)
+    assert a["wp_delta_contact"] == pytest.approx(-0.3) and a["survived_contact"] == 0.0
+    empty = ref.avoidance(pool.clear())
+    assert empty["n"] == 0 and empty["share"] is None and empty["wp_delta"] is None
+    assert ref.avoidance(pool.filter(pl.col("contact")))["survived"] is None
 
 
 def test_suggest_not_enough():
