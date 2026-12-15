@@ -30,14 +30,21 @@ def _ingest(args) -> int:
 
 
 def _report(args) -> int:
-    from road_to_donk.report import build_report
-
-    tabs = build_report()
     pl.Config.set_tbl_cols(20)
     pl.Config.set_tbl_width_chars(200)
+    if args.match:
+        from road_to_donk.match_report import build_match_report
+
+        print(f"{build_match_report(args.match, player=args.player)} dibuat")
+        return 0
+    from road_to_donk.benchmark import Filters
+    from road_to_donk.report import build_report
+
+    tabs = build_report(filters=Filters(map=args.map, weapon=args.weapon, appear=args.appear))
     print(tabs["overview"])
     print(tabs["mechanics_per_group"])
-    print("output/summary.md diperbarui")
+    print(tabs["death_tags"])
+    print(f"{tabs['_path']} diperbarui")
     return 0
 
 
@@ -71,7 +78,13 @@ def main(argv: list[str] | None = None) -> int:
     pi.add_argument("--force", action="store_true", help="proses ulang meski sudah ada")
     pi.set_defaults(fn=_ingest)
 
-    sub.add_parser("report", help="buat ulang output/ dari data/").set_defaults(fn=_report)
+    pr = sub.add_parser("report", help="buat ulang output/ dari data/, atau review satu match")
+    pr.add_argument("--match", help="demo_id (boleh awalannya) atau 'latest': tulis output/match/<demo_id>.md")
+    pr.add_argument("--player", default="jkowi", choices=sorted(PLAYERS), help="pemain untuk --match")
+    pr.add_argument("--map", help="filter report gabungan, mis. mirage")
+    pr.add_argument("--weapon", choices=["rifle", "sniper", "pistol", "smg", "heavy"], help="filter kelas senjata")
+    pr.add_argument("--appear", choices=["crosshair", "edge"], help="filter appear_type")
+    pr.set_defaults(fn=_report)
     sub.add_parser("list", help="daftar demo yang sudah diproses").set_defaults(fn=_list)
 
     args = ap.parse_args(argv)

@@ -15,7 +15,9 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import polars as pl  # noqa: E402
 
+from road_to_donk import benchmark as bm  # noqa: E402
 from road_to_donk import store  # noqa: E402
+from road_to_donk.benchmark import Filters  # noqa: E402
 from road_to_donk.config import APPEAR_EDGE_DEG, OUTPUT_DIR  # noqa: E402
 
 # Palet dataviz, slot kategori tetap (validasi all-pairs untuk 3 slot pertama).
@@ -34,67 +36,9 @@ DEFINITIONS = f"""## Definisi
 - **Engaged**: pemain menembak ke musuh itu atau memberi damage. Ini set analisis untuk metrik mekanik.
 - **appear_type**: `crosshair` bila musuh muncul <= {APPEAR_EDGE_DEG:g} deg horizontal dari crosshair,
   selain itu `edge`. Crosshair error resmi hanya dihitung dari `crosshair`.
+- **weapon_class**: kelas senjata tembakan pertama (atau damage pertama): rifle, sniper, pistol, smg, heavy.
 - Angka milidetik adalah perkiraan sudut pandang server, bukan reaction time.
 """
-
-
-def _group(df: pl.DataFrame) -> pl.DataFrame:
-    return df.with_columns(
-        pl.when(pl.col("player") == "donk")
-        .then(pl.concat_str(pl.lit("donk "), pl.when(pl.col("source") == "pro").then(pl.lit("pro")).otherwise(pl.lit("FACEIT"))))
-        .otherwise(pl.col("player"))
-        .alias("group")
-    )
-
-
-def _order(df: pl.DataFrame, by: list[str]) -> pl.DataFrame:
-    rank = {g: i for i, g in enumerate(GROUPS)}
-    return df.with_columns(pl.col("group").replace_strict(rank, default=99).alias("_o")).sort(["_o", *by[1:]]).drop("_o")
-
-
-def overview(A: pl.DataFrame) -> pl.DataFrame:
-    return _order(A.group_by("group").agg(
-        pl.col("demo_id").n_unique().alias("demo"),
-        pl.len().alias("engagement"),
-        pl.col("engaged").sum().alias("engaged"),
-        (pl.col("appear_type") == "edge").mean().mul(100).round(0).alias("pct_edge_semua"),
-        (pl.col("appear_type") == "edge").filter("engaged").mean().mul(100).round(0).alias("pct_edge_engaged"),
-        (pl.col("outcome") == "win").filter("engaged").mean().mul(100).round(0).alias("pct_menang_engaged"),
-    ), ["group"])
-
-
-def mechanics(A: pl.DataFrame, by: list[str]) -> pl.DataFrame:
-    E = A.filter("engaged")
-    xh = pl.col("crosshair_err_deg")
-    return _order(E.group_by(by).agg(
-        pl.len().alias("engaged"),
-        xh.drop_nulls().len().alias("n_xh"),
-        xh.median().round(1).alias("xh_med_deg"),
-        xh.quantile(0.75).round(1).alias("xh_p75_deg"),
-        (xh.drop_nulls() < 5).mean().mul(100).round(0).alias("pct_xh_lt5"),
-        pl.col("ttd_ms").drop_nulls().len().alias("n_ttd"),
-        pl.col("ttd_ms").median().round(0).alias("ttd_med_ms"),
-        pl.col("tts_ms").drop_nulls().len().alias("n_tts"),
-        pl.col("tts_ms").median().round(0).alias("tts_med_ms"),
-        pl.col("speed_first_shot").median().round(0).alias("speed_shot_med"),
-        pl.col("accurate_speed").drop_nulls().len().alias("n_acc"),
-        pl.col("accurate_speed").mean().mul(100).round(0).alias("pct_acc_speed"),
-    ), by)
-
-
-def spotted(A: pl.DataFrame) -> pl.DataFrame:
-    x = pl.col("spot_minus_seen_ms")
-    return _order(A.filter(x.is_not_null()).group_by("group").agg(
-        pl.len().alias("n_ada_spotted"),
-        x.quantile(0.25).alias("p25_ms"), x.median().alias("med_ms"), x.quantile(0.75).alias("p75_ms"),
-        (x > 0).mean().mul(100).round(0).alias("pct_spotted_lebih_telat"),
-    ), ["group"])
-
-
-def md(df: pl.DataFrame) -> str:
-    lines = ["| " + " | ".join(df.columns) + " |", "|" + "---|" * len(df.columns)]
-    lines += ["| " + " | ".join("" if v is None else str(v) for v in row) + " |" for row in df.iter_rows()]
-    return "\n".join(lines)
 
 
 def _style() -> None:
@@ -164,28 +108,46 @@ def charts(A: pl.DataFrame, out: Path) -> list[str]:
     return files + ["comparison_overview.png"]
 
 
-def build_report(out: Path = OUTPUT_DIR) -> dict[str, pl.DataFrame]:
+def build_report(out: Path = OUTPUT_DIR, filters: Filters = Filters()) -> dict[str, pl.DataFrame]:
     out.mkdir(exist_ok=True)
-    A = _group(store.load_combined())
+    A = filters.apply(bm.with_group(store.load_combined()))
+    D = bm.with_group(store.load_deaths())
+    if filters.map:
+        D = D.filter(pl.col("map") == filters.map.removeprefix("de_"))
+    X = store.load_matches()
     tabs = {
-        "overview": overview(A),
-        "mechanics_per_group": mechanics(A, ["group"]),
-        "mechanics_per_map": mechanics(A, ["group", "map"]),
-        "mechanics_per_appear": mechanics(A, ["group", "appear_type"]),
-        "spotted_vs_raycast": spotted(A),
+        "overview": bm.overview(A, D),
+        "mechanics_per_group": bm.mechanics(A, ["group"]),
+        "mechanics_per_weapon": bm.mechanics(A, ["group", "weapon_class"]),
+        "mechanics_per_appear": bm.mechanics(A, ["group", "appear_type"]),
+        "mechanics_per_map": bm.mechanics(A, ["group", "map"]),
+        "death_tags": bm.death_rates(D, ["group"]),
+        "trend_jkowi": bm.trend(A, D, X),
+        "spotted_vs_raycast": bm.spotted(A),
     }
-    for name, df in tabs.items():
-        df.write_csv(out / f"{name}.csv")
-    (out / "summary.md").write_text(
-        "# jkowi vs donk\n\n" + DEFINITIONS +
-        "\n## Ringkasan (semua engagement)\n\n" + md(tabs["overview"]) +
+    filtered = filters != Filters()
+    if not filtered:
+        for name, df in tabs.items():
+            df.write_csv(out / f"{name}.csv")
+    target = out / ("summary_filter.md" if filtered else "summary.md")
+    target.write_text(
+        f"# jkowi vs donk ({filters.describe()})\n\n" + DEFINITIONS +
+        "\n## Ringkasan\n\n" + bm.md(tabs["overview"]) +
         "\n\n## Mekanik (set engaged)\n\nKolom `n_*` = jumlah engagement yang punya nilai metrik itu.\n\n"
-        + md(tabs["mechanics_per_group"]) +
-        "\n\n## Mekanik per appear_type (set engaged)\n\n" + md(tabs["mechanics_per_appear"]) +
-        "\n\n## Mekanik per map (set engaged)\n\n" + md(tabs["mechanics_per_map"]) +
+        + bm.md(tabs["mechanics_per_group"]) +
+        "\n\n## Penyebab kematian (% kematian oleh musuh dengan tag)\n\n"
+        "Definisi tag di `src/road_to_donk/deaths.py`. Satu kematian bisa punya beberapa tag.\n\n"
+        + bm.md(tabs["death_tags"]) +
+        "\n\n## Tren jkowi per match\n\n`match_no` = urutan perkiraan (build game, lalu waktu unduh demo). "
+        "Kolom tag = jumlah kematian dengan tag itu.\n\n" + bm.md(tabs["trend_jkowi"]) +
+        "\n\n## Mekanik per kelas senjata (set engaged)\n\n" + bm.md(tabs["mechanics_per_weapon"]) +
+        "\n\n## Mekanik per appear_type (set engaged)\n\n" + bm.md(tabs["mechanics_per_appear"]) +
+        "\n\n## Mekanik per map (set engaged)\n\n" + bm.md(tabs["mechanics_per_map"]) +
         "\n\n## Flag spotted vs ray-cast (semua engagement yang punya flag spotted)\n\n"
-        "spotted - first_seen (ms); positif = flag spotted lebih telat.\n\n" + md(tabs["spotted_vs_raycast"]) + "\n",
+        "spotted - first_seen (ms); positif = flag spotted lebih telat.\n\n" + bm.md(tabs["spotted_vs_raycast"]) + "\n",
         encoding="utf-8",
     )
-    charts(A, out)
+    if not filtered:
+        charts(A, out)
+    tabs["_path"] = target
     return tabs
