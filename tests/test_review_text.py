@@ -179,11 +179,16 @@ AVOID = {"n": 120, "n_avoided": 90, "share": 0.75, "wp_delta": 0.01, "survived":
          "wp_delta_contact": -0.08, "survived_contact": 0.5}
 
 
-def ref(status, best=None, against=None, diff=None, ci=None, n=47, avoid=AVOID, own="solo_peek"):
+FEW = [*AGG, {"choice": "fall_back", "n": REF_MIN_PER_CHOICE - 1, "share": 0.08, "wp_delta": 0.3, "survived": 1.0},
+       {"choice": "team_peek", "n": 1, "share": 0.02, "wp_delta": -0.1, "survived": 0.0}]
+
+
+def ref(status, best=None, against=None, diff=None, ci=None, n=47, avoid=AVOID, own="solo_peek", level="L1",
+        agg=AGG, hindsight=None):
     return rt.reference_items(
-        own_choice=own, wp_t0=0.46, wp_delta=-0.28, level="L1", n=n, n_donk=12, agg=AGG,
+        own_choice=own, wp_t0=0.46, wp_delta=-0.28, level=level, n=n, n_donk=12, agg=agg,
         suggestion={"status": status, "n": n, "best": best, "against": against, "diff": diff, "diff_ci": ci},
-        avoid=avoid)
+        avoid=avoid, hindsight=hindsight)
 
 
 REFS = [
@@ -198,6 +203,10 @@ REFS = [
     ref("not_enough", n=4, avoid={"n": 30, "n_avoided": 30, "share": 1.0, "wp_delta": 0.0, "survived": 0.95,
                                   "wp_delta_contact": None, "survived_contact": None}),
     ref("not_enough", n=0, avoid={"n": 0, "n_avoided": 0, "share": None}),
+    # L3, rows with few cases (own and other), a killer the team radar knew (now / a while ago)
+    ref("no_clear", "hold", "own", 0.05, (-0.02, 0.12), level="L3", agg=FEW, own="team_peek",
+        hindsight={"killer_known": True, "killer_last_seen_s": 0.3}),
+    ref("not_enough", n=3, level="L3", hindsight={"killer_known": True, "killer_last_seen_s": 4.6}),
 ]
 
 HINDSIGHT = [
@@ -293,9 +302,26 @@ def test_reference_suggestion_and_caveat():
     assert [i["key"] for i in REFS[8]] == ["ref.you_did", "ref.similar", "ref.not_enough"]
 
 
+def test_reference_l3_few_cases_and_known_killer():
+    keys = [i["key"] for i in REFS[9]]
+    assert keys == ["ref.you_did", "ref.killer_radar.now", "ref.similar", "ref.level_l3", "ref.choice_row.other",
+                    "ref.choice_row.other", "ref.choice_row.other", "ref.choice_row.other_few",
+                    "ref.choice_row.own_few", "ref.no_clear.overlap", "ref.avoidance.split", "ref.caveat"]
+    assert not any(i["hindsight"] for i in REFS[9])  # the player knew where the killer was
+    assert REFS[10][1] == rt._item("ref.killer_radar.recent", seconds=5)
+    assert REFS[9][7]["params"]["n"] == REF_MIN_PER_CHOICE - 1
+    assert rt.render(REFS[9][8], "en") == ("peek with a teammate (your choice): 2% of cases (n = 1, few cases), "
+                                           "average −10 pp, survived 0%.")
+    assert rt.known_items({"killer_known": False, "killer_last_seen_s": 12.0}) == []
+    assert rt.known_items(None) == []
+
+
 def test_hindsight_items_are_marked():
     for items in HINDSIGHT:
         assert items and all(i["hindsight"] for i in items)
+    # a killer the team radar knew is not hindsight (reference_items says it)
+    assert "hindsight.killer.known" not in rt.TEMPLATES
+    assert [i["key"] for i in HINDSIGHT[1]] == ["hindsight.radar.all_known"]
     assert [i["key"] for i in HINDSIGHT[0]] == ["hindsight.radar.unknown", "hindsight.unknown_near",
                                                 "hindsight.killer.last_seen"]
     assert HINDSIGHT[0][2]["params"] == {"seconds": 6}
@@ -329,7 +355,7 @@ def test_format_param():
 
 
 def _cases() -> list[dict]:
-    picks = [rt.moment_items(MOMENTS[i]) for i in (0, 1, 3, 6, 21)] + [REFS[0], REFS[3], REFS[6]] + HINDSIGHT[:1]
+    picks = [rt.moment_items(MOMENTS[i]) for i in (0, 1, 3, 6, 21)] + [REFS[0], REFS[3], REFS[6], REFS[9]] + HINDSIGHT[:1]
     picks += [rounds_items()[0], rounds_items()[5]]
     items = [i for p in picks for i in p] + [rt._item("ref.similar", n=1234, n_donk=0, level="L2")]
     return [{"item": i, **{lang: rt.render(i, lang) for lang in rt.LANGS}} for i in items]

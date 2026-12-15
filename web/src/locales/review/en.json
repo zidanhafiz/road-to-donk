@@ -106,10 +106,17 @@
   },
   "ref": {
     "you_did": "What you did: $t(enum.choice.{{choice}}). Win chance {{wp_before_pct}}% → {{wp_after_pct}}% over the next {{horizon_s}} s.",
+    "killer_radar": {
+      "now": "Your killer was on your team's radar at the decision point.",
+      "recent": "Your killer was on your team's radar at the decision point (last spotted {{seconds}} s before)."
+    },
     "similar": "Similar situations that also led to a fight: {{n}} (donk: {{n_donk}}), matched on $t(enum.level.{{level}}).",
+    "level_l3": "This map had too few similar spots, so these cases come from every map and match only the situation (time, players alive, money, grenades, teammates nearby, enemies on radar), not the position.",
     "choice_row": {
       "other": "$t(enum.choice.{{choice}}): {{share_pct}}% of cases (n = {{n}}), average {{delta_pp}} pp, survived {{survived_pct}}%.",
-      "own": "$t(enum.choice.{{choice}}) (your choice): {{share_pct}}% of cases (n = {{n}}), average {{delta_pp}} pp, survived {{survived_pct}}%."
+      "own": "$t(enum.choice.{{choice}}) (your choice): {{share_pct}}% of cases (n = {{n}}), average {{delta_pp}} pp, survived {{survived_pct}}%.",
+      "other_few": "$t(enum.choice.{{choice}}): {{share_pct}}% of cases (n = {{n}}, few cases), average {{delta_pp}} pp, survived {{survived_pct}}%.",
+      "own_few": "$t(enum.choice.{{choice}}) (your choice): {{share_pct}}% of cases (n = {{n}}, few cases), average {{delta_pp}} pp, survived {{survived_pct}}%."
     },
     "suggest": {
       "vs_own": "What usually worked here: $t(enum.choice.{{best}}). In similar cases it averaged {{diff_pp}} pp win chance compared with your choice ({{ci_pct}}% interval {{ci_lo_pp}} to {{ci_hi_pp}}).",
@@ -141,7 +148,6 @@
     },
     "unknown_near": "Of those, within {{radius_u}} units of where the fight happened: {{near}}.",
     "killer": {
-      "known": "Your killer was on your team's radar at the decision point.",
       "last_seen": "Your killer was off the radar then (last seen {{seconds}} s earlier).",
       "never": "Your team had not seen your killer yet this round."
     }

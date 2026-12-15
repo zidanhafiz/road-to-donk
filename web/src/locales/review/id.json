@@ -106,10 +106,17 @@
   },
   "ref": {
     "you_did": "Yang kamu lakukan: $t(enum.choice.{{choice}}). Peluang menang {{wp_before_pct}}% → {{wp_after_pct}}% dalam {{horizon_s}} dtk berikutnya.",
+    "killer_radar": {
+      "now": "Pembunuhmu sudah ada di radar timmu saat mengambil keputusan.",
+      "recent": "Pembunuhmu sudah ada di radar timmu saat mengambil keputusan (terakhir terlihat {{seconds}} dtk sebelumnya)."
+    },
     "similar": "Situasi serupa yang juga berujung duel: {{n}} (donk: {{n_donk}}), dicocokkan dari $t(enum.level.{{level}}).",
+    "level_l3": "Posisi serupa di map ini terlalu sedikit, jadi kasus ini diambil dari semua map dan hanya dicocokkan dari situasinya (waktu, jumlah pemain hidup, uang, granat, rekan di dekatmu, musuh di radar), bukan posisinya.",
     "choice_row": {
       "other": "$t(enum.choice.{{choice}}): {{share_pct}}% kasus (n = {{n}}), rata-rata {{delta_pp}} poin, selamat {{survived_pct}}%.",
-      "own": "$t(enum.choice.{{choice}}) (pilihanmu): {{share_pct}}% kasus (n = {{n}}), rata-rata {{delta_pp}} poin, selamat {{survived_pct}}%."
+      "own": "$t(enum.choice.{{choice}}) (pilihanmu): {{share_pct}}% kasus (n = {{n}}), rata-rata {{delta_pp}} poin, selamat {{survived_pct}}%.",
+      "other_few": "$t(enum.choice.{{choice}}): {{share_pct}}% kasus (n = {{n}}, kasusnya sedikit), rata-rata {{delta_pp}} poin, selamat {{survived_pct}}%.",
+      "own_few": "$t(enum.choice.{{choice}}) (pilihanmu): {{share_pct}}% kasus (n = {{n}}, kasusnya sedikit), rata-rata {{delta_pp}} poin, selamat {{survived_pct}}%."
     },
     "suggest": {
       "vs_own": "Yang biasanya berhasil di sini: $t(enum.choice.{{best}}). Di situasi serupa, rata-ratanya {{diff_pp}} poin peluang menang dibanding pilihanmu (interval {{ci_pct}}%: {{ci_lo_pp}} sampai {{ci_hi_pp}}).",
@@ -141,7 +148,6 @@
     },
     "unknown_near": "Dari mereka, yang berada dalam {{radius_u}} unit dari tempat duel: {{near}}.",
     "killer": {
-      "known": "Pembunuhmu sudah ada di radar timmu saat mengambil keputusan.",
       "last_seen": "Pembunuhmu tidak ada di radar saat itu (terakhir terlihat {{seconds}} dtk sebelumnya).",
       "never": "Timmu belum pernah melihat pembunuhmu di ronde ini."
     }
