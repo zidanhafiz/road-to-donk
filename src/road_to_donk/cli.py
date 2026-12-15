@@ -1,4 +1,4 @@
-"""Entry point: `road-to-donk import|ingest|report|list|coach|ghost|winprob|dashboard`."""
+"""Entry point: `road-to-donk import|ingest|report|list|coach|ghost|winprob|snapshots|dashboard`."""
 
 from __future__ import annotations
 
@@ -125,6 +125,21 @@ def _winprob(args) -> int:
     return 0
 
 
+def _snapshots(args) -> int:
+    """Build the snapshot cache (Phase 7 G1) for every ingested demo, or one demo."""
+    from road_to_donk import snapshots
+
+    if args.demo:
+        df = snapshots.build_for_demo(args.demo)
+        print(f"{args.demo}: {df.height} rows")
+        return 0
+    stats = snapshots.build_all(force=args.force)
+    rows = sum(s["rows"] for s in stats)
+    mb = sum(s["bytes"] for s in stats) / 1e6
+    print(f"{len(stats)} demo built, {rows} rows, {mb:.1f} MB" if stats else "all snapshots up to date")
+    return 0
+
+
 def _dashboard(args) -> int:
     """The local web app: FastAPI serving the API and the React frontend (built into api/static)."""
     import threading
@@ -186,6 +201,10 @@ def main(argv: list[str] | None = None) -> int:
                         "and its validation report (output/winprob.md)")
     pw.add_argument("--no-alive-check", action="store_true", help="skip comparing alive counts with ticks")
     pw.set_defaults(fn=_winprob)
+    ps = sub.add_parser("snapshots", help="build the player-state snapshot cache (2 Hz) for every ingested demo")
+    ps.add_argument("--demo", help="build only this demo_id")
+    ps.add_argument("--force", action="store_true", help="rebuild even when the cache is current")
+    ps.set_defaults(fn=_snapshots)
     sub.add_parser("list", help="daftar demo yang sudah diproses").set_defaults(fn=_list)
     pd = sub.add_parser("dashboard", help="buka aplikasi web lokal (FastAPI + React) di http://127.0.0.1:8502")
     pd.add_argument("--port", type=int, default=8502)

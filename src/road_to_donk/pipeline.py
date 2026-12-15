@@ -13,6 +13,7 @@ from awpy import VisibilityChecker
 from road_to_donk import store
 from road_to_donk.config import DEMOS_DIR, PIPELINE_VERSION, PLAYERS
 from road_to_donk import deaths as deaths_mod
+from road_to_donk import snapshots
 from road_to_donk.engagement import build_engagements, label
 from road_to_donk.metrics import engagement_metrics
 from road_to_donk.parse import demo_id_from_path, parse_demo
@@ -78,6 +79,7 @@ def ingest(path: Path, players: list[str] | None = None, source: str | None = No
         meta = {**pd.meta(), "pipeline_version": PIPELINE_VERSION, "players_done": []}
         store.write_meta(demo_id, meta)
         tables = pd.tables
+        snapshots.build_for_demo(demo_id, meta=meta, tables=tables)  # Phase 7 G1, ~0.5 s per demo
         log(f"{demo_id}: parse selesai ({time.time() - t0:.0f}s), {meta['map_name']}, "
             f"sumber={meta['source']}, target={meta['targets']}")
         wanted = players or meta["targets"]

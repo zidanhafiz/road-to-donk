@@ -196,3 +196,14 @@ WP_BUY_FULL_MIN = 3500.0  # mean >= this -> full; in between -> force
 # After a plant: since the plant (bomb timer 40 s); >= 30 s means < 10 s left, too late to defuse without a kit.
 WP_TIME_BUCKETS = {"pre_plant": (35.0, 80.0), "post_plant": (15.0, 30.0)}
 WP_MIN_CELL = 30  # state points needed in a cell before it is used; otherwise back off one level
+
+# --- Phase 7 G1: snapshots ---
+# State of every player at a fixed rate (see snapshots.py for the column definitions).
+# Bump when a column or how it is computed changes: snapshots.parquet is rebuilt from ticks.
+SNAPSHOT_VERSION = 1
+SNAPSHOT_HZ = 2  # samples per second, from freeze end to round end
+# An enemy stays "known" this long after the team's radar last spotted it (in-game radar keeps a
+# last-known marker for a few seconds; callouts keep it a bit longer).
+RADAR_MEMORY_SECONDS = 5.0
+MATE_NEAR_UNITS = 800.0  # Hammer units (3D): an alive teammate this close counts in mates_near
+SNAPSHOT_KNOWN_SCALE = 1.0  # NN demo distance: difference in enemies_known / mates_near counted as 1 unit
