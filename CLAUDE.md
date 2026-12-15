@@ -27,6 +27,7 @@ Konstanta definisi ada di `config.py`. Bila definisi berubah, naikkan `PIPELINE_
 - Fitur konteks hanya boleh memakai info yang diketahui pemain saat itu.
 - Kerjakan bertahap, tunjukkan hasil tiap langkah, commit kecil per tugas.
 - Perubahan definisi metrik atau engagement dicatat di log keputusan `docs/roadmap.md`.
+- Dokumen rencana baru (per phase atau fitur besar) ditaruh di `docs/plans/` dan ditautkan dari `docs/roadmap.md` serta bagian "Baca dulu" di atas.
 - API key (`LLM_API_KEY`, `FACEIT_API_KEY`) hanya di `.env`, tidak di-commit.
 - Bahasa: docstring dan komentar kode **bahasa Inggris saja**. Kode baru atau yang diubah langsung Inggris; saat menerjemahkan docstring definisi, arti harus tetap sama persis. Dokumen di `docs/` dan file ini tetap Bahasa Indonesia. Teks UI dua bahasa (Inggris default, Indonesia opsi).
 - AI coach tidak boleh mengarang angka: semua angka di review harus ada di input (ditegakkan `check_review`).
