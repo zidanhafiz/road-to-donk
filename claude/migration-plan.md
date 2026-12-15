@@ -26,6 +26,7 @@ Opsi yang ditolak:
 - **Streamlit tetap jalan** sampai React setara (tahap 6.7). Tool harus bisa dipakai setiap habis main selama migrasi.
 - **Hanya listen di localhost** (keputusan lama tetap berlaku). CORS hanya untuk mode dev.
 - **Pengguna tidak butuh Node.js.** Node hanya untuk pengembangan frontend. Hasil build React disajikan oleh FastAPI.
+- **UI dua bahasa: Inggris (default) dan Indonesia** (keputusan Zidan, 15 Des 2026). API mengirim kunci stabil berbahasa Inggris (mis. tag `moving_shot`, nama kolom), bukan label terjemahan; frontend yang menerjemahkan. Pilihan bahasa disimpan di browser; tampilan OBS menerima `?lang=id|en`.
 
 ## 3. Kondisi awal (diukur 15 Des 2026, 20 demo)
 
@@ -98,7 +99,6 @@ Logika yang sekarang ada di `dashboard/common.py` dan `dashboard/replay.py` dipi
 Perkiraan dalam hari kerja efektif, dikerjakan di sela main. Setiap tahap: satu tugas per langkah, tunjukkan hasil, commit kecil (aturan `CLAUDE.md`).
 
 ### 6.0 Persiapan (±0,5 hari)
-- Putuskan keputusan terbuka yang memblokir: bahasa UI (bagian 7).
 - Pasang Node LTS untuk pengembangan. Tambah `web/node_modules/`, `web/dist/`, dan `src/road_to_donk/api/static/` ke `.gitignore`.
 - Tambah dependency `fastapi` dan `uvicorn`. Sekalian deklarasikan `pydantic` secara eksplisit (sekarang hanya ikut lewat `anthropic`).
 
@@ -116,6 +116,7 @@ Selesai bila: semua data yang dipakai 6 halaman Streamlit tersedia lewat API; St
 
 ### 6.2 Kerangka frontend (±2 hari)
 - Vite + React + TypeScript di `web/`, routing, layout, navigasi, token warna (jkowi, donk, ghost ungu seperti sekarang).
+- i18n: library terjemahan (kandidat: react-i18next), file `web/src/locales/en.json` dan `id.json`, pemilih bahasa, format angka per locale (`0.5` vs `0,5`). Label tag kematian dan nama metrik pindah dari `match_report.TAG_LABEL` (Indonesia) ke file terjemahan. Test yang gagal bila sebuah kunci ada di satu bahasa tapi tidak di bahasa lain.
 - Tipe TypeScript dibuat dari OpenAPI. Lapisan fetch dengan TanStack Query.
 - Pilih library grafik (kriteria di bagian 4).
 - Mode dev: Vite proxy ke API. Mode biasa: FastAPI menyajikan `web/dist`.
@@ -132,6 +133,7 @@ Selesai bila: semua fitur halaman Radar replay Streamlit ada; animasi mulus di 1
 ### 6.4 Review match + AI coach (±2–3 hari)
 - Ringkasan metrik match vs match lain vs donk, tabel ronde, kematian bertag urut prioritas, tautan ke replay di tick kematian.
 - Bagian AI coach: tampilkan cache; tombol buat review menampilkan perkiraan biaya (`COACH_COST_HINT`) dan meminta konfirmasi sebelum `POST`.
+- Review coach mengikuti bahasa UI: bahasa jadi parameter prompt (sekarang prompt mewajibkan Bahasa Indonesia) dan bagian dari kunci cache, supaya review Inggris dan Indonesia tidak saling menimpa. Mengubah prompt berarti menaikkan `COACH_INPUT_VERSION` dan dicatat di log keputusan.
 
 Selesai bila: setara halaman Review match Streamlit, termasuk coach.
 
@@ -179,7 +181,8 @@ Selesai bila: orang lain bisa clone, isi konfigurasi, import demonya sendiri, da
 
 | Topik | Opsi | Kapan diputuskan |
 |---|---|---|
-| Bahasa UI | Indonesia saja / Inggris saja / dua bahasa (i18n) | 6.0 (memengaruhi semua teks di 6.2–6.6) |
+| ~~Bahasa UI~~ | **Diputuskan 15 Des 2026:** dua bahasa, Inggris default, Indonesia opsi | Selesai |
+| Bahasa dokumentasi dan komentar kode | Usulan: kode, docstring, dan komentar Inggris saja (bukan dua bahasa); README pengguna dua bahasa. Menunggu keputusan Zidan | Sebelum 6.8 |
 | Simpan demo `.dem` setelah ingest | Simpan keduanya (sekarang, ±225 GB per 500 demo) / `.zst` saja (±92 GB per 500 demo) | Kapan saja; tidak memblokir Phase 6 |
 | Library grafik | Recharts / ECharts | 6.2 |
 | Distribusi build frontend | Release GitHub dari CI / unduh saat `serve` pertama | 6.8 |
