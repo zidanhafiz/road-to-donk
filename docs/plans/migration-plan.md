@@ -91,16 +91,17 @@ src/road_to_donk/dashboard/   Streamlit, dihapus di 6.7
 
 | Endpoint | Sumber | Dipakai di |
 |---|---|---|
-| `GET /api/matches` | `store.load_matches`, `dashboard/common.match_table` | Match |
-| `GET /api/matches/{demo_id}` | `match_report.match_summary`, tabel ronde, kematian bertag | Review match |
+| `GET /api/players` | `views.players` (pemain yang punya match, default dulu) | Radar replay |
+| `GET /api/matches` | `views.match_table` + `views.recent_form` (5 match terakhir vs donk) | Match |
+| `GET /api/matches/{demo_id}` | `match_report.match_summary` + `views.round_table` dalam satu respons | Review match, Radar replay |
 | `GET /api/matches/{demo_id}/coach` | `coach.load_cached` | Review match |
 | `POST /api/matches/{demo_id}/coach` | `coach.review` (**berbayar**, butuh konfirmasi eksplisit di UI) | Review match |
-| `GET /api/progress` | tren per match (`report`) | Progres |
+| `GET /api/progress` | `views.progress` (metrik + % tag kematian per match, garis donk) | Progres |
 | `GET /api/benchmark?map=&weapon=&appear=` | `benchmark` | Saya vs donk |
-| `GET /api/replay/{demo_id}/{round}` | `dashboard/replay.py` (sudah lazy per ronde, 16 Hz), tanpa gambar radar | Radar replay |
+| `GET /api/replay/{demo_id}/{round}?ghost_query=&ghost_rank=&start=` | `replay.build_payload(embed_radar=False)`, lazy per ronde, 16 Hz | Radar replay |
 | `GET /api/maps/{map}/radar.png?lower=` | `awpy.data.radar_path` | Radar replay |
-| `GET /api/ghost/{demo_id}/{engagement_id}` | `ghost` + `replay.ghost_to_replay_tick` | Radar replay |
-| `GET /api/faceit/elo`, `GET /api/faceit/history` | `faceit.elo_history`, `faceit.history` | Match, Progres |
+| `GET /api/matches/{demo_id}/ghosts?round=` | `views.ghost_rows` (pilihan ghost per engagement, rank 1..k, tanda `loose`) | Radar replay |
+| `GET /api/faceit` | `faceit.elo_history`, `views.missing_demos`, status API key | Match, Progres |
 | `POST /api/faceit/sync` | `faceit.sync` (butuh `FACEIT_API_KEY`) | Ingest demo |
 | `GET /api/demos/pending`, `POST /api/ingest`, `GET /api/jobs/{id}` | `pipeline.discover`, `jobs.py` | Ingest demo |
 | `POST /api/demos/upload` | tulis ke `demos/` atau `demos/pro/`, lalu antre ingest | Ingest demo |

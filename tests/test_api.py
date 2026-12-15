@@ -84,3 +84,17 @@ def test_frontend_routes_fall_back_to_index(tmp_path):
     assert "nope" not in c.get("/../secret.txt").text and "nope" not in c.get("/%2e%2e/secret.txt").text
     assert c.get("/api/nope").status_code == 404  # unknown API path is a 404, not the app shell
     assert c.get("/api/health").status_code == 200
+
+
+def test_fresh_clone_without_data(client, monkeypatch):
+    from road_to_donk import views
+
+    monkeypatch.setattr(views, "has_data", lambda: False)
+    assert client.get("/api/health").json()["has_data"] is False
+    assert client.get("/api/players").json() == []
+    assert client.get("/api/matches").json() == {"player": "jkowi", "matches": [], "recent": None}
+    assert client.get("/api/progress").json() == {"player": "jkowi", "matches": [], "donk": None}
+    assert client.get("/api/benchmark").json() == {"maps": [], "mechanics": [], "death_rates": []}
+    assert client.get("/api/faceit").json()["missing_demos"] == []
+    for url in ["/api/matches/abc", "/api/matches/abc/coach", "/api/matches/abc/ghosts", "/api/replay/abc/1"]:
+        assert client.get(url).status_code == 404, url

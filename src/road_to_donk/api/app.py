@@ -24,6 +24,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from road_to_donk import views
+from road_to_donk.api.routes import matches, replay, stats
 from road_to_donk.api.schemas import Health
 from road_to_donk.config import PIPELINE_VERSION
 
@@ -68,6 +69,9 @@ def create_app(static_dir: Path = STATIC_DIR) -> FastAPI:
     @app.get("/api/health", response_model=Health)
     def health() -> Health:
         return Health(status="ok", version=app.version, pipeline_version=PIPELINE_VERSION, has_data=views.has_data())
+
+    for module in (matches, replay, stats):
+        app.include_router(module.router)
 
     # The frontend catch-all must stay the last route
     _mount_frontend(app, static_dir)

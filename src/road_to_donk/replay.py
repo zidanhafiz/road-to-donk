@@ -31,15 +31,26 @@ GHOST_PRE_S = 5.0
 GHOST_POST_S = 3.0
 
 
-def _map(map_name: str) -> dict:
+def _map(map_name: str, embed_radar: bool = True) -> dict:
+    """Radar transform for a map; with embed_radar, the radar PNGs as base64 (Streamlit player)."""
     md = awpy.data.map_data()[map_name]
     lower = (md.get("verticalsections") or {}).get("lower")
     out = {"pos_x": md["pos_x"], "pos_y": md["pos_y"], "scale": md["scale"],
            "lower_max": float(lower["AltitudeMax"]) if lower else None}
-    out["radar"] = base64.b64encode(awpy.data.radar_path(map_name).read_bytes()).decode()
-    out["radar_lower"] = (base64.b64encode(awpy.data.radar_path(map_name, lower=True).read_bytes()).decode()
-                          if lower else None)
+    if embed_radar:
+        out["radar"] = base64.b64encode(awpy.data.radar_path(map_name).read_bytes()).decode()
+        out["radar_lower"] = (base64.b64encode(awpy.data.radar_path(map_name, lower=True).read_bytes()).decode()
+                              if lower else None)
     return out
+
+
+def radar_file(map_name: str, lower: bool = False):
+    """Path of a radar PNG, or None for an unknown map or a lower level the map does not have."""
+    md = awpy.data.map_data().get(map_name)
+    if md is None or (lower and not (md.get("verticalsections") or {}).get("lower")):
+        return None
+    path = awpy.data.radar_path(map_name, lower=lower)
+    return path if path.exists() else None
 
 
 def _px(df: pl.DataFrame, m: dict, x="x", y="y", z="z") -> pl.DataFrame:
@@ -116,9 +127,11 @@ GHOST_FIELDS = ("source", "demo_id", "round", "outcome", "distance")
 
 
 def build_payload(demo_id: str, round_num: int, player: str, start_tick: int | None = None,
-                  ghost: dict | None = None) -> dict:
+                  ghost: dict | None = None, embed_radar: bool = True) -> dict:
+    """One round for the radar player. Without embed_radar (API) the radar images are left out and
+    `has_lower` says whether the map has a lower-level radar (fetched from /api/maps/...)."""
     meta = store.read_meta(demo_id)
-    m = _map(meta["map_name"])
+    m = _map(meta["map_name"], embed_radar)
     roster = {int(k): v for k, v in meta["roster"].items()}
     target = PLAYERS[player].steamid
     d = store.demo_dir(demo_id)
@@ -168,6 +181,8 @@ def build_payload(demo_id: str, round_num: int, player: str, start_tick: int | N
         "frames": frame_ticks, "players": players,
         "kills": kills.to_dicts(), "shots": shots.to_dicts(), "smokes": smokes.to_dicts(),
         "target_deaths": tags, "target_name": roster.get(target, player),
-        "radar": m["radar"], "radar_lower": m["radar_lower"], "smoke_r": 144.0 / m["scale"],
+        **({"radar": m["radar"], "radar_lower": m["radar_lower"]} if embed_radar
+           else {"has_lower": m["lower_max"] is not None}),
+        "smoke_r": 144.0 / m["scale"],
         "ghost": build_ghost(ghost, ghost["first_seen_tick"], meta["tick_rate"], m) if ghost else None,
     }

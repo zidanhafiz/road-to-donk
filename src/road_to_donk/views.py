@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 import polars as pl
 
 from road_to_donk import benchmark as bm
-from road_to_donk import faceit, ghost, store
+from road_to_donk import faceit, ghost, match_report, store
 from road_to_donk.config import DATA_DIR, PLAYERS
 from road_to_donk.deaths import TAGS, assign_round
 
@@ -152,7 +152,7 @@ def donk_reference() -> dict[str, float | None]:
     """donk's FACEIT level on the per-match progress metrics (the dashed line on the Progress page)."""
     A, D, K = engagements(), deaths(), kills_per_match()
     e = A.filter((pl.col("group") == "donk FACEIT") & pl.col("engaged"))
-    faceit_demos = e["demo_id"].unique()
+    faceit_demos = e["demo_id"].unique().to_list()
     kd = D.filter(pl.col("group") == "donk FACEIT")
     kills = K.filter((pl.col("player") == "donk") & pl.col("demo_id").is_in(faceit_demos))["kills"].sum()
     return {
@@ -184,3 +184,66 @@ def ghost_rows(demo_id: str, player: str = PLAYER) -> list[dict]:
     """Nearest donk engagements for every engagement of the player in one match (ghost_table rows)."""
     g = ghost.ghost_table(player, demo_id=demo_id)
     return g.sort("round_num", "first_seen_tick", "rank").to_dicts() if g.height else []
+
+
+def players() -> list[dict]:
+    """Players with processed matches, the default player first."""
+    if not has_data():
+        return []
+    counts = dict(store.load_matches().group_by("player").len().rows())
+    return [{"key": p, "matches": counts[p], "default": p == PLAYER}
+            for p in sorted(counts, key=lambda p: (p != PLAYER, p))]
+
+
+@cached
+def match_summary(demo_id: str, player: str = PLAYER) -> dict:
+    return match_report.match_summary(demo_id, player)
+
+
+@cached
+def recent_form(player: str = PLAYER, n: int = 5) -> dict:
+    """Time-to-damage and first-shot accuracy over the player's last n matches, next to donk FACEIT."""
+    M = match_table(player)
+    A = engagements()
+    mine = A.filter(pl.col("demo_id").is_in(M.head(n)["demo_id"].to_list()) & (pl.col("player") == player)
+                    & pl.col("engaged"))
+    donk = A.filter((pl.col("group") == "donk FACEIT") & pl.col("engaged"))
+
+    def pct(s: pl.Series) -> float | None:
+        m = s.mean()
+        return None if m is None else m * 100
+
+    return {"matches": min(n, M.height), "ttd_ms": mine["ttd_ms"].median(), "acc_pct": pct(mine["accurate_speed"]),
+            "donk_ttd_ms": donk["ttd_ms"].median(), "donk_acc_pct": pct(donk["accurate_speed"])}
+
+
+@cached
+def progress(player: str = PLAYER) -> dict:
+    """Per-match metrics in match order, and donk FACEIT's level on the same metrics (Progress page)."""
+    D = deaths()
+    E = D.filter((pl.col("player") == player) & (pl.col("kill_type") == "enemy"))
+    per = E.group_by("demo_id").agg(*[(pl.col(t).fill_null(False).mean() * 100).alias(t) for t in TAGS])
+    M = match_table(player).sort("match_no").with_columns(
+        pl.when(pl.col("deaths") > 0).then((pl.col("kills") / pl.col("deaths")).round(2)).alias("kd"),
+    ).join(per, on="demo_id", how="left")
+    rows = [r | {"death_tag_pct": {t: r.pop(t) for t in TAGS}} for r in M.to_dicts()]
+    donk_e = D.filter((pl.col("group") == "donk FACEIT") & (pl.col("kill_type") == "enemy"))
+    donk_tags = {}
+    for t in TAGS:
+        m = donk_e[t].mean() if donk_e.height else None
+        donk_tags[t] = None if m is None else m * 100
+    return {"matches": rows, "donk": donk_reference() | {"death_tag_pct": donk_tags}}
+
+
+@cached
+def benchmark(map: str | None = None, weapon: str | None = None, appear: str | None = None) -> dict:
+    """Mechanics per group (jkowi, donk FACEIT, donk pro) under the filters; death causes use the map filter only."""
+    A, D = engagements(), deaths()
+    T = bm.mechanics(bm.Filters(map=map, weapon=weapon, appear=appear).apply(A), ["group"])
+    R = bm.death_rates(D.filter(pl.col("map") == map) if map else D, ["group"])
+    return {
+        "maps": sorted(A["map"].unique().to_list()),
+        "mechanics": T.to_dicts(),
+        "death_rates": [{"group": r["group"], "deaths": r["kematian"], "priority_mean": r["priority_rata2"],
+                         "pct": {t: r[f"pct_{t}"] for t in TAGS}} for r in R.to_dicts()],
+    }

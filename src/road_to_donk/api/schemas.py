@@ -1,11 +1,23 @@
 """Pydantic response models. The frontend's TypeScript types are generated from these (OpenAPI).
 
-Keys and values are stable English identifiers; the frontend translates them for display.
+Keys and values are stable English identifiers (tags such as `moving_shot`, results such as `win`);
+the frontend translates them for display. Text written by people or models (player names, the AI
+coach review) is passed through as is.
 """
 
 from __future__ import annotations
 
-from pydantic import BaseModel
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from road_to_donk.coach import CoachReview
+
+Result = Literal["win", "loss", "draw"]
+Side = Literal["CT", "T"]
+Group = Literal["jkowi", "donk FACEIT", "donk pro"]
+CompareRow = Literal["this_match", "other_matches", "donk_faceit", "donk_faceit_map"]
+TagPct = dict[str, float | None]  # death tag -> % of deaths by enemies
 
 
 class Health(BaseModel):
@@ -13,3 +25,372 @@ class Health(BaseModel):
     version: str
     pipeline_version: int
     has_data: bool
+
+
+class PlayerInfo(BaseModel):
+    key: str
+    matches: int
+    default: bool
+
+
+# --- Matches ---------------------------------------------------------------------------
+
+class MatchRow(BaseModel):
+    demo_id: str
+    player: str
+    source: Literal["faceit", "pro"]
+    map: str
+    match_no: int
+    date: str = Field(description="YYYY-MM-DD; FACEIT start date when date_known, else the demo file date")
+    date_known: bool
+    started_at: str | None
+    faceit_match_id: str | None
+    faceit_url: str | None
+    rounds: int
+    rounds_won: int
+    rounds_lost: int
+    result: Result
+    kills: int | None
+    deaths: int | None
+    engaged: int | None = Field(description="engagements where the player shot at or damaged that enemy")
+    xh_deg: float | None = Field(description="median crosshair error (deg) at first sight, crosshair appearances")
+    ttd_ms: float | None = Field(description="median time-to-damage (ms), server side")
+    acc_pct: float | None = Field(description="% first shots at accurate speed")
+    duel_win_pct: float | None
+    top_tag: str | None = Field(description="most frequent death tag in this match, not_traded excluded")
+    top_tag_n: int | None
+
+
+class RecentForm(BaseModel):
+    matches: int
+    ttd_ms: float | None
+    acc_pct: float | None
+    donk_ttd_ms: float | None
+    donk_acc_pct: float | None
+
+
+class MatchList(BaseModel):
+    player: str
+    matches: list[MatchRow]
+    recent: RecentForm | None = Field(description="last 5 matches vs donk FACEIT; null without matches")
+
+
+class MechanicsRow(BaseModel):
+    row: CompareRow
+    engaged: int
+    xh_med_deg: float | None
+    ttd_med_ms: float | None
+    tts_med_ms: float | None
+    pct_acc_speed: float | None
+    pct_edge: float | None
+    pct_duel_win: float | None
+
+
+class TagCompare(BaseModel):
+    tag: str
+    n_this: int
+    deaths_this: int
+    pct_this: float | None
+    pct_other_matches: float | None
+    pct_donk_faceit: float | None
+
+
+class DeathFacts(BaseModel):
+    """See match_report.death_facts. A key is present only when it applies."""
+    saw_first_s: float | None = None
+    seen_first_s: float | None = None
+    killer_never_seen: bool | None = None
+    killer_watched_s: float | None = None
+    killer_at_edge: bool | None = None
+    last_shot_speed: int | None = None
+    last_shot_weapon: str | None = None
+    crossfire_viewers: int | None = None
+    flashed_by: Literal["enemy", "team", "self"] | None = None
+    teammates_alive: int | None = None
+    after_round_end: bool | None = None
+
+
+class Death(BaseModel):
+    rank: int = Field(description="1 = most worth rewatching (priority, then round)")
+    round: int
+    time: str = Field(description="m:ss since freeze time ended")
+    side: Side | None
+    killer: str | None
+    killer_weapon: str | None
+    headshot: bool | None
+    kill_type: str | None = Field(description="enemy | team | self | world ...")
+    tags: list[str]
+    priority: float
+    facts: DeathFacts
+    goto_tick: int = Field(description="5 s before the death, for the demo_gototick console command")
+
+
+class RoundRow(BaseModel):
+    round_num: int
+    side: Side
+    result: Literal["win", "loss"]
+    kills: int
+    died: bool
+    tags: list[str] | None
+    death_tick: int | None
+    goto_tick: int | None
+    duels: int
+    duels_won: int
+    freeze_end_tick: int
+    end_tick: int
+
+
+class MatchDetail(BaseModel):
+    match: MatchRow
+    playdemo: str = Field(description="argument for the CS2 console command playdemo")
+    tick_rate: float
+    mechanics: list[MechanicsRow]
+    death_tags: list[TagCompare]
+    deaths: list[Death]
+    rounds: list[RoundRow]
+
+
+# --- AI coach ----------------------------------------------------------------------------
+
+class CoachResult(BaseModel):
+    review: CoachReview
+    passed: bool = Field(description="false: the review failed the number/reference check after the retries")
+    problems: list[str] = Field(description="what the last check found (empty when passed)")
+    model: str
+    fallback_models: list[str] = Field(description="models that served instead of `model` (server-side fallback)")
+    attempts: int
+    input_tokens: int
+    output_tokens: int
+    created_at: str
+    stale: bool = Field(description="made with an older input or prompt version")
+
+
+class CoachState(BaseModel):
+    available: bool = Field(description="an Anthropic API key is configured (LLM_API_KEY)")
+    model: str
+    cost_hint: str | None = Field(description="rough price per review, shown before asking for confirmation")
+    result: CoachResult | None
+
+
+# --- Ghost donk --------------------------------------------------------------------------
+
+class GhostOption(BaseModel):
+    """One of the k donk engagements nearest to one engagement of the player (ghost.ghost_table)."""
+    model_config = ConfigDict(extra="ignore")
+    query_id: str
+    rank: int
+    distance: float
+    loose: bool = Field(description="distance above GHOST_LOOSE_DISTANCE: only a rough comparison")
+    round_num: int
+    round_time: float
+    first_seen_tick: int
+    side: Side
+    mates_alive: int
+    enemies_alive: int
+    weapon_class: str
+    team_equip: float | None
+    bomb_planted: int | None
+    util_he: int | None
+    util_flash: int | None
+    util_smoke: int | None
+    util_fire: int | None
+    p_place: str | None
+    e_place: str | None
+    outcome: str
+    ttd_ms: float | None
+    ghost_id: str
+    ghost_demo: str
+    ghost_source: Literal["faceit", "pro"]
+    ghost_round: int
+    ghost_round_time: float
+    ghost_p_place: str | None
+    ghost_e_place: str | None
+    ghost_weapon_class: str
+    ghost_team_equip: float | None
+    ghost_bomb_planted: int | None
+    ghost_util_he: int | None
+    ghost_util_flash: int | None
+    ghost_util_smoke: int | None
+    ghost_util_fire: int | None
+    ghost_outcome: str
+    ghost_ttd_ms: float | None
+
+
+# --- Replay (schema for docs and TypeScript; the endpoint skips per-request validation) -----
+
+Position = list[float] | None  # [px, py, yaw_deg, health, level] at a frame, null when dead/absent
+
+
+class ReplayPlayer(BaseModel):
+    sid: str
+    name: str
+    team: Side
+    target: bool
+    pos: list[Position]
+
+
+class ReplayKill(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    tick: int
+    a: str = Field(description="attacker name")
+    v: str = Field(description="victim name")
+    attacker_sid: str | None = Field(alias="as")
+    victim_sid: str = Field(alias="vs")
+    w: str = Field(description="weapon")
+    hs: bool
+    px: float
+    py: float
+    lvl: int
+
+
+class ReplayShot(BaseModel):
+    tick: int
+    s: str = Field(description="shooter steamid")
+
+
+class ReplaySmoke(BaseModel):
+    start_tick: int
+    end_tick: int
+    px: float
+    py: float
+    lvl: int
+
+
+class TargetDeath(BaseModel):
+    tick: int
+    tags: list[str]
+
+
+class GhostTrack(BaseModel):
+    team: Side
+    pos: list[Position]
+
+
+class GhostKill(BaseModel):
+    t: float = Field(description="replay tick")
+    donk_died: bool
+    w: str
+    px: float
+    py: float
+    lvl: int
+
+
+class ReplayGhost(BaseModel):
+    frames: list[float] = Field(description="replay ticks of the ghost frames")
+    step: float
+    seen: int = Field(description="replay tick where both first-seen moments line up")
+    donk: GhostTrack
+    enemy: GhostTrack
+    kills: list[GhostKill]
+    shots: list[float]
+    source: Literal["faceit", "pro"]
+    demo_id: str
+    round: int
+    outcome: str
+    distance: float
+
+
+class Replay(BaseModel):
+    map: str
+    round: int
+    tick_rate: float
+    t0: int = Field(description="freeze end tick")
+    t1: int = Field(description="official round end tick")
+    round_end: int
+    start: int = Field(description="tick to start playing from")
+    frames: list[int] = Field(description="ticks of the position frames (every 4th tick)")
+    players: list[ReplayPlayer]
+    kills: list[ReplayKill]
+    shots: list[ReplayShot]
+    smokes: list[ReplaySmoke]
+    target_deaths: list[TargetDeath]
+    target_name: str
+    has_lower: bool = Field(description="the map has a lower-level radar (two radars side by side)")
+    smoke_r: float = Field(description="smoke radius in radar pixels")
+    ghost: ReplayGhost | None
+
+
+# --- Progress, vs donk, FACEIT ---------------------------------------------------------------
+
+class ProgressRow(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    demo_id: str
+    match_no: int
+    date: str
+    date_known: bool
+    map: str
+    rounds_won: int
+    rounds_lost: int
+    result: Result
+    ttd_ms: float | None
+    acc_pct: float | None
+    xh_deg: float | None
+    duel_win_pct: float | None
+    kd: float | None
+    death_tag_pct: TagPct
+
+
+class DonkReference(BaseModel):
+    ttd_ms: float | None
+    acc_pct: float | None
+    xh_deg: float | None
+    duel_win_pct: float | None
+    kd: float | None
+    death_tag_pct: TagPct
+
+
+class Progress(BaseModel):
+    player: str
+    matches: list[ProgressRow]
+    donk: DonkReference | None
+
+
+class GroupMechanics(BaseModel):
+    group: Group
+    engaged: int
+    n_xh: int
+    xh_med_deg: float | None
+    xh_p75_deg: float | None
+    pct_xh_lt5: float | None
+    n_ttd: int
+    ttd_med_ms: float | None
+    n_tts: int
+    tts_med_ms: float | None
+    speed_shot_med: float | None
+    n_acc: int
+    pct_acc_speed: float | None
+    pct_edge: float | None
+    pct_duel_win: float | None
+
+
+class GroupDeathRates(BaseModel):
+    group: Group
+    deaths: int = Field(description="deaths by enemies")
+    priority_mean: float | None
+    pct: TagPct
+
+
+class Benchmark(BaseModel):
+    maps: list[str]
+    mechanics: list[GroupMechanics]
+    death_rates: list[GroupDeathRates]
+
+
+class EloPoint(BaseModel):
+    at: str
+    elo: int | None
+    level: int | None
+
+
+class FaceitMatch(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    match_id: str
+    started_at: str | None
+    finished_at: str | None = None
+    faceit_url: str | None
+
+
+class Faceit(BaseModel):
+    configured: bool = Field(description="a FACEIT_API_KEY is set, so Sync FACEIT can run")
+    elo: list[EloPoint]
+    missing_demos: list[FaceitMatch] = Field(description="FACEIT matches of the last 30 days without a demo here")
