@@ -91,6 +91,11 @@
     },
     "after_round_end": "Ronde sudah selesai saat itu."
   },
+  "preaim": {
+    "missed": "Musuh datang dari sudut yang dijaga donk {{cover_pct}}% waktunya dari posisi ini; crosshair-mu meleset {{xh_err_deg}}°.",
+    "held": "donk menjaga sudut ini {{cover_pct}}% waktunya dari posisi ini; crosshair-mu sudah di sana.",
+    "uncommon": "Dari posisi ini donk jarang melihat ke arah ini ({{cover_pct}}% waktunya)."
+  },
   "round": {
     "header": "Ronde {{round}} · $t(enum.side.{{side}}) · $t(enum.buy.{{buy}}) · $t(enum.result.{{result}})",
     "decisive": "Momen penentu: $t(enum.moment.{{type}}), peluang menang {{delta_pp}} poin ($t(enum.label.{{label}})).",
