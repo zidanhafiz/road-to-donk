@@ -153,3 +153,15 @@ def env_value(name: str, env_file: Path = ENV_FILE) -> str | None:
 
 def player_by_steamid(steamid: int) -> Player | None:
     return next((p for p in PLAYERS.values() if p.steamid == steamid), None)
+
+
+# --- Phase 7 G1: snapshots ---
+# State of every player at a fixed rate (see snapshots.py for the column definitions).
+# Bump when a column or how it is computed changes: snapshots.parquet is rebuilt from ticks.
+SNAPSHOT_VERSION = 1
+SNAPSHOT_HZ = 2  # samples per second, from freeze end to round end
+# An enemy stays "known" this long after the team's radar last spotted it (in-game radar keeps a
+# last-known marker for a few seconds; callouts keep it a bit longer).
+RADAR_MEMORY_SECONDS = 5.0
+MATE_NEAR_UNITS = 800.0  # Hammer units (3D): an alive teammate this close counts in mates_near
+SNAPSHOT_KNOWN_SCALE = 1.0  # NN demo distance: difference in enemies_known / mates_near counted as 1 unit
