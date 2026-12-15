@@ -6,6 +6,7 @@ import { translated } from "../i18n/deathNote";
 import { useFormat } from "../i18n/useFormat";
 import { engagementLabel, ghostOptionLabel, groupByEngagement } from "../replay/ghostText";
 import { RadarPlayer } from "../replay/RadarPlayer";
+import { usePreaim } from "../replay/usePreaim";
 import { BAD_LABELS, parseReviewOptions, withReviewOptions } from "../review/model";
 import { Ghost, Skull } from "lucide-react";
 import { Card, ErrorNotice, Loading, Notice, PageHeader, SelectField } from "../ui";
@@ -20,7 +21,8 @@ const intOrUndefined = (v: string | null | undefined) => (v != null && /^\d+$/.t
 /**
  * Radar replay page. Everything that picks what is shown lives in the URL, so a link (or an OBS
  * browser source) opens the same view: /replay/<demo>/<round>?player=&ghost=<query>&rank=&t=<tick>
- * plus the Game Review options ?eval=0 (no eval bar), ?moments=0 (no moments panel), ?fog=view.
+ * plus the Game Review options ?eval=0 (no eval bar), ?moments=0 (no moments panel), ?fog=view,
+ * and ?preaim=1 (donk's pre-aim cones at the player's position).
  */
 export function Replay() {
   const { t } = useTranslation();
@@ -73,6 +75,16 @@ export function Replay() {
     round,
     { player, start, ...(ghost ? { ghost_query: ghost.query_id, ghost_rank: ghost.rank } : {}) },
   );
+
+  // G6 pre-aim layer ("donk's eyes"), URL option ?preaim=1
+  const preaimOn = search.get("preaim") === "1";
+  const togglePreaim = () => {
+    const q = new URLSearchParams(search);
+    if (preaimOn) q.delete("preaim");
+    else q.set("preaim", "1");
+    navigate({ pathname: location.pathname, search: q.toString() ? `?${q}` : "" }, { replace: true });
+  };
+  const preaim = usePreaim(replay.data, preaimOn, togglePreaim);
 
   const review = useRoundReview(demoId, round, player);
   const summary = useMatchReview(demoId, player);
@@ -214,6 +226,7 @@ export function Replay() {
             review={review.data ?? null}
             options={reviewOptions}
             onOptions={setReviewOptions}
+            preaim={preaim}
           />
           {review.error && (
             <Notice tone="warning">

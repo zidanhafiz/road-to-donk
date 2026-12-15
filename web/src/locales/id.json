@@ -517,5 +517,11 @@
     "legendReality": "cincin putus-putus pudar = musuh yang saat itu tidak kamu ketahui (hindsight)",
     "legendView": "cincin putih = kamu melihatnya · ? putus-putus = posisi terakhir dari radar (memudar dalam {{s}} dtk) · musuh lain disembunyikan",
     "help": "Eval bar menunjukkan peluang tim kamu memenangkan ronde (dibulatkan ke 5%); arahkan kursor untuk detail, klik untuk lompat. Momen: klik untuk lompat beberapa detik sebelumnya."
+  },
+  "preaim": {
+    "toggle": "Mata donk",
+    "toggleTitle": "Lapisan pre-aim: ke mana donk membidik dari posisi pemain sekarang saat tidak sedang duel (demo pro dan FACEIT-nya). Irisan = sudut yang paling sering ia jaga; angka = porsi waktunya di sana.",
+    "unavailable": "Data pre-aim tidak tersedia untuk ronde ini",
+    "noData": "data donk di sini belum cukup"
   }
 }

@@ -517,5 +517,11 @@
     "legendReality": "faded dashed ring = enemy you did not know about then (hindsight)",
     "legendView": "white ring = you see them · dashed ? = last known position from the radar (fades over {{s}} s) · other enemies hidden",
     "help": "The eval bar shows your team's chance to win the round (rounded to 5%); hover for the step, click to jump. Moments: click one to jump a few seconds before it."
+  },
+  "preaim": {
+    "toggle": "donk's eyes",
+    "toggleTitle": "Pre-aim layer: where donk aims from the player's current spot while not in a fight (his pro and FACEIT demos). Wedges = his most common angles; the number = share of his time there.",
+    "unavailable": "Pre-aim data is not available for this round",
+    "noData": "not enough donk data here"
   }
 }
