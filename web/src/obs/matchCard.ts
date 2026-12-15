@@ -24,7 +24,7 @@ export const CARD_METRICS: readonly CardMetric[] = [
 ];
 
 /** The comparison columns of the card. */
-export const CARD_COLUMNS = ["this_match", "other_matches", "donk_faceit"] as const;
+export const CARD_COLUMNS = ["this_match", "other_matches", "donk_faceit", "donk_faceit_map"] as const;
 export type CardColumn = (typeof CARD_COLUMNS)[number];
 
 /** "nuke" / "de_nuke" -> "Nuke". */

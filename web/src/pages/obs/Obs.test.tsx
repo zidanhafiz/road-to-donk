@@ -131,3 +131,12 @@ describe("OBS match card", () => {
     expect(html).toContain("&lt;img");
   });
 });
+
+describe("OBS match card: donk on this map", () => {
+  it("adds the column when donk has FACEIT duels on the map, and leaves it out otherwise", () => {
+    const d = detail();
+    const withMap = renderToString(<MatchCard detail={{ ...d, mechanics: [...d.mechanics, mech("donk_faceit_map", 70)] as never }} />);
+    expect(withMap).toContain("donk on Nuke");
+    expect(renderToString(<MatchCard detail={d} />)).not.toContain("donk on");
+  });
+});

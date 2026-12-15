@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REPLAY_RADAR_BOX, STAGE, fitSize } from "./layout";
+import { BODY, PAGE, REPLAY_RADAR_BOX, STAGE, VS_PANEL, VS_TABLE_PX, fitSize, innerSize, panelChart, progressPanels } from "./layout";
 import { flag, intParam, isTransparent, parsePlayer, parseReplayOptions, speedParam } from "./params";
 
 const q = (s: string) => new URLSearchParams(s);
@@ -67,5 +67,29 @@ describe("OBS layout", () => {
       expect(s.width).toBeLessThanOrEqual(STAGE.width);
       expect(s.height).toBeLessThanOrEqual(REPLAY_RADAR_BOX.height);
     }
+  });
+});
+
+describe("OBS chart view layout", () => {
+  it("fits every progress panel arrangement into the body", () => {
+    for (const n of [0, 1, 2, 3]) {
+      const { main, small } = progressPanels(n);
+      const height = main.height + (small ? PAGE.gap + small.height : 0);
+      expect(height).toBeLessThanOrEqual(BODY.height);
+      expect(main.width).toBeLessThanOrEqual(BODY.width);
+      if (small) expect(Math.min(2, n) * small.width + (Math.min(2, n) - 1) * PAGE.gap).toBeLessThanOrEqual(BODY.width);
+      expect(panelChart(main).height).toBeGreaterThan(200);
+    }
+    expect(progressPanels(0).small).toBeNull();
+  });
+
+  it("fits the 2x2 mechanics panels and the table into the body", () => {
+    expect(2 * VS_PANEL.height + VS_TABLE_PX + 2 * PAGE.gap).toBeLessThanOrEqual(BODY.height);
+    expect(2 * VS_PANEL.width + PAGE.gap).toBeLessThanOrEqual(BODY.width);
+    expect(PAGE.padY * 2 + PAGE.header + PAGE.gap + BODY.height).toBe(STAGE.height);
+  });
+
+  it("scales a chart box down to its drawing size", () => {
+    expect(innerSize({ width: 1000, height: 401 }, 2)).toEqual({ width: 500, height: 200 });
   });
 });

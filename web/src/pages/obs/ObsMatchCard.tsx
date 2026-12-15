@@ -24,10 +24,15 @@ type Detail = Schemas["MatchDetail"];
 const ARROW: Record<Verdict, string> = { better: "▲", worse: "▼", same: "=" };
 
 /** The comparison column headers: colour and a text label (colour is never the only signal). */
-function ColumnHead({ col, tone }: { col: CardColumn; tone: string }) {
+function ColumnHead({ col, tone, map }: { col: CardColumn; tone: string; map: string }) {
   const { t } = useTranslation();
-  const label = col === "other_matches" ? t("obs.card.usual") : t(`compare.${col}`);
-  return <span className={col === "this_match" ? tone : styles[col]}>{label}</span>;
+  const label =
+    col === "other_matches"
+      ? t("obs.card.usual")
+      : col === "donk_faceit_map"
+        ? t("obs.card.donkMap", { map: mapName(map) })
+        : t(`compare.${col}`);
+  return <span className={col === "this_match" ? tone : col === "donk_faceit_map" ? styles.donk_faceit : styles[col]}>{label}</span>;
 }
 
 /** The player's group colour, as in the charts: jkowi blue, donk FACEIT orange, donk tournament green. */
@@ -42,6 +47,8 @@ export function MatchCard({ detail }: { detail: Detail }) {
   const fmt = useFormat();
   const m = detail.match;
   const by = mechanicsByColumn(detail.mechanics);
+  // "donk on this map" only when donk has FACEIT duels on it
+  const cols = CARD_COLUMNS.filter((c) => c !== "donk_faceit_map" || by[c]);
   const causes = topDeathCauses(detail.death_tags);
   const kd = kdRatio(m.kills, m.deaths);
   const result = m.result as "win" | "loss" | "draw";
@@ -74,13 +81,12 @@ export function MatchCard({ detail }: { detail: Detail }) {
             <thead>
               <tr>
                 <th />
-                {CARD_COLUMNS.map((c) => (
+                {cols.map((c) => (
                   <th key={c} className={styles.num}>
-                    <ColumnHead col={c} tone={tone} />
+                    <ColumnHead col={c} tone={tone} map={m.map} />
                     <div className={styles.duels}>{t("obs.card.duels", { n: fmt.number(by[c]?.engaged) })}</div>
                   </th>
                 ))}
-                <th className={styles.verdictHead}>{t("obs.card.vsUsual")}</th>
               </tr>
             </thead>
             <tbody>
@@ -93,14 +99,13 @@ export function MatchCard({ detail }: { detail: Detail }) {
                       {t(`metric.${mt.key}.label`)}
                       <div className={styles.hint}>{t(`metric.${mt.key}.hint`)}</div>
                     </th>
-                    {CARD_COLUMNS.map((c) => (
+                    {cols.map((c) => (
                       <td key={c} className={`${styles.num} ${c === "this_match" ? styles.thisValue : ""}`}>
                         {fmt.number(v(c), mt.digits)}
+                        {/* this match against the usual: arrow and word, not colour alone */}
+                        {c === "this_match" && vd && <div className={`${styles.verdict} ${styles[vd]}`}>{`${ARROW[vd]} ${t(`obs.card.${vd}`)}`}</div>}
                       </td>
                     ))}
-                    <td className={`${styles.verdict} ${vd ? styles[vd] : ""}`}>
-                      {vd ? `${ARROW[vd]} ${t(`obs.card.${vd}`)}` : t("common.none")}
-                    </td>
                   </tr>
                 );
               })}

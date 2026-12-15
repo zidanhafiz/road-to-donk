@@ -41,7 +41,8 @@ describe("match card helpers", () => {
   it("picks the comparison rows", () => {
     const row = (r: string) => ({ row: r, engaged: 1, xh_med_deg: 1, ttd_med_ms: 1, tts_med_ms: 1, pct_acc_speed: 1, pct_edge: 1, pct_duel_win: 1 }) as never;
     const by = mechanicsByColumn([row("this_match"), row("donk_faceit_map"), row("donk_faceit")]);
-    expect(Object.keys(by).sort()).toEqual(["donk_faceit", "this_match"]);
+    expect(Object.keys(by).sort()).toEqual(["donk_faceit", "donk_faceit_map", "this_match"]);
+    expect(mechanicsByColumn([row("other")])).toEqual({});
   });
 
   it("lists the top death causes without not_traded or empty tags", () => {

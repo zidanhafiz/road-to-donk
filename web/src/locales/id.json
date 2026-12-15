@@ -266,7 +266,7 @@
   },
   "obs": {
     "title": "Tampilan OBS",
-    "notFound": "Tampilan OBS tidak dikenal. Pakai /obs/replay/<demo>/<ronde> atau /obs/match-card/<demo>.",
+    "notFound": "Tampilan OBS tidak dikenal. Pakai /obs/replay/<demo>/<ronde>, /obs/match-card/<demo>, /obs/progress, atau /obs/vs-donk.",
     "badRound": "Alamat butuh demo dan nomor ronde: /obs/replay/<demo>/<ronde>.",
     "ghostMissing": "Ghost donk tidak ditemukan untuk ronde ini; ronde ditampilkan tanpa ghost.",
     "replay": {
@@ -284,7 +284,6 @@
       "kills": "Kill {{kills}} · Mati {{deaths}}",
       "mechanics": "Mekanik",
       "usual": "Kamu biasanya",
-      "vsUsual": "vs biasanya",
       "better": "lebih baik",
       "worse": "lebih buruk",
       "same": "sama",
@@ -293,7 +292,24 @@
       "deathCount": "{{n}} dari {{deaths}} kematian",
       "deathCompare": "Match ini {{pct}} · biasanya {{usual}} · donk {{donk}}",
       "noDeaths": "Tidak ada kematian bertag di match ini.",
-      "note": "Median pada duel (kamu menembak atau memberi damage ke musuh). Panah dan kata: match ini dibanding match kamu yang lain."
+      "note": "Median pada duel (kamu menembak atau memberi damage ke musuh). Panah dan kata: match ini dibanding match kamu yang lain.",
+      "donkMap": "donk di {{map}}"
+    },
+    "progress": {
+      "title": "Progres: {{metric}}",
+      "you": "{{player}}, satu titik per match",
+      "donk": "garis putus-putus = donk di FACEIT ({{value}})",
+      "tagTitle": "Penyebab kematian: {{tag}}",
+      "eloNow": "Elo {{elo}} · level {{level}}",
+      "eloDate": "snapshot terakhir {{date}}"
+    },
+    "vsDonk": {
+      "filters": "{{map}} · {{weapon}} · {{appear}}",
+      "duels": "Duel: {{list}}",
+      "deaths": "Penyebab kematian",
+      "deathsSub": "% kematian oleh musuh",
+      "deathsN": "{{n}} kematian",
+      "mapOnly": "hanya filter map"
     }
   },
   "common": {

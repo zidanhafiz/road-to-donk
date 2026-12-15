@@ -183,13 +183,10 @@
   font-weight: 800;
 }
 
-.verdictHead {
-  color: var(--obs-ink-2);
-}
-
-.table td.verdict {
-  font-size: 28px;
+.verdict {
+  font-size: 22px;
   font-weight: 700;
+  line-height: 1.2;
   white-space: nowrap;
 }
 

@@ -1,0 +1,36 @@
+/* Shared Recharts charts drawn for a light page, restyled for the dark OBS stage. Recharts writes text
+   colours as inline styles, hence !important. Only text and grid change; lines and bars keep their
+   group colours. */
+
+.box {
+  overflow: hidden;
+}
+
+.dark {
+  transform-origin: 0 0;
+}
+
+.dark text {
+  fill: #c9c9c9 !important;
+}
+
+/* values at the bar ends, group names and donk's reference label ("donk FACEIT 406 ms"): full white */
+.dark :global(.recharts-label),
+.dark :global(.recharts-label-list) text,
+.dark :global(.yAxis) :global(.recharts-cartesian-axis-tick-value) {
+  fill: #f4f4f4 !important;
+  font-weight: 600;
+}
+
+.dark :global(.recharts-cartesian-grid) line {
+  stroke: rgba(255, 255, 255, 0.12) !important;
+}
+
+.dark :global(.recharts-cartesian-axis-line) {
+  stroke: rgba(255, 255, 255, 0.25) !important;
+}
+
+/* the white ring of line dots reads as a halo on dark; a dark ring keeps the dots crisp */
+.dark :global(.recharts-line-dot) {
+  stroke: #181818 !important;
+}

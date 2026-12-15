@@ -266,7 +266,7 @@
   },
   "obs": {
     "title": "OBS views",
-    "notFound": "Unknown OBS view. Use /obs/replay/<demo>/<round> or /obs/match-card/<demo>.",
+    "notFound": "Unknown OBS view. Use /obs/replay/<demo>/<round>, /obs/match-card/<demo>, /obs/progress or /obs/vs-donk.",
     "badRound": "The address needs a demo and a round number: /obs/replay/<demo>/<round>.",
     "ghostMissing": "Ghost donk not found for this round; showing the round without it.",
     "replay": {
@@ -284,7 +284,6 @@
       "kills": "Kills {{kills}} · Deaths {{deaths}}",
       "mechanics": "Mechanics",
       "usual": "Your usual",
-      "vsUsual": "vs your usual",
       "better": "better",
       "worse": "worse",
       "same": "same",
@@ -293,7 +292,24 @@
       "deathCount": "{{n}} of {{deaths}} deaths",
       "deathCompare": "This match {{pct}} · usually {{usual}} · donk {{donk}}",
       "noDeaths": "No tagged deaths in this match.",
-      "note": "Medians over duels (you shot at or damaged the enemy). Arrow and word: this match against your other matches."
+      "note": "Medians over duels (you shot at or damaged the enemy). Arrow and word: this match against your other matches.",
+      "donkMap": "donk on {{map}}"
+    },
+    "progress": {
+      "title": "Progress: {{metric}}",
+      "you": "{{player}}, one point per match",
+      "donk": "dashed line = donk on FACEIT ({{value}})",
+      "tagTitle": "Causes of death: {{tag}}",
+      "eloNow": "Elo {{elo}} · level {{level}}",
+      "eloDate": "last snapshot {{date}}"
+    },
+    "vsDonk": {
+      "filters": "{{map}} · {{weapon}} · {{appear}}",
+      "duels": "Duels: {{list}}",
+      "deaths": "Causes of death",
+      "deathsSub": "% of deaths by enemies",
+      "deathsN": "{{n}} deaths",
+      "mapOnly": "map filter only"
     }
   },
   "common": {
