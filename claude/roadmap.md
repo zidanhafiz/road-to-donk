@@ -52,7 +52,7 @@ Spike berhasil dan sudah di-commit (`0049c12`).
 | 1. Fondasi rapi | Satu perintah CLI: demo masuk → engagement + metrik konsisten | ±1 minggu | ✅ Selesai |
 | 2. Analisis | Benchmark vs donk + death review, output report | 1–2 minggu | ✅ Selesai (cek manual tag oleh Zidan menyusul) |
 | 3. Dashboard | Web lokal: match list, detail, progress, radar replay 2D | ±2 minggu | ✅ Selesai (tanpa Elo; FACEIT API ditunda) |
-| 4. Fitur AI | AI coach (LLM) + ghost donk | 2–3 minggu | 🟡 Sebagian: AI coach selesai, ghost donk belum |
+| 4. Fitur AI | AI coach (LLM) + ghost donk | 2–3 minggu | ✅ Selesai (ghost donk tanpa Inferno: belum ada data donk) |
 | 5. Opsional | Auto-download demo, model win probability | nanti | |
 
 Tool dianggap **berguna** di akhir Phase 2 dan **jadi** di akhir Phase 3.
@@ -151,7 +151,7 @@ Kriteria selesai: alur upload/ingest demo → buka dashboard → lihat review ma
 - **Ghost donk.** Setiap engagement diubah jadi vektor konteks (map, zona, side, waktu ronde, jumlah pemain hidup, ekonomi, utility; hanya info yang diketahui pemain). Cari engagement donk paling mirip (nearest neighbor; pgvector atau cukup scikit-learn di awal). Tampilkan di radar replay sebagai ghost.
 - Data donk tambahan: utamanya demo pug FACEIT `donk666` yang dikumpulkan rutin sejak Phase 1. Demo turnamen bisa diunduh manual dari HLTV (jangan scrape), tapi simpan terpisah dari demo FACEIT karena server-nya berbeda. Dataset Hugging Face `KEDevO/CounterQuant-CS2-Demos` yang disebut di riset awal **tidak bisa diakses** (dicek 14 Des 2026, lihat research brief), dan belum ada pengganti yang dicek isi maupun lisensinya.
 
-**Hasil Phase 4 sejauh ini (15 Des 2026): AI coach**
+**Hasil Phase 4 (selesai 15 Des 2026): AI coach dan ghost donk**
 - `uv run road-to-donk coach [--match <id>] [--model ...] [--force] [--show-input]` dan bagian **Review AI coach** di halaman Review match dashboard (`dashboard/coach_section.py`).
 - Input = `match_report.match_summary()` dalam bentuk JSON plus definisi metrik dan tag, tanpa nickname pemain lain (`COACH_INPUT_VERSION` 3). Output terstruktur (`CoachReview`, Pydantic): 3 kesalahan terbesar dengan bukti tag/metrik, momen tonton ulang dengan `demo_gototick`, dan latihan minggu ini.
 - `check_review()` menegakkan aturan angka dan momen (lihat log keputusan). Bila gagal, review diulang sekali; bila tetap gagal, disimpan dengan `passed=false`.

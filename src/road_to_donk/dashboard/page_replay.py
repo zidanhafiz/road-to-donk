@@ -55,7 +55,7 @@ def _ghost_picker(demo_id: str, player: str, rnd: int, v: tuple) -> dict | None:
                                          f"{gh.fmt_util(r, 'ghost_')})")
     if pick["distance"] > GHOST_LOOSE_DISTANCE:
         st.caption(f"Jarak {pick['distance']:.1f}: situasi donk ini cukup berbeda (posisi, waktu, jumlah hidup, "
-                   "atau senjata). Anggap sebagai gambaran kasar, bukan pembanding langsung.")
+                   "senjata, ekonomi tim, atau granat). Anggap sebagai gambaran kasar, bukan pembanding langsung.")
     return pick
 
 
