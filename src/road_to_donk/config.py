@@ -235,6 +235,10 @@ REF_CI = 0.90  # two-sided interval; "clearly better" = interval of the differen
 REF_SAMPLE_STEP = 4  # ticks between samples when reading choices (16 Hz at 64 tick)
 HOLD_RADIUS = 150.0  # horizontal units: moving less than this in the horizon is a hold
 FALL_BACK_UNITS = 300.0  # horizontal units farther from the reference point = fall back
+# "Moving at contact": mean speed over this window before the (spotted-flag) contact > HOLD_MAX_SPEED.
+# PEEK_WINDOW_SECONDS (0.5) plus the typical lag of the flag behind ray-cast (median 0.22 s on the spike
+# cases); with 0.5 s the window often held only the stop after the peek.
+REF_MOVING_WINDOW_SECONDS = 0.75
 REF_TRADE_UNITS = 600.0  # a teammate this close (3D) at contact makes a peek a team peek
 REF_MATE_CONTACT_SECONDS = 1.0  # ... as does a teammate's own contact within this many seconds
 REF_HINDSIGHT_UNITS = 1000.0  # hindsight line: enemies not on radar within this (3D) of the contact point

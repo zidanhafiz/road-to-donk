@@ -40,7 +40,7 @@ CHOICE (what a player did in [t0, t0 + CHOICE_HORIZON_SECONDS]; samples every RE
   1 utility_first  the player's grenade count drops (a throw) in the window, at or before contact
   2 fall_back      the horizontal distance to the reference point grew by >= FALL_BACK_UNITS from t0
                    to the end of the window
-  3 solo_peek      contact while moving: mean speed over [contact - PEEK_WINDOW_SECONDS, contact]
+  3 solo_peek      contact while moving: mean speed over [contact - REF_MOVING_WINDOW_SECONDS, contact]
                    > HOLD_MAX_SPEED; no teammate had contact within REF_MATE_CONTACT_SECONDS of the
                    contact and none was within REF_TRADE_UNITS (3D) at the contact
   4 team_peek      contact while moving, with such a teammate
@@ -78,9 +78,10 @@ from road_to_donk.config import (
     CHOICE_HORIZON_SECONDS, DECISION_FALLBACK_SECONDS, DECISION_LOOKBACK_SECONDS, DECISION_MIN_LEAD_SECONDS,
     FALL_BACK_UNITS,
     GHOST_ALIVE_SCALE, GHOST_EQUIP_SCALE, GHOST_POS_SCALE, GHOST_TIME_SCALE, GHOST_UTIL_SCALE, GHOST_Z_WEIGHT,
-    HOLD_MAX_SPEED, HOLD_RADIUS, OUTCOME_HORIZON_SECONDS, PEEK_WINDOW_SECONDS, RADAR_MEMORY_SECONDS,
+    HOLD_MAX_SPEED, HOLD_RADIUS, OUTCOME_HORIZON_SECONDS, RADAR_MEMORY_SECONDS,
     REF_BOOTSTRAP, REF_CI, REF_HINDSIGHT_UNITS, REF_K, REF_L2_POS_FACTOR, REF_MATE_CONTACT_SECONDS,
-    REF_MAX_DISTANCE, REF_MIN_CASES, REF_MIN_PER_CHOICE, REF_NO_CONTACT_SECONDS, REF_SAMPLE_STEP,
+    REF_MAX_DISTANCE, REF_MIN_CASES, REF_MIN_PER_CHOICE, REF_MOVING_WINDOW_SECONDS, REF_NO_CONTACT_SECONDS,
+    REF_SAMPLE_STEP,
     REF_TRADE_UNITS, SNAPSHOT_KNOWN_SCALE,
 )
 
@@ -297,7 +298,7 @@ def classify_choice(tr: Track, steamid: int, t0: int, ref_xy=None,
     moving = False
     if ic is not None and len(w):
         ia = int(w[-1])  # last sample alive (the contact sample, or just before a death)
-        pw = w[tr.tk[w] >= tr.tk[ia] - PEEK_WINDOW_SECONDS * tr.tick_rate]
+        pw = w[tr.tk[w] >= tr.tk[ia] - REF_MOVING_WINDOW_SECONDS * tr.tick_rate]
         facts["speed_at_contact"] = float(tr.speed[pw, p].mean())
         moving = facts["speed_at_contact"] > HOLD_MAX_SPEED
         mates = np.flatnonzero(tr.alive[ia] & (tr.team[ia] == tr.team[ia, p]))
