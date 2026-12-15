@@ -106,13 +106,13 @@ def paid(monkeypatch):
     calls, cache = [], {}
     monkeypatch.setattr(matches_route, "match_row", lambda demo_id, player: {})
     monkeypatch.setattr(coach, "has_key", lambda: True)
-    monkeypatch.setattr(coach, "load_cached", lambda demo_id, *a: cache.get(demo_id))
+    monkeypatch.setattr(coach, "load_cached", lambda demo_id, model=None, lang="id": cache.get((demo_id, lang)))
     monkeypatch.setattr(coach, "write_md", lambda out: None)
 
-    def review(demo_id, player="jkowi", force=False):
-        calls.append((demo_id, force))
-        cache[demo_id] = fake_out()
-        return cache[demo_id]
+    def review(demo_id, player="jkowi", force=False, lang="id"):
+        calls.append((demo_id, force) if lang == "en" else (demo_id, force, lang))
+        cache[(demo_id, lang)] = fake_out() | {"lang": lang}
+        return cache[(demo_id, lang)]
 
     monkeypatch.setattr(coach, "review", review)
     return calls
@@ -136,6 +136,16 @@ def test_coach_pays_once_unless_forced(client, paid):
     assert paid == [("abc", False)]
     client.post("/api/matches/abc/coach", json={"confirm": True, "force": True})
     assert paid == [("abc", False), ("abc", True)]
+
+
+def test_coach_languages_are_separate_reviews(client, paid):
+    en = client.post("/api/matches/abc/coach", json={"confirm": True})  # UI default: English
+    assert en.json()["result"]["lang"] == "en"
+    assert client.get("/api/matches/abc/coach?lang=id").json()["result"] is None  # no Indonesian one yet
+    idr = client.post("/api/matches/abc/coach?lang=id", json={"confirm": True})
+    assert idr.json()["result"]["lang"] == "id" and paid == [("abc", False), ("abc", False, "id")]
+    assert client.get("/api/matches/abc/coach?lang=en").json()["result"]["lang"] == "en"
+    assert client.get("/api/matches/abc/coach?lang=fr").status_code == 422
 
 
 def test_coach_one_at_a_time(client, paid):

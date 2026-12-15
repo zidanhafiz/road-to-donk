@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from typing import Literal
 
 import polars as pl
 from fastapi import APIRouter, HTTPException, Query
@@ -23,6 +24,8 @@ from road_to_donk.ghost import GHOST_PLAYER
 
 router = APIRouter(prefix="/api", tags=["matches"])
 _coach_lock = threading.Lock()  # one paid review at a time (double clicks, two tabs)
+CoachLang = Literal["en", "id"]
+LANG_QUERY = Query("en", description="review language (the UI language); each language is a separate review")
 
 
 @router.get("/players", response_model=list[PlayerInfo])
@@ -51,10 +54,10 @@ def match_detail(demo_id: str, player: PlayerParam = DEFAULT_PLAYER):
 
 
 @router.get("/matches/{demo_id}/coach", response_model=CoachState)
-def coach_review(demo_id: str, player: PlayerParam = DEFAULT_PLAYER):
-    """The cached review, if any. Making one is the paid POST below, never a GET."""
+def coach_review(demo_id: str, player: PlayerParam = DEFAULT_PLAYER, lang: CoachLang = LANG_QUERY):
+    """The cached review in `lang`, if any. Making one is the paid POST below, never a GET."""
     match_row(demo_id, player)
-    out = coach.load_cached(demo_id)
+    out = coach.load_cached(demo_id, lang=lang)
     result = None
     if out is not None:
         served = [a.get("served_by") for a in out["attempts"]]
@@ -64,14 +67,15 @@ def coach_review(demo_id: str, player: PlayerParam = DEFAULT_PLAYER):
             attempts=len(out["attempts"]),
             input_tokens=sum(a["input_tokens"] for a in out["attempts"]),
             output_tokens=sum(a["output_tokens"] for a in out["attempts"]),
-            created_at=out["created_at"], stale=coach.is_stale(out),
+            created_at=out["created_at"], stale=coach.is_stale(out), lang=out.get("lang", "id"),
         )
     return CoachState(available=coach.has_key(), model=COACH_MODEL, cost_hint=COACH_COST_HINT.get(COACH_MODEL),
                       result=result)
 
 
 @router.post("/matches/{demo_id}/coach", response_model=CoachState)
-def make_coach_review(demo_id: str, body: CoachRequest, player: PlayerParam = DEFAULT_PLAYER):
+def make_coach_review(demo_id: str, body: CoachRequest, player: PlayerParam = DEFAULT_PLAYER,
+                      lang: CoachLang = LANG_QUERY):
     """Ask Claude for a review (paid, ~20-60 s). Needs `confirm: true` after the UI showed `cost_hint`.
 
     Without `force`, an existing review is returned and nothing is paid.
@@ -81,19 +85,19 @@ def make_coach_review(demo_id: str, body: CoachRequest, player: PlayerParam = DE
         raise HTTPException(status_code=400, detail="paid call: confirm the cost first (confirm: true)")
     if not coach.has_key():
         raise HTTPException(status_code=409, detail="LLM_API_KEY is not set in .env")
-    if not body.force and coach.load_cached(demo_id) is not None:
-        return coach_review(demo_id, player)
+    if not body.force and coach.load_cached(demo_id, lang=lang) is not None:
+        return coach_review(demo_id, player, lang)
     if not _coach_lock.acquire(blocking=False):
         raise HTTPException(status_code=409, detail="a review is already being made")
     try:
         try:
-            out = coach.review(demo_id, player=player, force=body.force)
+            out = coach.review(demo_id, player=player, force=body.force, lang=lang)
         except Exception as e:  # API errors, refusals: report, do not crash the server
             raise HTTPException(status_code=502, detail=f"{type(e).__name__}: {e}") from e
         coach.write_md(out)
     finally:
         _coach_lock.release()
-    return coach_review(demo_id, player)
+    return coach_review(demo_id, player, lang)
 
 
 @router.get("/matches/{demo_id}/ghosts", response_model=list[GhostOption])

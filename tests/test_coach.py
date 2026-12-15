@@ -109,3 +109,77 @@ def test_check_not_traded_and_unknown_evidence(summary):
                           _mistake("c", evidence_metrics=[], evidence_tags=[], death_ranks=[])])
     p = " | ".join(coach.check_review(r, coach.coach_input("abcd1234")))
     assert "not_traded" in p and "kd_ratio" in p and "tanpa bukti" in p
+
+
+# --- review language (Phase 6.4) -----------------------------------------------------------------------
+
+class _FakeResp:
+    def __init__(self, review):
+        self.stop_reason, self.stop_details, self._request_id, self.model = "end_turn", None, "req_1", "fake"
+        self.parsed_output = review
+        self.usage = type("U", (), {"input_tokens": 1, "output_tokens": 1})()
+
+
+class _FakeClient:
+    """Records the requests instead of calling the (paid) API."""
+
+    def __init__(self, review):
+        self.requests, self.review = [], review
+        self.messages = self.beta = type("M", (), {})()
+        self.messages.parse = self._parse
+        self.beta.messages = self.messages
+
+    def _parse(self, **kw):
+        self.requests.append(kw)
+        return _FakeResp(self.review)
+
+
+@pytest.fixture
+def fake_api(summary, monkeypatch, tmp_path):
+    # a review that passes check_review, so each review() is exactly one request
+    review = coach.CoachReview(
+        summary="s",
+        mistakes=[coach.Mistake(title=t, explanation="e", evidence_metrics=["xh_med_deg"], evidence_tags=[],
+                                death_ranks=[]) for t in ("a", "b", "c")],
+        moments=[coach.Moment(death_rank=1, round=4, goto_tick=5000, what_to_watch="w")],
+        drills=[coach.Drill(name=n, how="h", for_mistake="a") for n in ("x", "y")],
+    )
+    client = _FakeClient(review)
+    monkeypatch.setattr(coach, "_client", lambda: client)
+    monkeypatch.setattr(coach, "COACH_DIR", tmp_path)
+    return client
+
+
+def test_indonesian_keeps_the_old_cache_file_and_old_reviews_read_as_indonesian(fake_api, tmp_path):
+    assert coach.cache_path("abcd1234", "m", "id") == tmp_path / "abcd1234.m.json"  # name from before languages
+    assert coach.cache_path("abcd1234", "m", "en") == tmp_path / "abcd1234.m.en.json"
+    (tmp_path / "abcd1234.m.json").write_text('{"demo_id": "abcd1234"}', encoding="utf-8")  # no "lang" in it
+    assert coach.load_cached("abcd1234", "m", "id")["lang"] == "id"
+    assert coach.load_cached("abcd1234", "m", "en") is None
+    with pytest.raises(ValueError):
+        coach.cache_path("abcd1234", "m", "fr")
+
+
+def test_review_language_picks_the_prompt_and_its_own_cache(fake_api, tmp_path):
+    en = coach.review("abcd1234", model="m", lang="en")
+    assert en["lang"] == "en" and en["passed"] and (tmp_path / "abcd1234.m.en.json").exists()
+    assert fake_api.requests[-1]["system"] == coach.SYSTEM_PROMPT_EN
+    assert fake_api.requests[-1]["messages"][0]["content"].startswith("Match summary (JSON):")
+    idr = coach.review("abcd1234", model="m", lang="id")
+    assert idr["lang"] == "id" and fake_api.requests[-1]["system"] == coach.SYSTEM_PROMPT
+    assert len(fake_api.requests) == 2
+    assert coach.review("abcd1234", model="m", lang="en")["cached"] and len(fake_api.requests) == 2  # not paid again
+
+
+def test_english_prompt_keeps_every_rule_of_the_indonesian_one():
+    # same structure: the field names the rules refer to appear in both prompts
+    for word in ("death_rank", "goto_tick", "evidence_metrics", "evidence_tags", "death_ranks", "not_traded",
+                 "`how`", "`summary`", "pct_acc_speed", "83909", "donk"):
+        assert word in coach.SYSTEM_PROMPT and word in coach.SYSTEM_PROMPT_EN, word
+
+
+def test_english_markdown(fake_api):
+    out = coach.review("abcd1234", model="m", lang="en")
+    md = coach.render_md(out)
+    assert md.startswith("# AI coach review: abcd1234 (mirage, win 13-9, K/D 20/2)")
+    assert "## Drills this week" in md and "percobaan" not in md

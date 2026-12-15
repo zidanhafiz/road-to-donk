@@ -163,6 +163,7 @@ class CoachResult(BaseModel):
     output_tokens: int
     created_at: str
     stale: bool = Field(description="made with an older input or prompt version")
+    lang: str = Field(description="language the review is written in (en, id)")
 
 
 class CoachState(BaseModel):

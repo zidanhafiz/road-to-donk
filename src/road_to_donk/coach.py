@@ -1,17 +1,23 @@
-"""AI coach: ringkasan match (hasil kode) -> review oleh Claude.
+"""AI coach: match summary (computed by code) -> review by Claude.
 
-ALUR
-  coach_input()  JSON yang dikirim ke model: angka dari `match_report.match_summary()` plus
-                 definisi metrik dan tag, supaya model tidak menebak arti kolom. Nama pemain lain
-                 (pembunuh) tidak dikirim: tidak perlu untuk coaching dan bukan data milik Zidan.
-  review()       Panggil Claude (structured output `CoachReview`), lalu `check_review()`.
-                 Bila ada masalah, satu kali ulang dengan daftar masalahnya. Hasil disimpan di
-                 data/coach/<demo_id>.json dan dipakai lagi (tidak dibayar dua kali) kecuali force.
+FLOW
+  coach_input()  JSON sent to the model: numbers from `match_report.match_summary()` plus the
+                 definitions of the metrics and tags, so the model does not guess what a column
+                 means. Other players' names (killers) are not sent: not needed for coaching and
+                 not Zidan's data.
+  review()       Call Claude (structured output `CoachReview`), then `check_review()`.
+                 If there are problems, retry once with the list of problems. The result is saved
+                 in data/coach/ (see cache_path) and reused (not paid twice) unless force.
 
-ATURAN ANGKA
-  Semua angka di teks review harus muncul di JSON input (roadmap: LLM tidak boleh mengarang
-  angka). Pengecualian: `Drill.how` (durasi/repetisi latihan). Momen tonton ulang harus menunjuk
-  kematian yang ada, dengan round dan goto_tick yang sama persis.
+LANGUAGE
+  The review is written in the UI language, `lang` "id" (Indonesian) or "en" (English): one
+  system prompt per language, same rules. The input JSON is the same for both. The language is
+  part of the cache key, so the two reviews of a match do not overwrite each other.
+
+NUMBER RULE
+  Every number in the review text must appear in the input JSON (roadmap: the LLM must not make
+  up numbers). Exception: `Drill.how` (drill duration/repetitions). Moments to rewatch must point
+  at an existing death, with exactly the same round and goto_tick.
 """
 
 from __future__ import annotations
@@ -33,6 +39,8 @@ from road_to_donk.config import (
     env_value,
 )
 from road_to_donk.match_report import TAG_LABEL, match_summary, summary_text
+
+LANGS = ("id", "en")
 
 # Naikkan bila bentuk/isi input berubah, supaya review lama bisa dibedakan.
 COACH_INPUT_VERSION = 3
@@ -101,7 +109,8 @@ def coach_input_json(demo_id: str, player: str = "jkowi") -> str:
 
 # --- Review oleh Claude ---
 
-# Naikkan bila SYSTEM_PROMPT atau skema CoachReview berubah.
+# Bump when a system prompt or the CoachReview schema changes. Adding the English prompt (Phase 6.4)
+# left the Indonesian one byte-identical, so existing reviews stay current.
 COACH_PROMPT_VERSION = 2
 MAX_ATTEMPTS = 2
 
@@ -140,6 +149,55 @@ Gaya: Bahasa Indonesia santai yang wajar dan benar tata bahasanya, sapa dengan "
 Istilah CS2 (crosshair, peek, trade, counter-strafe, prefire) boleh tetap bahasa Inggris. Tulis metrik dengan \
 kata biasa, bukan nama kolom (mis. "akurasi tembakan pertama", bukan "pct_acc_speed"). `summary` paling banyak \
 3 kalimat."""
+
+# The same instructions in English (Phase 6.4), plus a note that some input text is Indonesian.
+SYSTEM_PROMPT_EN = """You are a CS2 coach for jkowi, a low-level FACEIT player who is chasing level 10 and \
+comparing their mechanics with donk (Team Spirit). You receive a summary of one match as JSON. Every number in \
+the JSON was computed by code from the demo; your job is to turn them into a review that can be put into \
+practice right away.
+
+Number rules (most important):
+- Every number you write must appear exactly in the input JSON. Do not compute new numbers: do not write \
+differences, ratios, sums or percentages you calculated yourself. Compare in words ("slower than donk") while \
+quoting the original numbers from the JSON.
+- Write ticks without thousands separators (83909, not 83,909). Use a decimal point as in the JSON.
+- Millisecond numbers are estimates from the server's point of view, not reaction time. Do not call them \
+reaction time.
+- Only the `how` field of a drill may contain new numbers (drill duration or number of repetitions).
+
+How to judge:
+- A mistake = a pattern supported by this match's data: metrics in the 'Match ini' row that are worse than \
+the 'Kamu, semua match lain' row or far from donk, and death tags that occur more often than usual and than \
+for donk. A tag that is just as frequent for donk is not a priority.
+- `not_traded` is not the player's mistake (see its definition): do not make it one of the 3 mistakes.
+- Write exactly 3 mistakes, ordered from the one the player can most easily fix alone and that matters most. \
+For each mistake fill `evidence_metrics` (the supporting metric columns) and `evidence_tags` (the supporting \
+death tags). `death_ranks` may only contain deaths that have at least one tag from `evidence_tags`; if the \
+mistake comes only from metrics, `evidence_tags` and `death_ranks` are empty.
+- Do not infer the cause of a death beyond that death's tags and note (`note`). A death without tags means its \
+cause is not known yet: you may suggest watching it, but do not guess the cause.
+- Moments to rewatch: 3 to 5 deaths from `deaths`. Copy `death_rank`, `round` and `goto_tick` exactly. Pick \
+those with a high priority or that are examples of the mistakes above. Explain what to look for while watching \
+(crosshair, movement before shooting, where the enemy came from), based on that death's tags and note.
+- Drills this week: 2 or 3 concrete drills the player can do alone (workshop maps such as aim/prefire/\
+counter-strafe, deathmatch, or a demo review with one focus), each for one of the mistakes above. Deathmatch \
+has no teammates, so do not train team play there.
+- The data is only what is in the JSON. Do not make up positions, callouts or utility that are not mentioned.
+
+Language: row names (such as 'Match ini'), tag labels and death notes in the JSON are in Indonesian. Write the \
+whole review in English and translate those terms instead of quoting them in Indonesian.
+
+Style: casual, natural English with correct grammar, address the player as "you", get straight to the point. \
+CS2 terms (crosshair, peek, trade, counter-strafe, prefire) as usual. Write metrics in plain words, not column \
+names (e.g. "first-shot accuracy", not "pct_acc_speed"). `summary` is at most 3 sentences."""
+
+SYSTEM_PROMPTS = {"id": SYSTEM_PROMPT, "en": SYSTEM_PROMPT_EN}
+_USER_TEXT = {
+    "id": ("Ringkasan match (JSON):\n", "\n\nReview sebelumnya ditolak karena:\n- ",
+           "\nTulis ulang review dengan memperbaiki semua masalah di atas."),
+    "en": ("Match summary (JSON):\n", "\n\nThe previous review was rejected because:\n- ",
+           "\nRewrite the review and fix all of the problems above."),
+}
 
 
 class Mistake(BaseModel):
@@ -231,15 +289,15 @@ def _client():
     return anthropic.Anthropic(api_key=key)
 
 
-def _ask(client, inp_json: str, feedback: list[str], model: str, effort: str):
-    content = f"Ringkasan match (JSON):\n{inp_json}"
+def _ask(client, inp_json: str, feedback: list[str], model: str, effort: str, lang: str = "id"):
+    head, rejected, retry = _USER_TEXT[lang]
+    content = f"{head}{inp_json}"
     if feedback:
-        content += ("\n\nReview sebelumnya ditolak karena:\n- " + "\n- ".join(feedback)
-                    + "\nTulis ulang review dengan memperbaiki semua masalah di atas.")
-    kw = dict(model=model, max_tokens=16000, system=SYSTEM_PROMPT, output_config={"effort": effort},
+        content += rejected + "\n- ".join(feedback) + retry
+    kw = dict(model=model, max_tokens=16000, system=SYSTEM_PROMPTS[lang], output_config={"effort": effort},
               messages=[{"role": "user", "content": content}], output_format=CoachReview)
     if model in COACH_FALLBACK_MODELS:
-        # Bila model menolak (refusal), server mengulang request di model cadangan pilihan Anthropic.
+        # On a refusal the server retries the request on a fallback model chosen by Anthropic.
         resp = client.beta.messages.parse(**kw, betas=["server-side-fallback-2026-07-01"], fallbacks="default")
     else:
         resp = client.messages.parse(**kw)
@@ -253,20 +311,24 @@ def _ask(client, inp_json: str, feedback: list[str], model: str, effort: str):
     return resp
 
 
-def cache_path(demo_id: str, model: str = COACH_MODEL):
-    return COACH_DIR / f"{demo_id}.{model}.json"
+def cache_path(demo_id: str, model: str = COACH_MODEL, lang: str = "id"):
+    """Indonesian keeps the name from before languages existed (<demo_id>.<model>.json), so the
+    paid reviews made then are read as Indonesian; other languages add a suffix."""
+    if lang not in LANGS:
+        raise ValueError(f"unknown review language {lang!r}")
+    return COACH_DIR / (f"{demo_id}.{model}.json" if lang == "id" else f"{demo_id}.{model}.{lang}.json")
 
 
-def load_cached(demo_id: str, model: str = COACH_MODEL) -> dict | None:
-    """Review tersimpan untuk demo_id lengkap, atau None."""
-    path = cache_path(demo_id, model)
+def load_cached(demo_id: str, model: str = COACH_MODEL, lang: str = "id") -> dict | None:
+    """Saved review for a full demo_id in one language, or None. Reviews without `lang` are Indonesian."""
+    path = cache_path(demo_id, model, lang)
     if not path.exists():
         return None
-    return json.loads(path.read_text(encoding="utf-8")) | {"cached": True}
+    return {"lang": "id"} | json.loads(path.read_text(encoding="utf-8")) | {"cached": True}
 
 
 def is_stale(out: dict) -> bool:
-    """Review dibuat dengan input atau prompt versi lama."""
+    """The review was made with an older input or prompt version."""
     return out["input_version"] < COACH_INPUT_VERSION or out["prompt_version"] < COACH_PROMPT_VERSION
 
 
@@ -275,19 +337,19 @@ def has_key() -> bool:
 
 
 def review(demo_id: str, player: str = "jkowi", *, force: bool = False,
-           model: str = COACH_MODEL, effort: str = COACH_EFFORT) -> dict:
-    """Review match oleh Claude. Dari cache bila sudah ada (kecuali force)."""
+           model: str = COACH_MODEL, effort: str = COACH_EFFORT, lang: str = "id") -> dict:
+    """Match review by Claude in `lang`. From the cache when it exists (unless force)."""
     inp = coach_input(demo_id, player)
     demo_id = inp["match"]["demo_id"]
-    path = cache_path(demo_id, model)
-    if not force and (cached := load_cached(demo_id, model)):
+    path = cache_path(demo_id, model, lang)
+    if not force and (cached := load_cached(demo_id, model, lang)):
         return cached
 
     inp_json = json.dumps(inp, ensure_ascii=False, allow_nan=False)
     client = _client()
     attempts, feedback = [], []
     for _ in range(MAX_ATTEMPTS):
-        resp = _ask(client, inp_json, feedback, model, effort)
+        resp = _ask(client, inp_json, feedback, model, effort, lang)
         r = resp.parsed_output
         feedback = check_review(r, inp)
         attempts.append({"request_id": resp._request_id, "served_by": resp.model, "problems": feedback,
@@ -296,50 +358,74 @@ def review(demo_id: str, player: str = "jkowi", *, force: bool = False,
             break
 
     out = {
-        "demo_id": demo_id, "player": player, "model": model, "effort": effort,
+        "demo_id": demo_id, "player": player, "model": model, "effort": effort, "lang": lang,
         "input_version": COACH_INPUT_VERSION, "prompt_version": COACH_PROMPT_VERSION,
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "passed": not feedback, "attempts": attempts,
         "review": r.model_dump(), "input": inp,
     }
-    # Review yang gagal cek tetap disimpan (sudah dibayar) tapi ditandai passed=false.
+    # A review that fails the check is still saved (it was paid for) but marked passed=false.
     COACH_DIR.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     return out | {"cached": False}
 
 
+# Text of the Markdown review per language (the Indonesian text is the one used before languages).
+_MD = {
+    "id": {
+        "title": "Review AI coach", "result": {}, "warning": "> **Peringatan:** review ini tidak lolos cek angka/rujukan. Masalah:",
+        "mistakes": "## 3 kesalahan terbesar", "deaths_ref": "kematian", "moments": "## Tonton ulang",
+        "table": "| kematian | ronde | waktu | perintah | perhatikan |", "drills": "## Latihan minggu ini",
+        "for": "untuk",
+        "footer": "{model} (effort {effort}), {n} percobaan, {tin} token input / {tout} token output, {at}. "
+                  "Angka di review dicek otomatis terhadap data match; angka ms adalah perkiraan sisi server.",
+    },
+    "en": {
+        "title": "AI coach review", "result": {"menang": "win", "kalah": "loss", "seri": "draw"},
+        "warning": "> **Warning:** this review failed the number/reference check. Problems:",
+        "mistakes": "## 3 biggest mistakes", "deaths_ref": "deaths", "moments": "## Rewatch",
+        "table": "| death | round | time | command | look for |", "drills": "## Drills this week", "for": "for",
+        "footer": "{model} (effort {effort}), {n} attempts, {tin} input tokens / {tout} output tokens, {at}. "
+                  "Numbers in the review are checked automatically against the match data; ms numbers are "
+                  "server-side estimates.",
+    },
+}
+
+
 def render_md(out: dict) -> str:
+    T = _MD[out.get("lang", "id")]
     r, m = out["review"], out["input"]["match"]
     deaths = {d["rank"]: d for d in out["input"]["deaths"]}
-    lines = [f"# Review AI coach: {m['demo_id']} ({m['map']}, {m['result']} {m['rounds_won']}-{m['rounds_lost']}, "
+    result = T["result"].get(m["result"], m["result"])
+    lines = [f"# {T['title']}: {m['demo_id']} ({m['map']}, {result} {m['rounds_won']}-{m['rounds_lost']}, "
              f"K/D {m['kills']}/{m['deaths']})", ""]
     if not out["passed"]:
-        lines += ["> **Peringatan:** review ini tidak lolos cek angka/rujukan. Masalah:", ">"]
+        lines += [T["warning"], ">"]
         lines += [f"> - {p}" for p in out["attempts"][-1]["problems"]] + [""]
-    lines += [r["summary"], "", "## 3 kesalahan terbesar", ""]
+    lines += [r["summary"], "", T["mistakes"], ""]
     for i, k in enumerate(r["mistakes"], 1):
         ref = ", ".join(f"#{n}" for n in k["death_ranks"])
-        lines += [f"{i}. **{k['title']}**{f' (kematian {ref})' if ref else ''}. {k['explanation']}"]
-    lines += ["", "## Tonton ulang", "", "| kematian | ronde | waktu | perintah | perhatikan |", "|---|---|---|---|---|"]
+        refs = f" ({T['deaths_ref']} {ref})" if ref else ""
+        lines += [f"{i}. **{k['title']}**{refs}. {k['explanation']}"]
+    lines += ["", T["moments"], "", T["table"], "|---|---|---|---|---|"]
     for k in r["moments"]:
         t = deaths.get(k["death_rank"], {}).get("time", "?")
         lines += [f"| #{k['death_rank']} | {k['round']} | {t} | `demo_gototick {k['goto_tick']}` | "
                   f"{k['what_to_watch'].replace('|', '/')} |"]
-    lines += ["", "## Latihan minggu ini", ""]
+    lines += ["", T["drills"], ""]
     for d in r["drills"]:
-        lines += [f"- **{d['name']}** (untuk: {d['for_mistake']}). {d['how']}"]
-    tok_in = sum(a["input_tokens"] for a in out["attempts"])
-    tok_out = sum(a["output_tokens"] for a in out["attempts"])
-    lines += ["", f"_{out['model']} (effort {out['effort']}), {len(out['attempts'])} percobaan, "
-              f"{tok_in} token input / {tok_out} token output, {out['created_at']}. "
-              "Angka di review dicek otomatis terhadap data match; angka ms adalah perkiraan sisi server._", ""]
+        lines += [f"- **{d['name']}** ({T['for']}: {d['for_mistake']}). {d['how']}"]
+    footer = T["footer"].format(
+        model=out["model"], effort=out["effort"], n=len(out["attempts"]), at=out["created_at"],
+        tin=sum(a["input_tokens"] for a in out["attempts"]), tout=sum(a["output_tokens"] for a in out["attempts"]))
+    lines += ["", f"_{footer}_", ""]
     return "\n".join(lines)
 
 
 def write_md(out: dict):
     COACH_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    # model default -> <demo_id>.md; model lain (perbandingan) -> <demo_id>.<model>.md
-    suffix = "" if out["model"] == COACH_MODEL else f".{out['model']}"
+    # default model -> <demo_id>.md; another model (comparison) -> <demo_id>.<model>.md; English adds .en
+    suffix = ("" if out["model"] == COACH_MODEL else f".{out['model']}") + ("" if out.get("lang", "id") == "id" else ".en")
     path = COACH_OUTPUT_DIR / f"{out['demo_id']}{suffix}.md"
     path.write_text(render_md(out), encoding="utf-8")
     return path

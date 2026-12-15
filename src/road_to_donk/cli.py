@@ -93,7 +93,7 @@ def _coach(args) -> int:
     failed = 0
     for demo_id in ids:
         out = coach.review(demo_id, player=args.player, force=args.force,
-                           model=args.model or coach.COACH_MODEL)
+                           model=args.model or coach.COACH_MODEL, lang=args.lang)
         path = coach.write_md(out)
         tok = sum(a["output_tokens"] for a in out["attempts"])
         how = "dari cache" if out["cached"] else f"{len(out['attempts'])} percobaan, {tok} token output"
@@ -171,6 +171,7 @@ def main(argv: list[str] | None = None) -> int:
     pc.add_argument("--player", default="jkowi", choices=sorted(PLAYERS))
     pc.add_argument("--force", action="store_true", help="buat ulang meski sudah ada di cache (berbayar)")
     pc.add_argument("--model", help="ganti model untuk run ini, mis. claude-sonnet-5-5")
+    pc.add_argument("--lang", default="id", choices=["id", "en"], help="bahasa review (default id); tiap bahasa review sendiri")
     pc.add_argument("--show-input", action="store_true", help="cetak JSON input tanpa memanggil API")
     pc.set_defaults(fn=_coach)
     pg = sub.add_parser("ghost", help="engagement donk paling mirip untuk tiap engagement: output/ghost/<demo_id>.md")

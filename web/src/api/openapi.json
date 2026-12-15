@@ -98,6 +98,11 @@
             "title": "Input Tokens",
             "type": "integer"
           },
+          "lang": {
+            "description": "language the review is written in (en, id)",
+            "title": "Lang",
+            "type": "string"
+          },
           "model": {
             "title": "Model",
             "type": "string"
@@ -138,7 +143,8 @@
           "input_tokens",
           "output_tokens",
           "created_at",
-          "stale"
+          "stale",
+          "lang"
         ],
         "title": "CoachResult",
         "type": "object"
@@ -3384,7 +3390,7 @@
     },
     "/api/matches/{demo_id}/coach": {
       "get": {
-        "description": "The cached review, if any. Making one is the paid POST below, never a GET.",
+        "description": "The cached review in `lang`, if any. Making one is the paid POST below, never a GET.",
         "operationId": "coach_review_api_matches__demo_id__coach_get",
         "parameters": [
           {
@@ -3409,6 +3415,22 @@
                 "jkowi"
               ],
               "title": "Player",
+              "type": "string"
+            }
+          },
+          {
+            "description": "review language (the UI language); each language is a separate review",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "description": "review language (the UI language); each language is a separate review",
+              "enum": [
+                "en",
+                "id"
+              ],
+              "title": "Lang",
               "type": "string"
             }
           }
@@ -3466,6 +3488,22 @@
                 "jkowi"
               ],
               "title": "Player",
+              "type": "string"
+            }
+          },
+          {
+            "description": "review language (the UI language); each language is a separate review",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "description": "review language (the UI language); each language is a separate review",
+              "enum": [
+                "en",
+                "id"
+              ],
+              "title": "Lang",
               "type": "string"
             }
           }
