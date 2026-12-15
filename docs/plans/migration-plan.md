@@ -49,7 +49,7 @@ Opsi yang ditolak:
 | `.venv` | 619 MB, + 119 MB data map awpy di `~/.awpy` |
 | Dashboard Streamlit | 6 halaman + `coach_section`, ±1.000 baris Python + `replay_player.html` 234 baris |
 
-Catatan: data di atas diukur sebelum `PIPELINE_VERSION` 5–6 (tabel economy, bomb, granat di ticks) dan sebelum demo ghost donk ditambahkan. Ukur ulang di tahap 6.1.
+Catatan: data di atas diukur sebelum `PIPELINE_VERSION` 5–6 (tabel economy, bomb, granat di ticks) dan sebelum demo ghost donk ditambahkan. Diukur ulang di 6.1 (lihat "Hasil 6.1"): puncak parse jauh lebih besar dari angka di atas.
 
 ## 4. Arsitektur target
 
@@ -143,6 +143,24 @@ Selesai bila: `uv run` dan `npm run dev` jalan di mesin Zidan.
 
 Selesai bila: semua data yang dipakai 6 halaman Streamlit tersedia lewat API, tanpa teks Indonesia di respons; Streamlit masih jalan; test lulus; angka ukuran dicatat di dokumen ini.
 
+**Hasil 6.1 (15 Des 2026).** Selesai dalam 5 commit: logika data pindah ke `views.py`/`replay.py` (cache berkunci `data_version()`); data terstruktur berbahasa Inggris (`match_summary` dengan `facts`, `summary_text()` untuk report dan coach); kerangka FastAPI + penjaga request + `serve`; 11 endpoint baca; `jobs.py` + endpoint tulis. Output Streamlit, report Markdown, dan input coach dicek byte-identik dengan sebelumnya (146 file), jadi review coach berbayar yang tersimpan tetap valid. 101 test lulus.
+
+Ukuran (mesin Zidan, 32 GB RAM, 12 thread; 61 demo, 10 match jkowi):
+
+| Ukuran | Hasil | Target |
+|---|---|---|
+| Puncak RAM ingest, demo terbesar (turnamen Nuke, 510 MB) | **10,6 GB terpakai, 13,0 GB committed**, 27 dtk, data parse 35 MB | (dulu diperkirakan 3–6 GB) |
+| Puncak RAM ingest, demo FACEIT biasa (Mirage, 292 MB) | 6,5 GB terpakai, 7,6 GB committed, 15 dtk, data parse 21 MB | |
+| Proses API idle | 77 MB terpakai (420 MB committed) | < 300 MB ✓ |
+| Proses API setelah semua halaman + replay 210 ronde | puncak 442 MB, stabil ±315 MB setelah diulang (tidak bocor) | |
+| Request pertama setelah start (`/api/matches`) | 211 ms (memuat tabel gabungan + kill 61 demo) | < 200 ms, lewat sedikit sekali saja |
+| Request lain, dingin / hangat | 3–79 ms / 4–45 ms | < 200 ms ✓ |
+| Payload replay per ronde (210 ronde, 6 map) | median 220 KB, p95 342 KB, maks 469 KB (gzip median 47 KB) | ±1–2 MB ✓ |
+| Waktu replay per ronde | median 35 ms, p95 58 ms, maks 79 ms | |
+| Gambar radar (terpisah, di-cache browser 1 hari) | 78–219 KB per lantai | |
+
+Cara ukur: ingest penuh (`pipeline.ingest(force=True)`) di proses terpisah dengan `store` diarahkan ke folder sementara (data asli tidak tersentuh), puncak dari `GetProcessMemoryInfo`; RAM API dari `Get-Process` pada proses `serve`.
+
 ### 6.2 Kerangka frontend (±2 hari)
 - Vite + React + TypeScript di `web/`, routing, layout, navigasi, token warna (jkowi, donk, ghost ungu seperti sekarang).
 - i18n: library terjemahan (kandidat: react-i18next), file `web/src/locales/en.json` dan `id.json`, pemilih bahasa, format angka per locale (`0.5` vs `0,5`). Label tag kematian dan nama metrik pindah dari `match_report.TAG_LABEL` dan `dashboard/common.TAG_ID` (Indonesia) ke file terjemahan, begitu juga kalimat catatan kematian, label situasi ghost, dan hasil match (bagian 2). Test yang gagal bila sebuah kunci ada di satu bahasa tapi tidak di bahasa lain.
@@ -193,7 +211,7 @@ Selesai bila: Streamlit hilang dari kode dan dependency, test lulus, Zidan sudah
 - **Privasi.** Cek seluruh riwayat git: tidak ada `data/`, demo, `output/match/`, nickname pemain lain, atau isi `.env`. (Dicek 15 Des 2026: CSV di `output/` hanya berisi agregat.)
 - **Docstring dan komentar Inggris.** Terjemahkan sisa docstring/komentar Indonesia yang belum tersentuh selama 6.1–6.7. Hati-hati di docstring yang berisi definisi (engagement, atribusi tembakan, tag kematian, konteks ghost): arti harus tetap sama persis, cek ulang terhadap log keputusan.
 - **README dua bahasa**: `README.md` Inggris (default GitHub) dan `README.id.md` Indonesia, saling tertaut di baris paling atas.
-- **README publik**: kebutuhan sistem (RAM ≥16 GB disarankan karena puncak parse 3–6 GB; disk ±180 MB per demo bila hanya `.zst` disimpan, +±23 MB data parse), cara import demo FACEIT dan HLTV sendiri, cara isi konfigurasi.
+- **README publik**: kebutuhan sistem (RAM: puncak ingest ±7,6 GB committed untuk demo FACEIT dan sampai ±13 GB untuk demo turnamen besar, diukur di 6.1; 16 GB cukup untuk demo FACEIT, 32 GB disarankan untuk demo turnamen, kecuali puncaknya diturunkan dulu (bagian 7); disk ±180 MB per demo bila hanya `.zst` disimpan, +±23 MB data parse), cara import demo FACEIT dan HLTV sendiri, cara isi konfigurasi.
 - Uji clone bersih di folder baru, dari nol sampai review match pertama.
 
 Selesai bila: orang lain bisa clone, isi konfigurasi, import demonya sendiri, dan melihat review tanpa bantuan.
@@ -202,10 +220,10 @@ Selesai bila: orang lain bisa clone, isi konfigurasi, import demonya sendiri, da
 
 | Bagian | Target | Cara |
 |---|---|---|
-| Proses API idle | < 300 MB RAM | Tidak memuat `ticks`/`pairs` utuh; tabel gabungan kecil boleh di-cache |
+| Proses API idle | < 300 MB RAM (terukur 77 MB; ±315 MB setelah pemakaian berat) | Tidak memuat `ticks`/`pairs` utuh; tabel gabungan kecil boleh di-cache |
 | Respons halaman (selain replay) | < 200 ms | Tabel gabungan ±170 KB, dibaca Polars dalam milidetik; hasil olahan (mis. `match_table`, `kills_per_match`) di-cache dengan kunci `data_version()` |
-| Payload replay | satu ronde per request, target ±1–2 MB (ukur di 6.1) | `scan_parquet` + filter ronde + 16 Hz seperti sekarang; kirim kolom sebagai array, bukan objek per titik; gambar radar terpisah dan di-cache browser |
-| Ingest | satu demo per proses anak, tidak paralel | Puncak 3–6 GB di proses anak, dilepas saat selesai |
+| Payload replay | satu ronde per request, target ±1–2 MB (terukur median 220 KB, maks 469 KB) | `scan_parquet` + filter ronde + 16 Hz seperti sekarang; kirim kolom sebagai array, bukan objek per titik; gambar radar terpisah dan di-cache browser |
+| Ingest | satu demo per proses anak, tidak paralel | Puncak 7,6–13 GB committed di proses anak (terukur 6.1), dilepas saat selesai |
 | Frontend | animasi replay mulus di 1080p | Canvas 2D + `requestAnimationFrame`; tidak perlu WebGL |
 | Disk | usulan: simpan `.zst` saja setelah ingest (bagian 7) | Pipeline sudah dekompresi sesuai kebutuhan |
 
@@ -217,6 +235,7 @@ Selesai bila: orang lain bisa clone, isi konfigurasi, import demonya sendiri, da
 | ~~Bahasa dokumentasi dan komentar kode~~ | **Diputuskan 15 Des 2026:** kode (docstring, komentar) Inggris saja; dokumen internal (`docs/`, `CLAUDE.md`) tetap Indonesia untuk sekarang; README pengguna dua bahasa | Selesai |
 | Simpan demo `.dem` setelah ingest | Simpan keduanya (sekarang, ±225 GB per 500 demo) / `.zst` saja (±92 GB per 500 demo) | Kapan saja; tidak memblokir Phase 6 |
 | Library grafik | Recharts / ECharts | 6.2 |
+| Puncak RAM ingest (13 GB untuk demo turnamen besar, 6.1) | Biarkan dan tulis syarat RAM di README / cari penyebab puncak dan turunkan (mis. kolom tick yang dibaca, pemrosesan per ronde); bila mengubah hasil parse, ikuti aturan `PIPELINE_VERSION` | Sebelum 6.8 (rilis publik); tidak memblokir 6.2–6.7 |
 | Distribusi build frontend | Release GitHub dari CI / unduh saat `serve` pertama | 6.8 |
 | Lisensi repo | mis. MIT | 6.8 |
 
@@ -225,7 +244,7 @@ Selesai bila: orang lain bisa clone, isi konfigurasi, import demonya sendiri, da
 - **Migrasi menyita waktu main.** Mitigasi: Streamlit tetap jalan sampai 6.7; urutan tahap memprioritaskan yang paling berguna (replay + ghost, review match).
 - **Logika tersebar di Streamlit.** Sebagian logika data ada di `dashboard/common.py` dan `dashboard/replay.py`. Mitigasi: 6.1 memindahkannya dulu ke modul biasa yang dites, sebelum menulis UI baru.
 - **Kontrak API berubah diam-diam.** Mitigasi: tipe TypeScript dibuat dari OpenAPI; test API di backend.
-- **Puncak RAM parse pada demo besar.** Belum diukur untuk demo terbesar. Mitigasi: ukur di 6.1; proses anak satu per satu.
+- **Puncak RAM parse pada demo besar.** Terukur di 6.1: 13 GB committed untuk demo turnamen 510 MB, 7,6 GB untuk demo FACEIT biasa. Di PC 16 GB, demo turnamen besar bisa membuat sistem swap atau gagal. Mitigasi sekarang: proses anak satu per satu. Keputusan menurunkan puncak ada di bagian 7.
 - **Lisensi aset map** bisa membatasi rilis publik. Mitigasi: cek di 6.8 sebelum publik, bukan setelahnya.
 - **Halaman web lain memicu endpoint berbayar atau ingest** lewat browser pengguna (form POST lintas situs, DNS rebinding). Mitigasi: cek `Host`, POST wajib JSON, ingest hanya dengan `demo_id` (bagian 2), ditest di 6.1.
 - **Teks Indonesia ikut terkunci di skema API.** Bila `death_note` dan label lain masuk respons apa adanya, versi Inggris butuh perubahan skema. Mitigasi: ubah ke field terstruktur di 6.1, sebelum frontend dibangun.
