@@ -16,6 +16,25 @@
     "builtIn": "Dibangun di Phase {{stage}}.",
     "notFound": "Halaman tidak ditemukan"
   },
+  "matches": {
+    "title": "Match saya",
+    "analysed": "Match dianalisis",
+    "elo": "Elo FACEIT",
+    "eloHint": "snapshot terakhir {{date}}, level {{level}}",
+    "eloMissing": "Isi FACEIT_API_KEY di .env, lalu jalankan Sync FACEIT di halaman Ingest",
+    "ttdRecent": "Time-to-damage, {{n}} match terakhir",
+    "accRecent": "Tembakan pertama akurat, {{n}} match terakhir",
+    "vsDonkMs": "{{delta}} ms vs donk",
+    "vsDonkPoints": "{{delta}} poin vs donk",
+    "missing": "Match FACEIT 30 hari terakhir yang belum ada demonya: {{count}}. Demo FACEIT hilang setelah 30 hari.",
+    "estimatedMark": "~ = {{note}}",
+    "clickHint": "Klik satu baris untuk membuka review match.",
+    "col": {
+      "no": "#", "date": "Tanggal", "map": "Map", "score": "Skor", "result": "Hasil", "kd": "K/D",
+      "duels": "Duel", "duelWin": "Menang duel %", "crosshair": "Crosshair °", "ttd": "TTD ms",
+      "accuracy": "Akurat %", "topTag": "Penyebab mati utama"
+    }
+  },
   "common": {
     "loading": "Memuat…",
     "error": "Data gagal dimuat: {{message}}",

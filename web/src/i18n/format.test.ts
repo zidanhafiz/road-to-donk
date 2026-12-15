@@ -36,4 +36,13 @@ describe("makeFormat", () => {
     expect(id.date("2026-12-15")).toBe("15 Des 2026");
     expect(en.date("2026-12-15T23:30:00+07:00")).toBe("Dec 15, 2026"); // date part only
   });
+
+  it("rounds ties to even, like Python, so the page agrees with the report and the coach", () => {
+    // Python: f"{62.5:.0f}" == "62", f"{63.5:.0f}" == "64", f"{0.125:.2f}" == "0.12"
+    expect(en.number(62.5)).toBe("62");
+    expect(en.number(63.5)).toBe("64");
+    expect(en.number(-62.5)).toBe("-62");
+    expect(en.ms(468.75)).toBe("469 ms");
+    expect(id.number(2.25, 1)).toBe("2,2");
+  });
 });

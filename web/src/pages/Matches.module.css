@@ -1,0 +1,123 @@
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.kpi {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+}
+
+.kpiLabel {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.kpiValue {
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin: var(--space-1) 0;
+}
+
+.kpiSub {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.better {
+  color: var(--c-good);
+}
+
+.worse {
+  color: var(--c-critical);
+}
+
+.notice {
+  background: #fff7e6;
+  border-left: 4px solid var(--c-donk-faceit);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.notice ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-6);
+}
+
+.caption {
+  color: var(--ink-2);
+  font-size: 13px;
+  margin: 0 0 var(--space-2);
+}
+
+.tableWrap {
+  background: var(--surface);
+  border-radius: var(--radius);
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 10px 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table th {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.table td {
+  border-bottom: 1px solid var(--surface-2);
+}
+
+.table .n {
+  text-align: right;
+}
+
+.row {
+  cursor: pointer;
+}
+
+.row:hover td {
+  background: var(--surface-2);
+}
+
+.rowLink {
+  color: inherit;
+  font-weight: 600;
+}
+
+.win {
+  color: var(--c-good);
+  font-weight: 600;
+}
+
+.loss {
+  color: var(--c-critical);
+  font-weight: 600;
+}
+
+.draw {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.tag {
+  white-space: normal;
+  min-width: 180px;
+}

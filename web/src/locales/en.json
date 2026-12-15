@@ -16,6 +16,25 @@
     "builtIn": "Built in Phase {{stage}}.",
     "notFound": "Page not found"
   },
+  "matches": {
+    "title": "My matches",
+    "analysed": "Matches analysed",
+    "elo": "FACEIT Elo",
+    "eloHint": "last snapshot {{date}}, level {{level}}",
+    "eloMissing": "Set FACEIT_API_KEY in .env, then run Sync FACEIT on the Ingest page",
+    "ttdRecent": "Time-to-damage, last {{n}} matches",
+    "accRecent": "First shot accurate, last {{n}} matches",
+    "vsDonkMs": "{{delta}} ms vs donk",
+    "vsDonkPoints": "{{delta}} points vs donk",
+    "missing": "FACEIT matches from the last 30 days without a demo here: {{count}}. FACEIT deletes demos after 30 days.",
+    "estimatedMark": "~ = {{note}}",
+    "clickHint": "Click a row to open its match review.",
+    "col": {
+      "no": "#", "date": "Date", "map": "Map", "score": "Score", "result": "Result", "kd": "K/D",
+      "duels": "Duels", "duelWin": "Duels won %", "crosshair": "Crosshair °", "ttd": "TTD ms",
+      "accuracy": "Accurate %", "topTag": "Main cause of death"
+    }
+  },
   "common": {
     "loading": "Loading…",
     "error": "Could not load the data: {{message}}",

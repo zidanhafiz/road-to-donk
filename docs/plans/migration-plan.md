@@ -84,7 +84,7 @@ src/road_to_donk/dashboard/   Streamlit, dihapus di 6.7
 
 - **React + TypeScript + Vite.** TypeScript karena kontrak data cukup banyak dan tipe bisa dibuat otomatis dari OpenAPI FastAPI (`openapi-typescript`), sehingga backend dan frontend tidak diam-diam berbeda.
 - **TanStack Query** untuk fetch dan cache, **React Router** untuk halaman dan URL OBS.
-- **Library grafik** dipilih di tahap 6.2 (kandidat: Recharts, ECharts). Kriteria: rapi di 1920×1080, format angka dan tanggal per locale (`en`/`id`, mis. `0.5` vs `0,5`), warna jkowi vs donk konsisten dengan grafik matplotlib sekarang.
+- **Library grafik:** Recharts (dipilih di 6.2 dari Recharts dan ECharts). Kriteria: rapi di 1920×1080, format angka dan tanggal per locale (`en`/`id`, mis. `0.5` vs `0,5`), warna jkowi vs donk konsisten dengan grafik matplotlib sekarang.
 - **Radar replay** tetap canvas 2D sendiri (port dari `replay_player.html`), bukan library peta. Beban kecil: ±10 pemain × 16 Hz × ±115 detik ≈ 18 ribu titik per ronde.
 
 ### Endpoint awal (dipetakan ke fungsi yang sudah ada)
@@ -170,6 +170,14 @@ Cara ukur: ingest penuh (`pipeline.ingest(force=True)`) di proses terpisah denga
 
 Selesai bila: satu halaman contoh (daftar match) tampil dengan data asli lewat API.
 
+**Hasil 6.2 (15 Des 2026).** Selesai dalam 5 commit. Kriteria terpenuhi: halaman Match (`web/src/pages/Matches.tsx`) menampilkan 10 match jkowi dari `/api/matches`, dicek di browser 1920×1080 dalam dua bahasa; angka KPI sama dengan rumus halaman Streamlit.
+- Stack: Vite 8, React 19, TypeScript 7 (strict), React Router 8, TanStack Query 5, openapi-fetch, i18next/react-i18next, Recharts 3, vitest, oxlint. Bundle produksi 371 KB JS (118 KB gzip) + 4 KB CSS.
+- i18n: `en.json`/`id.json`; bahasa dipilih dari `?lang=` (OBS, tidak disimpan) > pilihan tersimpan > Inggris. Kunci terjemahan bertipe (typo gagal build). Test: kunci atau `{{placeholder}}` yang hanya ada di satu bahasa gagal (vitest); tag, grup, baris perbandingan, jenis kill, dan fakta kematian dari API tanpa terjemahan gagal (`tests/test_locales.py`).
+- Pembulatan angka di web = Python (`roundingMode: "halfEven"`): 62,5 tampil 62 seperti di report Markdown dan input AI coach, bukan 63. Ditemukan saat membandingkan KPI dengan Streamlit.
+- Tipe dari OpenAPI: `python -m road_to_donk.api.openapi` menulis `web/src/api/openapi.json` (di-commit), `npm run gen:api` membuat `schema.d.ts`. Dua penjaga: pytest gagal bila API berubah tanpa spec baru, vitest gagal bila spec berubah tanpa tipe baru (checksum).
+- Catatan alat: belum ada generator tipe OpenAPI yang mendukung TypeScript 7 (paket TS 7 tidak lagi berisi API compiler JavaScript). `openapi-typescript` dijalankan terpisah lewat `npm exec` dengan TypeScript 5.9 sendiri; proyek tetap TS 7. Hapus isolasi ini setelah `openapi-typescript` mendukung TS 7.
+- Library grafik: Recharts (bagian 7). Komponen `MetricLine` siap untuk halaman Progres.
+
 ### 6.3 Radar replay + ghost donk (±4–5 hari, prioritas pertama)
 - Port `replay_player.html` ke komponen React: interpolasi posisi 16 Hz, arah pandang, FOV, tembakan, smoke, kill feed, timeline, map dua lantai berdampingan.
 - Overlay ghost donk: pilih engagement lalu salah satu dari 3 situasi terdekat, track donk ungu putus-putus, catatan "kurang mirip".
@@ -224,7 +232,7 @@ Selesai bila: orang lain bisa clone, isi konfigurasi, import demonya sendiri, da
 | Respons halaman (selain replay) | < 200 ms | Tabel gabungan ±170 KB, dibaca Polars dalam milidetik; hasil olahan (mis. `match_table`, `kills_per_match`) di-cache dengan kunci `data_version()` |
 | Payload replay | satu ronde per request, target ±1–2 MB (terukur median 220 KB, maks 469 KB) | `scan_parquet` + filter ronde + 16 Hz seperti sekarang; kirim kolom sebagai array, bukan objek per titik; gambar radar terpisah dan di-cache browser |
 | Ingest | satu demo per proses anak, tidak paralel | Puncak 7,6–13 GB committed di proses anak (terukur 6.1), dilepas saat selesai |
-| Frontend | animasi replay mulus di 1080p | Canvas 2D + `requestAnimationFrame`; tidak perlu WebGL |
+| Frontend | animasi replay mulus di 1080p; bundle awal < 200 KB gzip (6.2: 118 KB) | Canvas 2D + `requestAnimationFrame`; tidak perlu WebGL; halaman berat dimuat lazy bila perlu |
 | Disk | usulan: simpan `.zst` saja setelah ingest (bagian 7) | Pipeline sudah dekompresi sesuai kebutuhan |
 
 ## 7. Keputusan terbuka

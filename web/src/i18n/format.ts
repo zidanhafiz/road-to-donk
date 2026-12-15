@@ -10,7 +10,9 @@ function numberFormat(locale: string, digits: number): Intl.NumberFormat {
   const key = `${locale}|${digits}`;
   let f = cache.get(key);
   if (!f) {
-    f = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    // halfEven = Python's round()/f-strings, so the page shows the same numbers as the Markdown report
+    // and the AI coach (62.5 -> 62, not 63)
+    f = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits, roundingMode: "halfEven" });
     cache.set(key, f);
   }
   return f;

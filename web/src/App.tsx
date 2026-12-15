@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Route, Routes } from "react-router";
 import { Layout } from "./components/Layout";
+import { Matches } from "./pages/Matches";
 import { Placeholder } from "./pages/Placeholder";
 
 export function App() {
@@ -8,7 +9,7 @@ export function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Placeholder title={t("nav.matches")} stage="6.2" />} />
+        <Route index element={<Matches />} />
         <Route path="match/:demoId?" element={<Placeholder title={t("nav.match")} stage="6.4" />} />
         <Route path="progress" element={<Placeholder title={t("nav.progress")} stage="6.5" />} />
         <Route path="vs-donk" element={<Placeholder title={t("nav.vsDonk")} stage="6.5" />} />
