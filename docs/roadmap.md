@@ -54,7 +54,7 @@ Spike berhasil dan sudah di-commit (`0049c12`).
 | 3. Dashboard | Web lokal: match list, detail, progress, radar replay 2D | ±2 minggu | ✅ Selesai (tanpa Elo; FACEIT API ditunda) |
 | 4. Fitur AI | AI coach (LLM) + ghost donk | 2–3 minggu | ✅ Selesai (ghost donk tanpa Inferno: belum ada data donk) |
 | 5. Opsional | Auto-download demo (win probability pindah ke Phase 7, A3) | nanti | |
-| 6. Aplikasi web lokal | FastAPI + React menggantikan Streamlit, tampilan OBS, siap open source (self-hosted) | beberapa minggu | Direncanakan (`docs/plans/migration-plan.md`) |
+| 6. Aplikasi web lokal | FastAPI + React menggantikan Streamlit, tampilan OBS, siap open source (self-hosted) | beberapa minggu | Berjalan: 6.0 selesai 15 Des 2026 (`docs/plans/migration-plan.md`) |
 | 7. Fitur pembeda | Peek vs hold + prefire, peta pre-aim donk, win probability per kematian, loop latihan, Donk Gap Index, klip ghost | beberapa minggu | Direncanakan (`docs/plans/improvement-plan.md`) |
 
 Tool dianggap **berguna** di akhir Phase 2 dan **jadi** di akhir Phase 3.

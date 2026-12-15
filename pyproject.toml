@@ -10,10 +10,13 @@ requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.21.0",
     "awpy>=3.7.0",
+    "fastapi>=0.168.1",
     "matplotlib>=3.11.2",
     "numpy>=2.5.5",
     "polars>=2.2.0",
+    "pydantic>=2.14",
     "streamlit>=1.68.0",
+    "uvicorn>=0.57.0",
     "zstandard>=0.26.0",
 ]
 

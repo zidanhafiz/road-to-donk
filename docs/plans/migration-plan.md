@@ -126,6 +126,8 @@ Total 6.0–6.7 ±17,5–23,5 hari efektif, ditambah 6.8 ±3–5 hari. Bila dike
 
 Selesai bila: `uv run` dan `npm run dev` jalan di mesin Zidan.
 
+**Hasil (15 Des 2026):** Node v26.13.0 + npm 11.20.0 sudah terpasang (fnm), tidak perlu pasang ulang. Ditambahkan `fastapi` 0.168.1, `uvicorn` 0.57.0, `pydantic` 2.14.4 (eksplisit); ketiganya ter-import lewat `uv run`, 50 test lulus. `npm run dev` baru bisa dicek di 6.2 karena proyek `web/` dibuat di sana. Catatan: `uv add` gagal bila dashboard Streamlit sedang jalan (`road-to-donk.exe` terkunci); matikan dulu.
+
 ### 6.1 Lapisan API (±3–4 hari)
 - Pindahkan logika baca data dari `dashboard/common.py` dan `dashboard/replay.py` ke modul non-Streamlit. Streamlit memakai modul baru itu (tidak ada perubahan tampilan). Perbarui import di `tests/test_replay.py`.
 - Ganti teks Indonesia di data dengan field terstruktur (daftar di bagian 2). Report Markdown dan Streamlit tetap menampilkan kalimat yang sama.

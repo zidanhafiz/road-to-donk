@@ -32,6 +32,11 @@ output/coach/
 # Ghost donk per match, bisa dibuat ulang (ghost --match <id>)
 output/ghost/
 
+# Frontend React (Phase 6): dependency dan hasil build, dibuat ulang lewat npm
+web/node_modules/
+web/dist/
+src/road_to_donk/api/static/
+
 # Secrets (mis. FACEIT Data API key)
 .env
 .env.*
