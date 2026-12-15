@@ -47,8 +47,8 @@ Spike berhasil dan sudah di-commit (`0049c12`).
 | Phase | Hasil | Perkiraan | Status |
 |---|---|---|---|
 | 0. Spike | Bukti bahwa visibility dan metrik bisa dihitung | 1–2 hari | ✅ Selesai |
-| 1. Fondasi rapi | Satu perintah CLI: demo masuk → engagement + metrik konsisten | ±1 minggu | Berikutnya |
-| 2. Analisis | Benchmark vs donk + death review, output report | 1–2 minggu | |
+| 1. Fondasi rapi | Satu perintah CLI: demo masuk → engagement + metrik konsisten | ±1 minggu | ✅ Selesai |
+| 2. Analisis | Benchmark vs donk + death review, output report | 1–2 minggu | Berikutnya |
 | 3. Dashboard | Web lokal: match list, detail, progress, radar replay 2D | ±2 minggu | |
 | 4. Fitur AI | AI coach (LLM) + ghost donk | 2–3 minggu | |
 | 5. Opsional | Auto-download demo, model win probability | nanti | |
@@ -87,6 +87,13 @@ Kriteria selesai:
 - Angka di summary untuk 6 demo spike konsisten dengan hasil spike (selisih wajar karena definisi baru dijelaskan).
 - n engagement sama di semua tabel.
 - Test lulus.
+
+**Hasil Phase 1 (15 Des 2026)**
+- `uv run road-to-donk ingest|list|report` (lihat `README.md`). Ingest idempoten per `PIPELINE_VERSION` (sekarang 3), ±10–25 detik per demo.
+- Data: 20 demo = jkowi 10 FACEIT, donk 7 FACEIT + 3 pro (Spirit vs FURIA, Major, di `demos/pro/`). 1004 engagement; `engagements.parquet` dan `metrics.parquet` punya baris yang sama (join `engagement_id`).
+- Cek terhadap spike: 5 dari 6 demo spike identik (n engagement, set engaged, median crosshair, TTD, % kecepatan akurat). Inferno `3f23d3ec` +1 engagement: kontak ray-cast putus 77 tick di ronde 4 dan dulu disambung flag spotted (perubahan definisi yang disengaja, lihat log keputusan).
+- 17 unit test (geometri, demo_id, pembentukan engagement dan metrik dari data sintetis). Script spike dipindah ke `scripts/archive/`.
+- Utang yang tersisa: FOV masih 4:3 untuk semua pemain; bot tidak dihitung sebagai lawan; belum ada smoke test dengan demo asli.
 
 ### Phase 2: Analisis yang berguna buat main
 
@@ -146,3 +153,8 @@ Kriteria selesai: alur upload/ingest demo → buka dashboard → lihat review ma
 | 2026-12-15 | Ray-cast + FOV sebagai metode utama "musuh terlihat", bukan flag spotted | Flag telat ±170–300 ms di 94–96% engagement |
 | 2026-12-15 | Pisahkan engagement `crosshair` vs `edge` (ambang \|dyaw\| 30°) | Ekor crosshair error hampir semuanya musuh di tepi FOV |
 | 2026-12-15 | Pembanding donk memakai demo pug FACEIT `donk666` dulu | Lebih adil untuk perbandingan sesama FACEIT; demo pro menyusul |
+| 2026-12-15 | Engagement dibentuk dari `ray_vis` saja; flag spotted hanya kolom pembanding (`first_spot_tick`, dicari sampai 1 detik sebelum first-seen, tanpa masuk ke jendela engagement sebelumnya dengan musuh yang sama) | Satu definisi untuk semua tabel. Spike memakai `ray_vis \| spotted`, sehingga sebagian engagement tidak punya first-seen ray-cast |
+| 2026-12-15 | Set analisis metrik mekanik = `engaged` (pemain menembak ke musuh itu atau memberi damage). Crosshair error resmi hanya dari `appear_type = crosshair` | Sama dengan set spike, tapi kini kolom eksplisit; ekor crosshair error spike berasal dari musuh di tepi FOV |
+| 2026-12-15 | Slot `m_bSpottedByMask` = entity index `CCSPlayerController` − 1, bukan tebakan dari event kill | Cocok 60/60 pemain dengan tebakan spike di 6 demo, dan tidak bisa tertukar antar rekan setim |
+| 2026-12-15 | Pemain dikenali lewat steamid. donk (`donk666` FACEIT, `donk` turnamen) satu pemain dengan `source` = `faceit`/`pro`, dan keduanya tidak digabung di report | Nama in-game berbeda antar server; demo turnamen beda server dan konteks |
+| 2026-12-15 | Bot (steamid 0) tidak dihitung sebagai lawan | Identitas bot tidak unik di data tick; muncul saat pemain FACEIT keluar (mis. demo Nuke `2a32eda8`) |
