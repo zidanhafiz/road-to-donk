@@ -3,10 +3,10 @@
 Tool analisis demo CS2 pribadi untuk Zidan (FACEIT `jkowi`): membandingkan permainannya dengan donk (`donk666`) dan memberi review per match. Bagian dari challenge konten FACEIT level 3 → 10.
 
 ## Baca dulu
-- `claude/roadmap.md`: konteks, phase, rencana kerja, dan log keputusan. **Sumber utama untuk tahu apa yang sedang dikerjakan.**
-- `claude/research-brief.md`: riset sumber data, biaya, risiko visibility, dan hasil spike.
-- `claude/migration-plan.md`: rencana Phase 6, migrasi dashboard Streamlit ke aplikasi web lokal FastAPI + React.
-- `claude/improvement-plan.md`: rencana Phase 7, fitur pembeda (pre-aim donk, peek/prefire, win probability, loop latihan, konten).
+- `docs/roadmap.md`: konteks, phase, rencana kerja, dan log keputusan. **Sumber utama untuk tahu apa yang sedang dikerjakan.**
+- `docs/research-brief.md`: riset sumber data, biaya, risiko visibility, dan hasil spike.
+- `docs/plans/migration-plan.md`: rencana Phase 6, migrasi dashboard Streamlit ke aplikasi web lokal FastAPI + React.
+- `docs/plans/improvement-plan.md`: rencana Phase 7, fitur pembeda (pre-aim donk, peek/prefire, win probability, loop latihan, konten).
 
 ## Stack
 - Python 3.12 + uv, pytest. Entry point CLI: `road-to-donk import|ingest|list|report|coach|ghost|dashboard` (`cli.py`).
@@ -26,7 +26,7 @@ Konstanta definisi ada di `config.py`. Bila definisi berubah, naikkan `PIPELINE_
 - "Musuh terlihat" = ray-cast + FOV, bukan flag spotted.
 - Fitur konteks hanya boleh memakai info yang diketahui pemain saat itu.
 - Kerjakan bertahap, tunjukkan hasil tiap langkah, commit kecil per tugas.
-- Perubahan definisi metrik atau engagement dicatat di log keputusan `claude/roadmap.md`.
+- Perubahan definisi metrik atau engagement dicatat di log keputusan `docs/roadmap.md`.
 - API key (`LLM_API_KEY`, `FACEIT_API_KEY`) hanya di `.env`, tidak di-commit.
-- Bahasa: docstring dan komentar kode **bahasa Inggris saja**. Kode baru atau yang diubah langsung Inggris; saat menerjemahkan docstring definisi, arti harus tetap sama persis. Dokumen di `claude/` dan file ini tetap Bahasa Indonesia. Teks UI dua bahasa (Inggris default, Indonesia opsi).
+- Bahasa: docstring dan komentar kode **bahasa Inggris saja**. Kode baru atau yang diubah langsung Inggris; saat menerjemahkan docstring definisi, arti harus tetap sama persis. Dokumen di `docs/` dan file ini tetap Bahasa Indonesia. Teks UI dua bahasa (Inggris default, Indonesia opsi).
 - AI coach tidak boleh mengarang angka: semua angka di review harus ada di input (ditegakkan `check_review`).

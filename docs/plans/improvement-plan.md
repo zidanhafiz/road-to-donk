@@ -1,6 +1,6 @@
 # Phase 7: fitur pembeda
 
-_Disusun 15 Des 2026. Dokumen kerja untuk Claude Code, lanjutan `claude/roadmap.md`. Dikerjakan bersama/setelah Phase 6 (`claude/migration-plan.md`, migrasi ke FastAPI + React). Prinsip di roadmap bagian 1 tetap berlaku._
+_Disusun 15 Des 2026. Dokumen kerja untuk Claude Code, lanjutan `docs/roadmap.md`. Dikerjakan bersama/setelah Phase 6 (`docs/plans/migration-plan.md`, migrasi ke FastAPI + React). Prinsip di roadmap bagian 1 tetap berlaku._
 
 ## 1. Tujuan
 
@@ -32,7 +32,7 @@ Yang sudah ada dan relevan:
 
 ## 3. Hubungan dengan Phase 6 (migrasi ke FastAPI + React)
 
-Migrasi sudah diputuskan (`claude/migration-plan.md`). Phase 6 tidak mengubah pipeline analisis, jadi setiap item di sini dipecah menjadi dua bagian:
+Migrasi sudah diputuskan (`docs/plans/migration-plan.md`). Phase 6 tidak mengubah pipeline analisis, jadi setiap item di sini dipecah menjadi dua bagian:
 
 - **Bagian inti** (modul Python, Parquet, CLI, report Markdown, input coach): tidak bergantung pada UI. Boleh dikerjakan sebelum, di sela, atau sesudah Phase 6.
 - **Bagian UI**: **hanya dibangun di React** (endpoint FastAPI + halaman/komponen), tidak di Streamlit, supaya tidak dikerjakan dua kali. Streamlit hanya dipakai sampai paritas 6.7.

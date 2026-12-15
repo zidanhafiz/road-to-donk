@@ -1,7 +1,7 @@
-"""Konfigurasi: path, pemain target, dan konstanta definisi (FOV, gap, ambang).
+"""Configuration: paths, target players, and definition constants (FOV, gap, thresholds).
 
-Mengubah konstanta di sini mengubah definisi data. Catat di log keputusan
-`claude/roadmap.md` dan naikkan PIPELINE_VERSION supaya demo lama di-ingest ulang.
+Changing a constant here changes the data definitions. Record the change in the decision
+log in `docs/roadmap.md` and bump PIPELINE_VERSION so older demos are ingested again.
 """
 
 from __future__ import annotations

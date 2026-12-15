@@ -1,6 +1,6 @@
 # Phase 6: migrasi ke aplikasi web lokal (FastAPI + React)
 
-_Disusun 15 Des 2026. Rencana kerja untuk Claude Code. Keputusan ringkasnya ada di log keputusan `claude/roadmap.md`; dokumen ini berisi alasan, arsitektur target, dan tahapan._
+_Disusun 15 Des 2026. Rencana kerja untuk Claude Code. Keputusan ringkasnya ada di log keputusan `docs/roadmap.md`; dokumen ini berisi alasan, arsitektur target, dan tahapan._
 
 ## 1. Keputusan
 
@@ -184,7 +184,7 @@ Selesai bila: orang lain bisa clone, isi konfigurasi, import demonya sendiri, da
 | Topik | Opsi | Kapan diputuskan |
 |---|---|---|
 | ~~Bahasa UI~~ | **Diputuskan 15 Des 2026:** dua bahasa, Inggris default, Indonesia opsi | Selesai |
-| ~~Bahasa dokumentasi dan komentar kode~~ | **Diputuskan 15 Des 2026:** kode (docstring, komentar) Inggris saja; dokumen internal (`claude/`, `CLAUDE.md`) tetap Indonesia untuk sekarang; README pengguna dua bahasa | Selesai |
+| ~~Bahasa dokumentasi dan komentar kode~~ | **Diputuskan 15 Des 2026:** kode (docstring, komentar) Inggris saja; dokumen internal (`docs/`, `CLAUDE.md`) tetap Indonesia untuk sekarang; README pengguna dua bahasa | Selesai |
 | Simpan demo `.dem` setelah ingest | Simpan keduanya (sekarang, ±225 GB per 500 demo) / `.zst` saja (±92 GB per 500 demo) | Kapan saja; tidak memblokir Phase 6 |
 | Library grafik | Recharts / ECharts | 6.2 |
 | Distribusi build frontend | Release GitHub dari CI / unduh saat `serve` pertama | 6.8 |

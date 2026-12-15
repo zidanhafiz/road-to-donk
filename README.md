@@ -1,7 +1,7 @@
 # road-to-donk
 
 Tool analisis demo CS2 pribadi: membandingkan permainan jkowi (FACEIT) dengan donk dan
-memberi review per match. Konteks dan rencana kerja ada di `claude/roadmap.md`.
+memberi review per match. Konteks dan rencana kerja ada di `docs/roadmap.md`.
 
 ## Setup
 
@@ -147,7 +147,7 @@ Engagement, `appear_type`, dan set `engaged` didefinisikan di docstring
 `src/road_to_donk/engagement.py`; metrik di `src/road_to_donk/metrics.py`; tag kematian di
 `src/road_to_donk/deaths.py` (ambang di `config.py`); konteks dan jarak ghost donk di
 `src/road_to_donk/ghost.py`. Perubahan
-definisi dicatat di log keputusan `claude/roadmap.md` dan menaikkan `PIPELINE_VERSION`.
+definisi dicatat di log keputusan `docs/roadmap.md` dan menaikkan `PIPELINE_VERSION`.
 
 ## Test
 

@@ -1,6 +1,6 @@
 # CS2 Road to Donk: konteks, phase, dan rencana kerja
 
-_Disusun 15 Des 2026. Dokumen kerja untuk Claude Code. Baca bersama `claude/research-brief.md` (riset data, biaya, dan hasil spike)._
+_Disusun 15 Des 2026. Dokumen kerja untuk Claude Code. Baca bersama `docs/research-brief.md` (riset data, biaya, dan hasil spike)._
 
 ## 1. Konteks
 
@@ -54,8 +54,8 @@ Spike berhasil dan sudah di-commit (`0049c12`).
 | 3. Dashboard | Web lokal: match list, detail, progress, radar replay 2D | ±2 minggu | ✅ Selesai (tanpa Elo; FACEIT API ditunda) |
 | 4. Fitur AI | AI coach (LLM) + ghost donk | 2–3 minggu | ✅ Selesai (ghost donk tanpa Inferno: belum ada data donk) |
 | 5. Opsional | Auto-download demo (win probability pindah ke Phase 7, A3) | nanti | |
-| 6. Aplikasi web lokal | FastAPI + React menggantikan Streamlit, tampilan OBS, siap open source (self-hosted) | beberapa minggu | Direncanakan (`claude/migration-plan.md`) |
-| 7. Fitur pembeda | Peek vs hold + prefire, peta pre-aim donk, win probability per kematian, loop latihan, Donk Gap Index, klip ghost | beberapa minggu | Direncanakan (`claude/improvement-plan.md`) |
+| 6. Aplikasi web lokal | FastAPI + React menggantikan Streamlit, tampilan OBS, siap open source (self-hosted) | beberapa minggu | Direncanakan (`docs/plans/migration-plan.md`) |
+| 7. Fitur pembeda | Peek vs hold + prefire, peta pre-aim donk, win probability per kematian, loop latihan, Donk Gap Index, klip ghost | beberapa minggu | Direncanakan (`docs/plans/improvement-plan.md`) |
 
 Tool dianggap **berguna** di akhir Phase 2 dan **jadi** di akhir Phase 3.
 
@@ -176,11 +176,11 @@ Kriteria selesai: alur upload/ingest demo → buka dashboard → lihat review ma
 
 ### Phase 6: Aplikasi web lokal (FastAPI + React)
 
-Rencana lengkap, alasan, arsitektur target, dan tahapan 6.0–6.8 ada di **`claude/migration-plan.md`**. Ringkasnya: lapisan API FastAPI di atas modul yang sudah ada, frontend React + TypeScript (Vite) dibangun halaman per halaman mulai dari radar replay + ghost donk, tampilan OBS 1920×1080, lalu Streamlit dihapus setelah setara. Pipeline analisis dan Parquet tidak berubah. Persiapan rilis publik (konfigurasi pengguna, lisensi, README) di tahap terakhir dan boleh ditunda.
+Rencana lengkap, alasan, arsitektur target, dan tahapan 6.0–6.8 ada di **`docs/plans/migration-plan.md`**. Ringkasnya: lapisan API FastAPI di atas modul yang sudah ada, frontend React + TypeScript (Vite) dibangun halaman per halaman mulai dari radar replay + ghost donk, tampilan OBS 1920×1080, lalu Streamlit dihapus setelah setara. Pipeline analisis dan Parquet tidak berubah. Persiapan rilis publik (konfigurasi pengguna, lisensi, README) di tahap terakhir dan boleh ditunda.
 
 ### Phase 7: Fitur pembeda
 
-Rencana lengkap ada di **`claude/improvement-plan.md`**. Ringkasnya: analisis yang tidak ada di tool lain, memakai visibility ray-cast dua arah dan data donk. Track A (inti): validasi tag kematian, peek vs hold + prefire, peta pre-aim "mata donk", win probability + biaya kematian, loop latihan drill → metrik. Track B (konten): Donk Gap Index, klip replay ghost lewat route OBS. Track C (lanjutan): tanya demo, coach antar ronde lewat GSI, spray, suara langkah. Bagian inti tiap item tidak bergantung pada UI; bagian UI hanya dibangun di React (Phase 6), tidak di Streamlit.
+Rencana lengkap ada di **`docs/plans/improvement-plan.md`**. Ringkasnya: analisis yang tidak ada di tool lain, memakai visibility ray-cast dua arah dan data donk. Track A (inti): validasi tag kematian, peek vs hold + prefire, peta pre-aim "mata donk", win probability + biaya kematian, loop latihan drill → metrik. Track B (konten): Donk Gap Index, klip replay ghost lewat route OBS. Track C (lanjutan): tanya demo, coach antar ronde lewat GSI, spray, suara langkah. Bagian inti tiap item tidak bergantung pada UI; bagian UI hanya dibangun di React (Phase 6), tidak di Streamlit.
 
 ## 5. Cara kerja dengan Claude Code
 
@@ -220,9 +220,9 @@ Rencana lengkap ada di **`claude/improvement-plan.md`**. Ringkasnya: analisis ya
 | 2026-12-15 | Konteks ghost v2: + rata-rata equipment tim sendiri saat freeze end (/$1.500) dan bom sudah ditanam (filter, seperti map dan side). Ekonomi musuh tidak dipakai. `PIPELINE_VERSION` 5 untuk tabel `economy` dan `bomb` | Jenis buy tim dan status bom diketahui pemain (fase beli, pengumuman bom); ekonomi musuh hanya bisa ditebak, jadi melanggar aturan "hanya info yang diketahui pemain". awpy 3.7 hanya memberi event plant (tanpa defuse/meledak), cukup untuk "sudah post-plant". Bom sebagai penalti jarak 2 masih memasangkan 43% engagement post-plant dengan situasi pre-plant; sebagai filter 0%, dengan jarak median post-plant yang sama (3,1) |
 | 2026-12-15 | Konteks ghost v3: + granat yang dibawa pemain sendiri (HE, flash 0–2, smoke, molotov/incendiary), jarak Euclid vektor jumlahnya /0,75. Decoy dan granat rekan tidak dipakai. Granat dibaca dari array ammo slot 13–16 | Alias awpy `inventory` kosong di awpy 3.7. Slot diverifikasi di demo FACEIT dan pro: slot itu turun 1 saat granat jenis itu dilempar (HE 13, flash 14, smoke 15, molotov/incendiary 16, decoy 17). Granat rekan hanya diketahui sebagian. Skala 0,75: match teratas dengan granat persis sama 39% (tanpa suku granat 24%, skala 1,5: 27%) sementara median beda posisi pemain/musuh hanya naik 11/18 unit; skala 0,5 menggeser posisi pemain +66 unit |
 | 2026-12-15 | Model default AI coach: `claude-sonnet-5-5` (effort medium), dengan server-side fallback (`fallbacks: "default"`) bila model menolak | Perbandingan di match `ad978595` (prompt v2): Sonnet lebih jujur soal kekuatan bukti, tidak menebak penyebab kematian tanpa tag, latihan lebih konkret. ±$0,03 vs ±$0,003 per match, keputusan Zidan |
-| 2026-12-15 | Jenis aplikasi: web lokal self-hosted (FastAPI + React di localhost, dipasang lewat `git clone` + `uv`). Bukan desktop (Tauri/Electron) dan bukan SaaS. Rencana di `claude/migration-plan.md` | Keputusan Zidan. Pengguna sekarang hanya Zidan, nanti mungkin publik untuk di-clone dan dipakai sendiri; dipakai di PC setelah main dan di stream/video (halaman localhost bisa jadi Browser Source OBS); waktu rebuild beberapa minggu. Bundle desktop didominasi Python sidecar (±250–400 MB) dan packaging awpy rumit; SaaS bertentangan dengan prinsip "bukan SaaS" |
+| 2026-12-15 | Jenis aplikasi: web lokal self-hosted (FastAPI + React di localhost, dipasang lewat `git clone` + `uv`). Bukan desktop (Tauri/Electron) dan bukan SaaS. Rencana di `docs/plans/migration-plan.md` | Keputusan Zidan. Pengguna sekarang hanya Zidan, nanti mungkin publik untuk di-clone dan dipakai sendiri; dipakai di PC setelah main dan di stream/video (halaman localhost bisa jadi Browser Source OBS); waktu rebuild beberapa minggu. Bundle desktop didominasi Python sidecar (±250–400 MB) dan packaging awpy rumit; SaaS bertentangan dengan prinsip "bukan SaaS" |
 | 2026-12-15 | Penyimpanan tetap Parquet tanpa server database; DuckDB hanya bila API butuh SQL. Data kecil yang berubah (cache coach/FACEIT) boleh tetap JSON atau SQLite | Tabel gabungan ±170 KB untuk 20 demo; `ticks`/`pairs` ditulis sekali dan dibaca per demo, cocok untuk Parquet. Nearest neighbor ghost cukup NumPy, tidak perlu pgvector |
 | 2026-12-15 | Ingest di Phase 6 dijalankan sebagai proses anak, satu demo per proses, tidak paralel | Puncak RAM parse ±3,1 GB pada demo terkecil (166 MB); proses API tetap kecil dan memori kembali ke OS setelah tiap demo |
 | 2026-12-15 | Streamlit tetap dipakai sampai frontend React setara, baru dihapus | Tool harus tetap bisa dipakai setiap habis main selama migrasi |
 | 2026-12-15 | UI Phase 6 dua bahasa: Inggris default, Indonesia opsi. API mengirim kunci stabil berbahasa Inggris; terjemahan di frontend. Review AI coach mengikuti bahasa UI | Keputusan Zidan. Inggris untuk pengguna publik nanti, Indonesia untuk Zidan dan kontennya |
-| 2026-12-15 | Docstring dan komentar kode hanya bahasa Inggris (tidak dua bahasa). Kode baru atau yang diubah langsung Inggris; sisanya diterjemahkan paling lambat tahap 6.8. Dokumen internal (`claude/`, `CLAUDE.md`) tetap Bahasa Indonesia untuk sekarang. README pengguna dua bahasa (`README.md` Inggris, `README.id.md` Indonesia) | Keputusan Zidan. Dua salinan di kode akan berbeda seiring waktu, padahal docstring memuat definisi data; Inggris adalah norma open source dan identifier/commit sudah Inggris. Dokumen internal adalah catatan kerja Zidan dan Claude |
+| 2026-12-15 | Docstring dan komentar kode hanya bahasa Inggris (tidak dua bahasa). Kode baru atau yang diubah langsung Inggris; sisanya diterjemahkan paling lambat tahap 6.8. Dokumen internal (`docs/`, `CLAUDE.md`) tetap Bahasa Indonesia untuk sekarang. README pengguna dua bahasa (`README.md` Inggris, `README.id.md` Indonesia) | Keputusan Zidan. Dua salinan di kode akan berbeda seiring waktu, padahal docstring memuat definisi data; Inggris adalah norma open source dan identifier/commit sudah Inggris. Dokumen internal adalah catatan kerja Zidan dan Claude |
