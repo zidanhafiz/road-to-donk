@@ -3,13 +3,15 @@ import { Radar, Skull } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Schemas } from "../api/client";
+import { useLabelMutation, useLabels } from "../api/queries";
 import { deathNote, translated } from "../i18n/deathNote";
 import { useFormat } from "../i18n/useFormat";
-import { Meter } from "../ui";
+import { Meter, Notice } from "../ui";
 import { compare, cx, toneClass, ui } from "../ui/helpers";
 import { CopyGoto } from "./CopyGoto";
-import { type Player, killerText, replayHref } from "./helpers";
+import { type Player, killerText, labelProgress, replayHref } from "./helpers";
 import styles from "./match.module.css";
+import { TagLabels } from "./TagLabels";
 
 type Mechanics = Schemas["MechanicsRow"];
 type TagRow = Schemas["TagCompare"];
@@ -175,41 +177,48 @@ export function RoundStrip({ rounds, ctx }: { rounds: Round[]; ctx: LinkCtx }) {
 export function DeathList({ deaths, ctx }: { deaths: Death[]; ctx: LinkCtx }) {
   const { t } = useTranslation();
   const fmt = useFormat();
+  const labels = useLabels(ctx.demoId, ctx.player);
+  const setLabel = useLabelMutation(ctx.demoId, ctx.player);
   if (!deaths.length) return <p className={ui.muted}>{t("matchReview.noDeaths")}</p>;
+  const progress = labelProgress(deaths, labels.data);
   return (
-    <ol className={styles.cards}>
-      {deaths.map((d) => (
-        <li key={`${d.round}-${d.goto_tick}`} className={styles.card}>
-          <span className={styles.rank}>{d.rank}</span>
-          <div className={styles.cardBody}>
-            <div className={styles.cardTop}>
-              <p className={styles.head}>{t("matchReview.deathHead", { rank: d.rank, round: d.round, time: d.time })}</p>
-              <p className={styles.sub}>
-                <Skull size={13} aria-hidden /> {killerText(d.killer, d.killer_weapon, d.headshot)}
-              </p>
+    <>
+      <ol className={styles.cards}>
+        {deaths.map((d) => (
+          <li key={`${d.round}-${d.goto_tick}`} className={styles.card}>
+            <span className={styles.rank}>{d.rank}</span>
+            <div className={styles.cardBody}>
+              <div className={styles.cardTop}>
+                <p className={styles.head}>{t("matchReview.deathHead", { rank: d.rank, round: d.round, time: d.time })}</p>
+                <p className={styles.sub}>
+                  <Skull size={13} aria-hidden /> {killerText(d.killer, d.killer_weapon, d.headshot)}
+                </p>
+              </div>
+              <div className={ui.chips} aria-label={tagList(t, d.tags)}>
+                <TagLabels death={d} labels={labels.data} onSet={(l) => setLabel.mutate([l])} />
+              </div>
+              <p className={styles.note}>{deathNote(d.facts, d.kill_type, t, fmt)}</p>
             </div>
-            <div className={ui.chips} aria-label={tagList(t, d.tags)}>
-              {d.tags.length ? (
-                d.tags.map((tag) => (
-                  <span key={tag} className={cx(ui.chip, styles.tag)} title={translated(t, `tag.${tag}.desc`, "")}>
-                    {translated(t, `tag.${tag}.label`, tag)}
-                  </span>
-                ))
-              ) : (
-                <span className={ui.chip}>{t("matchReview.noTag")}</span>
-              )}
+            <div className={styles.cardActions}>
+              <Link className={ui.button} to={replayHref(ctx.demoId, d.round, d.goto_tick, ctx.player, ctx.lang)} title={t("matchReview.radarTitle")}>
+                <Radar size={15} aria-hidden />
+                {t("matchReview.radar")}
+              </Link>
+              <CopyGoto tick={d.goto_tick} />
             </div>
-            <p className={styles.note}>{deathNote(d.facts, d.kill_type, t, fmt)}</p>
-          </div>
-          <div className={styles.cardActions}>
-            <Link className={ui.button} to={replayHref(ctx.demoId, d.round, d.goto_tick, ctx.player, ctx.lang)} title={t("matchReview.radarTitle")}>
-              <Radar size={15} aria-hidden />
-              {t("matchReview.radar")}
-            </Link>
-            <CopyGoto tick={d.goto_tick} />
-          </div>
-        </li>
-      ))}
-    </ol>
+          </li>
+        ))}
+      </ol>
+      {setLabel.error && (
+        <Notice tone="error" role="alert" className={styles.labelError}>
+          {t("labels.error", { message: setLabel.error.message })}
+        </Notice>
+      )}
+      {progress.total > 0 && (
+        <p className={ui.caption}>
+          {t("labels.hint")} {t("labels.progress", { done: fmt.number(progress.done), total: fmt.number(progress.total) })}
+        </p>
+      )}
+    </>
   );
 }

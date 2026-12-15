@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { ApiError } from "../api/client";
+import { ApiError, type Schemas } from "../api/client";
 import type { Format } from "../i18n/format";
 import { LOCALE } from "../i18n/format";
 
@@ -70,3 +70,20 @@ export const paragraphs = (text: string): string[] =>
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean);
+
+/** The label of one tag of one death, if the user gave one. */
+export const findLabel = (labels: readonly Schemas["DeathTagLabel"][] | undefined, d: Schemas["Death"], tag: string) =>
+  labels?.find((l) => l.round_num === d.round && l.death_tick === d.death_tick && l.tag === tag);
+
+/** How many tags of these deaths carry a label: done / total. */
+export function labelProgress(deaths: readonly Schemas["Death"][], labels: readonly Schemas["DeathTagLabel"][] | undefined) {
+  let total = 0;
+  let done = 0;
+  for (const d of deaths) {
+    for (const tag of d.tags) {
+      total += 1;
+      if (findLabel(labels, d, tag)) done += 1;
+    }
+  }
+  return { done, total };
+}
