@@ -10,7 +10,7 @@ from pathlib import Path
 import polars as pl
 
 from road_to_donk import benchmark as bm
-from road_to_donk import death_cost, store
+from road_to_donk import death_cost, moments, store
 from road_to_donk.config import OUTPUT_DIR, PLAYERS
 from road_to_donk.deaths import TAGS, assign_round
 
@@ -271,4 +271,6 @@ def build_match_report(demo_id: str, player: str = "jkowi", out: Path = OUTPUT_D
         "ke console (mulai 5 detik sebelum mati). *waktu* = detik sejak freeze time selesai.\n\n" + bm.md(death_tbl) + "\n",
         encoding="utf-8",
     )
+    with path.open("a", encoding="utf-8") as f:  # Phase 7 G3: labelled moments per round
+        f.write("\n" + moments.report_section(s["demo_id"], player))
     return path

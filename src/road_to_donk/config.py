@@ -216,3 +216,21 @@ SNAPSHOT_KNOWN_SCALE = 1.0  # NN demo distance: difference in enemies_known / ma
 # See death_cost.py. Deaths are ordered by win probability lost (wp_lost), not by DEATH_TAG_WEIGHTS.
 DEATH_SUMMARY_TOP = 3  # costliest deaths listed in the match summary
 WP_DISPLAY_STEP = 5  # win probability is shown rounded to this many percentage points (plan G2)
+
+# --- Phase 7 G3: moments ---
+# Moments per round and their labels (see moments.py for every definition and the rule order).
+# Bump when a moment, fact, reason or label rule changes: moments_<player>.parquet is rebuilt.
+REVIEW_VERSION = 1
+# Label thresholds on the player's team win probability (G2), as fractions.
+MOMENT_GREAT_WP_ADDED = 0.20  # great: kill/plant adds >= this with clean execution
+MOMENT_MISTAKE_WP_LOST = 0.10  # mistake: a death costs >= this with an avoidable cause
+MOMENT_BLUNDER_WP_LOST = 0.25  # blunder: a death costs >= this with an avoidable cause
+# slow_first_shot: first shot this long after first-seen, for an enemy that appeared near the crosshair
+# (appear_type crosshair). ~donk's 90th percentile (crosshair appearances, PIPELINE_VERSION 7 data).
+MOMENT_SLOW_FIRST_SHOT_MS = 600.0
+# saw_first / lost_first_sight count only with a lead of at least this many ticks: ~83% of duels start
+# on the same tick and +-1 tick is mostly head-vs-chest sampling noise (G4 data).
+SAW_FIRST_MIN_LEAD_TICKS = 2
+# A grenade ammo drop is a throw only when the player's weapon_fire event of the same grenade type is
+# at most this long before it (otherwise the grenade was dropped or given away).
+GRENADE_THROW_MATCH_SECONDS = 0.5
