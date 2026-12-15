@@ -405,7 +405,7 @@ class EvalStep(BaseModel):
     bomb_planted: bool
 
 
-class Moment(BaseModel):
+class ReviewMoment(BaseModel):
     """One moment of the player (moments.py). Keys are stable English identifiers; texts are in the locales."""
     idx: int = Field(description="order within the round")
     type: MomentType
@@ -439,7 +439,7 @@ class RoundReview(BaseModel):
     result: Literal["win", "loss"] | None
     tick_rate: float
     steps: list[EvalStep] = Field(description="eval bar; empty for a round without win probability (knife round)")
-    moments: list[Moment]
+    moments: list[ReviewMoment]
     decisive_idx: int | None = Field(description="idx of the evaluated moment with the largest |wp_delta|")
 
 

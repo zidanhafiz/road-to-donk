@@ -434,5 +434,88 @@
     "postPlant": "post-plant",
     "util": "util {{list}}",
     "noUtil": "no util"
+  },
+  "gameReview": {
+    "evalBar": "Eval bar",
+    "evalBarTitle": "Show or hide the eval bar: your team's chance to win the round, step by step",
+    "evalAria": "Your team's chance to win the round over time",
+    "winChance": "Win chance",
+    "stepTip": "{{time}} · {{event}} · {{own}}v{{enemy}} · win chance {{pct}}%",
+    "cell": "{{n}} similar situations in the table",
+    "cellCoarse": "{{n}} similar situations (coarser match, level {{level}})",
+    "cellDecided": "decided",
+    "event": {
+      "freeze_end": "round start",
+      "kill": "kill",
+      "plant": "bomb planted",
+      "round_end": "round over"
+    },
+    "moments": "Moments",
+    "momentsTitle": "Show or hide the list of your moments in this round",
+    "noMoments": "No moments in this round.",
+    "loading": "Loading the game review…",
+    "unavailable": "Game review is not available for this round: {{message}}",
+    "jumpTitle": "Jump to {{time}}, a few seconds before this moment",
+    "markTitle": "{{time}} · {{label}} · {{type}}",
+    "notJudged": "not judged",
+    "decisive": "decisive",
+    "decisiveTitle": "The moment that changed your team's win chance the most this round",
+    "wpChange": "{{before}}% → {{after}}%",
+    "vs": "vs {{name}}",
+    "label": {
+      "great": "Great",
+      "good": "Good",
+      "inaccuracy": "Inaccuracy",
+      "mistake": "Mistake",
+      "blunder": "Blunder",
+      "neutral": "No clear error"
+    },
+    "type": {
+      "duel": "Duel",
+      "kill": "Kill",
+      "death": "Death",
+      "plant": "Bomb plant",
+      "grenade": "Grenade",
+      "no_contact": "No contact"
+    },
+    "reason": {
+      "moving_shot": "shot while moving",
+      "seen_from_edge": "enemy at the screen edge",
+      "slow_first_shot": "slow first shot",
+      "lost_first_sight": "saw first, lost the duel",
+      "crossfire": "crossfire",
+      "team_kill": "team kill",
+      "no_clear_error": "no clear error",
+      "high_impact": "high impact"
+    },
+    "context": {
+      "saw_first": "you saw first",
+      "seen_first": "enemy saw first",
+      "prefire": "prefire",
+      "wallbang": "wallbang before seen",
+      "trade_gave": "traded a teammate",
+      "trade_received": "traded by a teammate",
+      "flashed": "flashed",
+      "not_traded": "not traded",
+      "after_round_end": "after the round ended",
+      "grenade": "grenade",
+      "no_contact": "no contact"
+    },
+    "grenade": {
+      "he": "HE",
+      "flash": "flash",
+      "smoke": "smoke",
+      "fire": "molotov"
+    },
+    "roundLabels": "{{label}} ×{{count}}",
+    "fog": "Fog of war",
+    "fogReality": "Reality",
+    "fogView": "Your view",
+    "fogRealityTitle": "Everyone at their true position; enemies you did not know about are marked as hindsight",
+    "fogViewTitle": "Only what you knew: enemies you saw or your team's radar showed, the rest hidden",
+    "fogUnavailable": "Fog of war needs visibility data, which only the tracked players have",
+    "legendReality": "faded dashed ring = enemy you did not know about then (hindsight)",
+    "legendView": "white ring = you see them · dashed ? = last known position from the radar (fades over {{s}} s) · other enemies hidden",
+    "help": "The eval bar shows your team's chance to win the round (rounded to 5%); hover for the step, click to jump. Moments: click one to jump a few seconds before it."
   }
 }

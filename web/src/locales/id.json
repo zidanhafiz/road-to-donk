@@ -434,5 +434,88 @@
     "postPlant": "post-plant",
     "util": "util {{list}}",
     "noUtil": "tanpa util"
+  },
+  "gameReview": {
+    "evalBar": "Eval bar",
+    "evalBarTitle": "Tampilkan atau sembunyikan eval bar: peluang tim kamu memenangkan ronde, langkah demi langkah",
+    "evalAria": "Peluang tim kamu memenangkan ronde sepanjang waktu",
+    "winChance": "Peluang menang",
+    "stepTip": "{{time}} · {{event}} · {{own}}v{{enemy}} · peluang menang {{pct}}%",
+    "cell": "{{n}} situasi serupa di tabel",
+    "cellCoarse": "{{n}} situasi serupa (pencocokan lebih kasar, level {{level}})",
+    "cellDecided": "sudah pasti",
+    "event": {
+      "freeze_end": "awal ronde",
+      "kill": "kill",
+      "plant": "bom ditanam",
+      "round_end": "ronde selesai"
+    },
+    "moments": "Momen",
+    "momentsTitle": "Tampilkan atau sembunyikan daftar momen kamu di ronde ini",
+    "noMoments": "Tidak ada momen di ronde ini.",
+    "loading": "Memuat game review…",
+    "unavailable": "Game review belum tersedia untuk ronde ini: {{message}}",
+    "jumpTitle": "Lompat ke {{time}}, beberapa detik sebelum momen ini",
+    "markTitle": "{{time}} · {{label}} · {{type}}",
+    "notJudged": "tidak dinilai",
+    "decisive": "penentu",
+    "decisiveTitle": "Momen yang paling mengubah peluang menang tim kamu di ronde ini",
+    "wpChange": "{{before}}% → {{after}}%",
+    "vs": "vs {{name}}",
+    "label": {
+      "great": "Hebat",
+      "good": "Bagus",
+      "inaccuracy": "Kurang tepat",
+      "mistake": "Kesalahan",
+      "blunder": "Blunder",
+      "neutral": "Tanpa kesalahan jelas"
+    },
+    "type": {
+      "duel": "Duel",
+      "kill": "Kill",
+      "death": "Mati",
+      "plant": "Tanam bom",
+      "grenade": "Granat",
+      "no_contact": "Tanpa kontak"
+    },
+    "reason": {
+      "moving_shot": "menembak sambil bergerak",
+      "seen_from_edge": "musuh di tepi layar",
+      "slow_first_shot": "tembakan pertama lambat",
+      "lost_first_sight": "lihat duluan tapi kalah",
+      "crossfire": "crossfire",
+      "team_kill": "membunuh rekan",
+      "no_clear_error": "tanpa kesalahan jelas",
+      "high_impact": "dampak besar"
+    },
+    "context": {
+      "saw_first": "kamu lihat duluan",
+      "seen_first": "musuh lihat duluan",
+      "prefire": "prefire",
+      "wallbang": "wallbang sebelum terlihat",
+      "trade_gave": "trade untuk rekan",
+      "trade_received": "di-trade rekan",
+      "flashed": "kena flash",
+      "not_traded": "tidak di-trade",
+      "after_round_end": "setelah ronde selesai",
+      "grenade": "granat",
+      "no_contact": "tanpa kontak"
+    },
+    "grenade": {
+      "he": "HE",
+      "flash": "flash",
+      "smoke": "smoke",
+      "fire": "molotov"
+    },
+    "roundLabels": "{{label}} ×{{count}}",
+    "fog": "Kabut perang",
+    "fogReality": "Kenyataan",
+    "fogView": "Pandanganmu",
+    "fogRealityTitle": "Semua pemain di posisi aslinya; musuh yang tidak kamu ketahui ditandai sebagai hindsight",
+    "fogViewTitle": "Hanya yang kamu ketahui: musuh yang kamu lihat atau tampil di radar tim, sisanya disembunyikan",
+    "fogUnavailable": "Kabut perang butuh data visibilitas, yang hanya ada untuk pemain yang dilacak",
+    "legendReality": "cincin putus-putus pudar = musuh yang saat itu tidak kamu ketahui (hindsight)",
+    "legendView": "cincin putih = kamu melihatnya · ? putus-putus = posisi terakhir dari radar (memudar dalam {{s}} dtk) · musuh lain disembunyikan",
+    "help": "Eval bar menunjukkan peluang tim kamu memenangkan ronde (dibulatkan ke 5%); arahkan kursor untuk detail, klik untuk lompat. Momen: klik untuk lompat beberapa detik sebelumnya."
   }
 }
