@@ -5,7 +5,8 @@ import json
 import polars as pl
 import pytest
 
-from road_to_donk.review import decisive, label_counts, moment_items, round_steps
+from road_to_donk import review_text
+from road_to_donk.review import decisive, label_counts, moment_items, round_card, round_steps
 
 
 def _bar():
@@ -56,9 +57,44 @@ def test_moment_items_keys_and_order():
 
 def test_decisive_and_label_counts():
     items = moment_items(_moments(), {})
-    # equal |delta|: the earliest wins; non-evaluated moments never count
-    assert decisive(items)["idx"] == 1
-    assert decisive([m for m in items if not m["evaluated"]]) is None
+    # equal shown change: the earliest wins; non-evaluated moments never count
+    assert decisive(_moments()) == 1
+    assert decisive(_moments().filter(~pl.col("evaluated"))) is None
     counts = label_counts(items)
     assert counts["blunder"] == 1 and counts["great"] == 1 and counts["good"] == 0  # the grenade is not evaluated
     assert set(counts) == {"blunder", "mistake", "inaccuracy", "neutral", "great", "good"}
+
+
+def test_decisive_uses_the_shown_change():
+    """The decisive moment is the largest change of the 5 %-rounded levels, as the round card says."""
+    m = _moments().with_columns(
+        # kill: 0.5 -> 0.8 shown +30; death: 0.52 -> 0.21 raw -0.31 but shown 50 -> 20 = -30 (tie: earlier wins)
+        pl.when(pl.col("moment_idx") == 2).then(0.52).otherwise(pl.col("wp_before")).alias("wp_before"),
+        pl.when(pl.col("moment_idx") == 2).then(0.21).otherwise(pl.col("wp_after")).alias("wp_after"),
+    )
+    assert decisive(m) == 1
+    # a moment after the round's end never counts
+    assert decisive(m.with_columns(pl.col("after_round_end") | (pl.col("moment_idx") == 1))) == 2
+
+
+def test_moment_items_carry_their_texts():
+    items = moment_items(_moments(), {})
+    by_idx = {m["idx"]: m for m in items}
+    death = [i["key"] for i in by_idx[2]["text"]]
+    assert death[0] == "moment.death.change" and death[1] == "verdict.blunder"
+    assert death[-1] == "hindsight.crossfire.count" and by_idx[2]["text"][-1]["hindsight"] is True
+    assert by_idx[0]["text"] == [{"key": "moment.grenade.thrown", "params": {"grenade": "smoke"}, "hindsight": False}]
+    for m in items:  # every item renders in both languages
+        for item in m["text"]:
+            assert review_text.render(item, "en") and review_text.render(item, "id")
+
+
+def test_round_card():
+    card = round_card(4, "T", "win", "force", _moments())
+    assert card[0] == {"key": "round.header", "params": {"round": 4, "side": "T", "buy": "force", "result": "won"},
+                       "hindsight": False}
+    assert card[1]["key"] == "round.decisive" and card[1]["params"]["type"] == "kill"
+    assert card[2] == {"key": "round.won_but", "params": {"n": 1}, "hindsight": False}  # the blunder
+    assert round_card(4, "CT", None, None, _moments())[0]["params"] == {"round": 4, "side": "CT", "buy": "unknown",
+                                                                         "result": "unknown"}
+    assert round_card(4, None, None, None, _moments()) == []

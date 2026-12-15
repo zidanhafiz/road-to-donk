@@ -3140,6 +3140,43 @@
         "title": "ReplaySmoke",
         "type": "object"
       },
+      "ReviewItem": {
+        "description": "One review text (review_text.py, G7): a template key of the frontend `review` locale namespace,\nits params, and whether it is hindsight (a fact the player did not have at that moment).",
+        "properties": {
+          "hindsight": {
+            "description": "true for hindsight.* keys; shown apart from the rest",
+            "title": "Hindsight",
+            "type": "boolean"
+          },
+          "key": {
+            "description": "leaf key of the review namespace, e.g. moment.death.change",
+            "title": "Key",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "exactly the template's params: whole numbers or enum values",
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "required": [
+          "key",
+          "params",
+          "hindsight"
+        ],
+        "title": "ReviewItem",
+        "type": "object"
+      },
       "ReviewMoment": {
         "description": "One moment of the player (moments.py). Keys are stable English identifiers; texts are in the locales.",
         "properties": {
@@ -3267,6 +3304,14 @@
             "title": "Team Kill",
             "type": "boolean"
           },
+          "text": {
+            "description": "G7 sentences of the moment: headline, verdict, reasons, context, then hindsight",
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            },
+            "title": "Text",
+            "type": "array"
+          },
           "tick": {
             "title": "Tick",
             "type": "integer"
@@ -3376,13 +3421,39 @@
           "grenade",
           "trade",
           "team_kill",
-          "after_round_end"
+          "after_round_end",
+          "text"
         ],
         "title": "ReviewMoment",
         "type": "object"
       },
       "RoundReview": {
         "properties": {
+          "buy": {
+            "anyOf": [
+              {
+                "enum": [
+                  "eco",
+                  "force",
+                  "full"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "buy class of the player's team at freeze end",
+            "title": "Buy"
+          },
+          "card": {
+            "description": "round card texts (G7): header, decisive moment, how the round went",
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            },
+            "title": "Card",
+            "type": "array"
+          },
           "decisive_idx": {
             "anyOf": [
               {
@@ -3392,7 +3463,7 @@
                 "type": "null"
               }
             ],
-            "description": "idx of the evaluated moment with the largest |wp_delta|",
+            "description": "idx of the evaluated moment with the largest change of the shown (5 %-rounded) win probability; null when none changes it",
             "title": "Decisive Idx"
           },
           "demo_id": {
@@ -3468,10 +3539,12 @@
           "player_name",
           "side",
           "result",
+          "buy",
           "tick_rate",
           "steps",
           "moments",
-          "decisive_idx"
+          "decisive_idx",
+          "card"
         ],
         "title": "RoundReview",
         "type": "object"

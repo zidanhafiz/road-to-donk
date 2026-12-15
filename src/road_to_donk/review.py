@@ -14,11 +14,24 @@ MOMENTS (one round)
   The rows of moments_<player>.parquet for the round, with stable English keys (type, label,
   reasons, context; params as an object). `opponent` is the roster name of the other player of a
   kill / death / duel (text from the demo, passed through as is). wp_delta = wp_after - wp_before.
-  Texts for the keys are in the frontend locales (section gameReview); G7 adds full sentences.
+  Short labels for the keys are in the frontend locales (section gameReview). `text` holds the G7
+  sentences of the moment (review_text.moment_items: {key, params, hindsight}, words in the `review`
+  locale namespace), built from the raw cache row so the numbers match the match report.
+
+ROUND CARD (one round)
+  `card` = review_text.round_items: header (round, side, buy class of the player's team, result), the
+  decisive moment, and one line on how the round went. buy: winprob.team_buys class of the player's
+  side at freeze end; "unknown" without economy data.
+
+DECISIVE MOMENT
+  review_text.decisive_moment: the evaluated moment (not after the round's end) with the largest
+  change of the SHOWN win probability (levels rounded to 5 %); ties: the earliest; none when no
+  moment changes the shown level. The same rule for the round card, the moments panel badge and the
+  match summary, so they always name the same moment.
 
 ROUND SUMMARY (match)
   Per round: side, result, moment and label counts (evaluated moments only, like moments.py), and the
-  decisive moment = the player's evaluated moment with the largest |wp_delta| (ties: the earliest).
+  decisive moment (above).
 """
 
 from __future__ import annotations
@@ -27,7 +40,7 @@ import json
 
 import polars as pl
 
-from road_to_donk import moments, store, views, winprob
+from road_to_donk import moments, review_text, store, views, winprob
 from road_to_donk.config import PLAYERS
 from road_to_donk.moments import LABELS
 
@@ -61,7 +74,8 @@ def round_steps(bar: pl.DataFrame, round_num: int, side: str) -> list[dict]:
 
 
 def moment_items(m: pl.DataFrame, roster: dict[int, str]) -> list[dict]:
-    """Moments of one round (rows of the moments cache) as API items, in moment order."""
+    """Moments of one round (rows of the moments cache) as API items, in moment order, each with its
+    G7 text items (`text`)."""
     out = []
     for r in m.sort("moment_idx").iter_rows(named=True):
         opp = r["opponent_steamid"]
@@ -77,19 +91,32 @@ def moment_items(m: pl.DataFrame, roster: dict[int, str]) -> list[dict]:
             "opponent": roster.get(int(opp)) if opp is not None else None,
             "weapon": r["weapon"], "grenade": r["grenade"], "trade": r["trade"],
             "team_kill": bool(r["team_kill"]), "after_round_end": bool(r["after_round_end"]),
+            "text": review_text.moment_items(r),
         })
     return out
 
 
-def decisive(items: list[dict]) -> dict | None:
-    """The evaluated moment with the largest |wp_delta| (the earliest on a tie), or None."""
-    best = None
-    for m in items:
-        if not m["evaluated"] or m["wp_delta"] is None:
-            continue
-        if best is None or abs(m["wp_delta"]) > abs(best["wp_delta"]):
-            best = m
-    return best
+def decisive(m: pl.DataFrame) -> int | None:
+    """moment_idx of the decisive moment of one round's moments cache rows (module docstring), or None."""
+    top = review_text.decisive_moment(m.sort("moment_idx").iter_rows(named=True))
+    return None if top is None else int(top["moment_idx"])
+
+
+def round_buys(demo_id: str) -> dict[int, dict[str, str | None]]:
+    """Per round: buy class of each side at freeze end ({"CT": "full", "T": "eco"}); empty without economy."""
+    path = store.demo_dir(demo_id) / "economy.parquet"
+    eco = pl.read_parquet(path) if path.exists() else pl.DataFrame()
+    return {int(r["round_num"]): {"CT": r["buy_ct"], "T": r["buy_t"]}
+            for r in winprob.team_buys(eco).iter_rows(named=True)}
+
+
+def round_card(round_num: int, side: str | None, result: str | None, buy: str | None, m: pl.DataFrame) -> list[dict]:
+    """Round card text items (review_text.round_items) of one round; empty for a round without a side."""
+    if side is None:
+        return []
+    won = None if result is None else result == "win"
+    return review_text.round_items(round_num=round_num, side=side, buy=buy, won=won,
+                                   moments=m.sort("moment_idx").to_dicts())
 
 
 def label_counts(items: list[dict]) -> dict[str, int]:
@@ -117,14 +144,14 @@ def round_review(demo_id: str, round_num: int, player: str) -> dict:
     roster = _roster(meta)
     bar = winprob.eval_bar(demo_id)
     m = moments.load_moments(demo_id, player).filter(pl.col("round_num") == round_num)
-    items = moment_items(m, roster)
-    top = decisive(items)
+    buy = round_buys(demo_id).get(round_num, {}).get(side) if side else None
     return {
         "demo_id": demo_id, "round": round_num, "player": player,
         "player_name": roster.get(PLAYERS[player].steamid, player),
-        "side": side, "result": result, "tick_rate": float(meta["tick_rate"]),
+        "side": side, "result": result, "buy": buy, "tick_rate": float(meta["tick_rate"]),
         "steps": round_steps(bar, round_num, side) if side else [],
-        "moments": items, "decisive_idx": top["idx"] if top else None,
+        "moments": moment_items(m, roster), "decisive_idx": decisive(m),
+        "card": round_card(round_num, side, result, buy, m),
     }
 
 
@@ -135,11 +162,13 @@ def match_review(demo_id: str, player: str) -> dict:
     allm = moments.load_moments(demo_id, player)
     rounds, total = [], dict.fromkeys(LABELS, 0)
     for rn, side, result in _rounds(demo_id, player).iter_rows():
-        items = moment_items(allm.filter(pl.col("round_num") == rn), roster)
+        m = allm.filter(pl.col("round_num") == rn)
+        items = moment_items(m, roster)
         counts = label_counts(items)
         for k, v in counts.items():
             total[k] += v
-        top = decisive(items)
+        idx = decisive(m)
+        top = next((x for x in items if x["idx"] == idx), None)
         rounds.append({
             "round": rn, "side": side, "result": result, "moments": len(items), "labels": counts,
             "decisive": None if top is None else {k: top[k] for k in ("idx", "type", "label", "tick", "clock_s",

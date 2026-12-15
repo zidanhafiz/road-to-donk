@@ -669,9 +669,23 @@ def _keys_text(keys: list[str], params: dict) -> str:
     return "; ".join(reason_text(k, params.get(k, {})) for k in keys)
 
 
+def _review_lines(items: list[dict], prefixes: tuple[str, ...]) -> str:
+    """G7 sentences (Indonesian) of the items whose key starts with one of `prefixes`; hindsight marked."""
+    from road_to_donk import review_text
+
+    picked = [i for i in items if i["key"].startswith(prefixes)]
+    return " ".join(review_text.render_lines(picked, "id"))
+
+
 def report_section(demo_id: str, player: str) -> str:
-    """The "Momen per ronde" section of the match report (Markdown, Indonesian)."""
+    """The "Momen per ronde" section of the match report (Markdown, Indonesian).
+
+    `alasan` and `konteks` are the G7 review sentences of the moment (review_text.moment_items rendered
+    in Indonesian, the same words as the app): alasan = verdict and reasons, konteks = context and
+    hindsight lines. The headline sentence is left out: the moment and win probability columns say it.
+    """
     from road_to_donk import benchmark as bm
+    from road_to_donk import review_text
 
     m = load_moments(demo_id, player)
     ev = m.filter("evaluated")
@@ -679,6 +693,7 @@ def report_section(demo_id: str, player: str) -> str:
     rows = []
     for r in m.sort("round_num", "moment_idx").iter_rows(named=True):
         p = json.loads(r["params"])
+        items = review_text.moment_items(r)
         if r["type"] == "grenade":
             typ = f"granat ({reason_text('grenade', p.get('grenade', {}))})"
         else:
@@ -687,8 +702,8 @@ def report_section(demo_id: str, player: str) -> str:
             f"{_pct(r['wp_before'])} → {_pct(r['wp_after'])}"
         rows.append({"ronde": r["round_num"], "waktu": _clock(r["clock_s"]), "momen": typ,
                      "label": r["label"] if r["evaluated"] else "–", "peluang menang": wp,
-                     "alasan": _keys_text(r["reasons"], p) or "-",
-                     "konteks": _keys_text([c for c in r["context"] if c != "grenade"], p),
+                     "alasan": _review_lines(items, ("verdict.", "reason.")) or "-",
+                     "konteks": _review_lines(items, ("context.", "hindsight.")),
                      "tonton": f"`demo_gototick {r['goto_tick']}`"})
     tbl = bm.md(pl.DataFrame(rows)) if rows else "tidak ada momen"
     return (

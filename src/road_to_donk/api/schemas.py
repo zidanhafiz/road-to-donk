@@ -405,6 +405,14 @@ class EvalStep(BaseModel):
     bomb_planted: bool
 
 
+class ReviewItem(BaseModel):
+    """One review text (review_text.py, G7): a template key of the frontend `review` locale namespace,
+    its params, and whether it is hindsight (a fact the player did not have at that moment)."""
+    key: str = Field(description="leaf key of the review namespace, e.g. moment.death.change")
+    params: dict[str, int | str] = Field(description="exactly the template's params: whole numbers or enum values")
+    hindsight: bool = Field(description="true for hindsight.* keys; shown apart from the rest")
+
+
 class ReviewMoment(BaseModel):
     """One moment of the player (moments.py). Keys are stable English identifiers; texts are in the locales."""
     idx: int = Field(description="order within the round")
@@ -428,6 +436,8 @@ class ReviewMoment(BaseModel):
     trade: Literal["gave", "received"] | None
     team_kill: bool
     after_round_end: bool
+    text: list[ReviewItem] = Field(description="G7 sentences of the moment: headline, verdict, reasons, "
+                                               "context, then hindsight")
 
 
 class RoundReview(BaseModel):
@@ -437,10 +447,13 @@ class RoundReview(BaseModel):
     player_name: str
     side: Side | None
     result: Literal["win", "loss"] | None
+    buy: Literal["eco", "force", "full"] | None = Field(description="buy class of the player's team at freeze end")
     tick_rate: float
     steps: list[EvalStep] = Field(description="eval bar; empty for a round without win probability (knife round)")
     moments: list[ReviewMoment]
-    decisive_idx: int | None = Field(description="idx of the evaluated moment with the largest |wp_delta|")
+    decisive_idx: int | None = Field(description="idx of the evaluated moment with the largest change of the "
+                                                 "shown (5 %-rounded) win probability; null when none changes it")
+    card: list[ReviewItem] = Field(description="round card texts (G7): header, decisive moment, how the round went")
 
 
 class DecisiveMoment(BaseModel):

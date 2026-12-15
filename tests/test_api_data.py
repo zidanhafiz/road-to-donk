@@ -7,7 +7,7 @@ returns without per-request validation.
 import pytest
 from fastapi.testclient import TestClient
 
-from road_to_donk import views
+from road_to_donk import review_text, views
 from road_to_donk.api.app import create_app
 from road_to_donk.api.schemas import Replay
 
@@ -112,6 +112,18 @@ def test_review_endpoints(client, matches):
         summary = next(x for x in S.rounds if x.round == r["round_num"])
         assert summary.moments == len(R.moments)
         assert (summary.decisive.idx if summary.decisive else None) == R.decisive_idx
+        # G7 texts: the round card starts with its header, every moment has a headline, all keys render
+        head = R.card[0]
+        assert head.key == "round.header" and head.params["round"] == r["round_num"] and head.params["side"] == r["side"]
+        assert head.params["result"] == ("won" if r["result"] == "win" else "lost")
+        assert (R.decisive_idx is not None) == any(i.key == "round.decisive" for i in R.card)
+        for m in R.moments:
+            assert m.text and m.text[0].key.startswith("moment.")
+            hs = [i.hindsight for i in m.text]
+            assert hs == sorted(hs)  # hindsight last
+        for item in [*R.card, *(i for m in R.moments for i in m.text)]:
+            assert item.key in review_text.TEMPLATES and set(item.params) == set(review_text.TEMPLATES[item.key])
+            assert review_text.render(item.model_dump(), "id")
         # the eval bar after a kill or death of the player is that moment's wp_after
         for m in R.moments:
             if m.type in ("kill", "death") and m.wp_after is not None and not m.after_round_end:
