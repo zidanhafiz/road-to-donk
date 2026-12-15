@@ -2,7 +2,9 @@ import { useTranslation } from "react-i18next";
 import { Route, Routes } from "react-router";
 import { ObsMessage, ObsStage } from "../../obs/ObsStage";
 import { ObsMatchCard } from "./ObsMatchCard";
+import { ObsProgress } from "./ObsProgress";
 import { ObsReplay } from "./ObsReplay";
+import { ObsVsDonk } from "./ObsVsDonk";
 
 function Unknown() {
   const { t } = useTranslation();
@@ -22,6 +24,8 @@ export function ObsRoutes() {
     <Routes>
       <Route path="replay/:demoId/:round" element={<ObsReplay />} />
       <Route path="match-card/:demoId" element={<ObsMatchCard />} />
+      <Route path="progress" element={<ObsProgress />} />
+      <Route path="vs-donk" element={<ObsVsDonk />} />
       <Route path="*" element={<Unknown />} />
     </Routes>
   );

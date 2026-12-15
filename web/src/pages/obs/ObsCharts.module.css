@@ -1,0 +1,188 @@
+/* /obs/progress and /obs/vs-donk: header and panels at the fixed boxes of obs/layout.ts (PAGE). */
+
+.page {
+  position: absolute;
+  inset: 0;
+  padding: 48px 64px; /* PAGE.padY PAGE.padX */
+  display: flex;
+  flex-direction: column;
+  gap: 24px; /* PAGE.gap */
+}
+
+.header {
+  height: 132px; /* PAGE.header */
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  background: var(--obs-panel);
+  border-radius: 16px;
+  padding: 0 32px;
+  overflow: hidden;
+}
+
+.title {
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sub {
+  font-size: 24px;
+  color: var(--obs-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  gap: 28px;
+  align-items: center;
+}
+
+.player {
+  color: var(--obs-jkowi);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.row {
+  display: flex;
+  gap: 24px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 24px;
+}
+
+.panel {
+  background: var(--obs-panel);
+  border-radius: 16px;
+  padding: 20px 28px; /* PAGE.panelPadY PAGE.panelPadX */
+  overflow: hidden;
+}
+
+.panelTitle {
+  height: 44px; /* PAGE.panelTitle */
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 44px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hint {
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--obs-ink-2);
+}
+
+/* legend keys: a solid line for jkowi, a dashed one for donk (shape + colour + text) */
+.keyLine,
+.keyDash {
+  display: inline-block;
+  width: 36px;
+  height: 0;
+  border-top: 4px solid var(--obs-jkowi);
+  margin-right: 10px;
+  vertical-align: middle;
+}
+
+.keyDash {
+  border-top: 4px dashed var(--obs-donk);
+}
+
+.message {
+  font-size: 28px;
+  color: var(--obs-ink-2);
+  margin: 0;
+}
+
+.eloNow {
+  font-size: 72px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* death-cause table of /obs/vs-donk */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 26px;
+  table-layout: fixed;
+}
+
+.table th,
+.table td {
+  padding: 3px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--obs-line);
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table thead th {
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--obs-ink-2);
+  vertical-align: bottom;
+  line-height: 1.2;
+}
+
+.table th:first-child {
+  text-align: left;
+  width: 400px;
+}
+
+.table thead th:first-child {
+  font-size: 24px;
+  color: var(--obs-ink);
+}
+
+.table tbody th {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.table td {
+  font-weight: 600;
+}
+
+.small {
+  display: block;
+  font-size: 17px;
+  line-height: 1.2;
+  font-weight: 400;
+  color: var(--obs-ink-2);
+}
+
+.inlineSmall {
+  margin-left: 12px;
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--obs-ink-2);
+}
+
+.swatch {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  margin-right: 10px;
+  vertical-align: -1px;
+}
