@@ -49,7 +49,7 @@ Spike berhasil dan sudah di-commit (`0049c12`).
 | 0. Spike | Bukti bahwa visibility dan metrik bisa dihitung | 1–2 hari | ✅ Selesai |
 | 1. Fondasi rapi | Satu perintah CLI: demo masuk → engagement + metrik konsisten | ±1 minggu | ✅ Selesai |
 | 2. Analisis | Benchmark vs donk + death review, output report | 1–2 minggu | ✅ Selesai (cek manual tag oleh Zidan menyusul) |
-| 3. Dashboard | Web lokal: match list, detail, progress, radar replay 2D | ±2 minggu | ✅ Selesai (Elo menunggu FACEIT API key) |
+| 3. Dashboard | Web lokal: match list, detail, progress, radar replay 2D | ±2 minggu | ✅ Selesai (tanpa Elo; FACEIT API ditunda) |
 | 4. Fitur AI | AI coach (LLM) + ghost donk | 2–3 minggu | Berikutnya |
 | 5. Opsional | Auto-download demo, model win probability | nanti | |
 
@@ -123,7 +123,7 @@ Kriteria selesai:
 - Cek `not_traded` terhadap kolom `victim_traded` awpy: cocok 277/285 kematian (selisih dari jendela 5 vs 5,25 detik).
 - Temuan awal (10 demo jkowi, 7 donk FACEIT, 3 donk pro): gap terbesar tetap kecepatan eksekusi (TTD 500 vs 391 ms) dan counter-strafe (60% vs 81% tembakan pertama akurat). Duel menang 41% vs 60%. Tag `moving_shot` 10% vs 4% kematian. Tag `not_traded` ±70% di semua kelompok, termasuk donk pro, jadi tag ini kurang membedakan.
 - Belum: cek manual ±20 kematian bertag (kriteria selesai Phase 2) harus dilakukan Zidan sambil menonton demo. Catat tag yang salah supaya aturannya diperbaiki.
-- Utang: urutan match hanya perkiraan (build game + waktu unduh) sampai ada FACEIT Data API (Phase 3).
+- Utang: urutan match hanya perkiraan (build game + waktu unduh). FACEIT Data API ditunda (lihat log keputusan), jadi unduh demo setiap habis sesi supaya urutannya tetap benar.
 
 ### Phase 3: Dashboard
 
@@ -139,7 +139,7 @@ Kriteria selesai: alur upload/ingest demo → buka dashboard → lihat review ma
 **Hasil Phase 3 (15 Des 2026)**
 - `uv run road-to-donk dashboard`: Streamlit di localhost:8501 dengan 6 halaman (Match, Review match, Progres, Saya vs donk, Radar replay, Ingest demo). Alur demo baru -> tombol "Proses demo baru" -> review match berjalan tanpa terminal (dicek dengan AppTest).
 - Radar replay: player canvas HTML sendiri (posisi 16 Hz diinterpolasi, arah pandang, FOV 4:3 pemain, tembakan, smoke, kill feed, penanda timeline, `demo_gototick` di tick yang sedang tampil). Map dua lantai ditampilkan berdampingan. Radar dan transform koordinat dari awpy-data.
-- FACEIT Data API opsional (`faceit.py`): tanggal & skor asli, snapshot Elo, daftar match 30 hari terakhir yang demonya belum diunduh. Belum dipakai karena belum ada API key.
+- FACEIT Data API opsional (`faceit.py`): tanggal & skor asli, snapshot Elo, daftar match 30 hari terakhir yang demonya belum diunduh. Kode siap tapi ditunda: portal developer FACEIT meminta form data perusahaan saat login (Des 2026).
 - 25 unit test, termasuk transform koordinat radar dan escape nama pemain di HTML replay.
 - Batasan: bot tidak tampil di replay (steamid 0 tidak unik); Elo per match tidak tersedia dari Data API, hanya snapshot setiap sync.
 
@@ -182,3 +182,4 @@ Kriteria selesai: alur upload/ingest demo → buka dashboard → lihat review ma
 | 2026-12-15 | Dashboard hanya listen di localhost | Data match pribadi; tidak perlu terbuka di jaringan lokal |
 | 2026-12-15 | Urutan match memakai `started_at` FACEIT bila sudah di-sync, selain itu perkiraan lama | Tanggal asli lebih akurat; tanpa key tetap jalan |
 | 2026-12-15 | Elo dicatat sebagai snapshot setiap Sync FACEIT | Data API tidak menyediakan Elo historis per match |
+| 2026-12-15 | FACEIT Data API ditunda untuk sementara. `faceit.py` dan tombol Sync tetap ada tapi tidak dipakai; urutan match tetap perkiraan dan Elo tidak ditampilkan | Login portal developer FACEIT meminta form data perusahaan. Opsi pengganti bila perlu nanti: isi tanggal dan Elo manual per match di dashboard |
