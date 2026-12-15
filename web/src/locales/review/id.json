@@ -1,0 +1,208 @@
+{
+  "ui": {
+    "hindsight": "Hindsight",
+    "hindsightHint": "Yang terlihat di replay, tapi belum bisa kamu lihat saat itu"
+  },
+  "moment": {
+    "kill": {
+      "change": "Kamu dapat kill: peluang menang {{wp_before_pct}}% → {{wp_after_pct}}%.",
+      "flat": "Kamu dapat kill; peluang menang tetap sekitar {{wp_pct}}%.",
+      "plain": "Kamu dapat kill."
+    },
+    "team_kill": {
+      "change": "Kamu membunuh rekan setim: peluang menang {{wp_before_pct}}% → {{wp_after_pct}}%.",
+      "flat": "Kamu membunuh rekan setim; peluang menang tetap sekitar {{wp_pct}}%.",
+      "plain": "Kamu membunuh rekan setim."
+    },
+    "death": {
+      "change": "Kamu mati: peluang menang {{wp_before_pct}}% → {{wp_after_pct}}%.",
+      "flat": "Kamu mati; peluang menang tetap sekitar {{wp_pct}}%.",
+      "plain": "Kamu mati."
+    },
+    "plant": {
+      "change": "Kamu menanam bom: peluang menang {{wp_before_pct}}% → {{wp_after_pct}}%.",
+      "flat": "Kamu menanam bom; peluang menang tetap sekitar {{wp_pct}}%.",
+      "plain": "Kamu menanam bom."
+    },
+    "duel": {
+      "wp": "Duel tanpa kill dari kedua pihak, peluang menang sekitar {{wp_pct}}%.",
+      "plain": "Duel tanpa kill dari kedua pihak."
+    },
+    "grenade": {
+      "thrown": "Kamu melempar $t(enum.grenade.{{grenade}})."
+    },
+    "no_contact": {
+      "plain": "Tidak ada kontak dengan musuh di ronde ini."
+    }
+  },
+  "verdict": {
+    "blunder": "Blunder: kematian yang mahal, padahal penyebabnya bisa dihindari.",
+    "mistake": "Mistake: kematian ini merugikan tim, dan penyebabnya bisa dihindari.",
+    "inaccuracy": {
+      "loss": "Inaccuracy: kerugiannya kecil kali ini, tapi ada yang perlu dibenahi.",
+      "win": "Berhasil kali ini, tapi eksekusinya belum bersih.",
+      "duel": "Inaccuracy: tidak ada yang mati, tapi ada kesalahan eksekusi."
+    },
+    "neutral": "Tidak terlihat kesalahan jelas. Kadang lawan memang menang duel.",
+    "great": "Great: dampaknya besar untuk tim, eksekusinya bersih.",
+    "good": "Good: tidak ada kesalahan eksekusi."
+  },
+  "reason": {
+    "moving_shot": {
+      "first": "Tembakan pertamamu sambil bergerak: {{speed}} u/s, padahal akurat hanya di bawah {{limit}} u/s.",
+      "first_nolimit": "Tembakan pertamamu sambil bergerak ({{speed}} u/s).",
+      "first_plain": "Tembakan pertamamu sambil bergerak.",
+      "last": "Tembakan terakhirmu sebelum mati sambil bergerak: {{speed}} u/s, padahal akurat hanya di bawah {{limit}} u/s.",
+      "last_nolimit": "Tembakan terakhirmu sebelum mati sambil bergerak ({{speed}} u/s).",
+      "last_plain": "Tembakan terakhirmu sebelum mati sambil bergerak."
+    },
+    "seen_from_edge": {
+      "angle": "Musuh muncul di tepi layar, {{dyaw}}° dari crosshair-mu.",
+      "plain": "Musuh muncul di tepi layar.",
+      "killer_edge": "Pembunuhmu muncul di tepi layar.",
+      "never_seen": "Pembunuhmu tidak pernah muncul di layarmu."
+    },
+    "slow_first_shot": {
+      "late": "Musuh muncul dekat crosshair, tapi tembakan pertamamu baru keluar setelah {{tts_ms}} ms (lambat bila lebih dari {{limit}} ms).",
+      "no_shot": "Musuh muncul dekat crosshair, tapi kamu tidak menembak selama {{alive_ms}} ms sampai mati (lambat bila lebih dari {{limit}} ms)."
+    },
+    "lost_first_sight": "Kamu melihat musuh {{lead_ms}} ms lebih dulu, tapi tetap kalah duel."
+  },
+  "context": {
+    "saw_first": {
+      "lead": "Kamu melihat musuh {{lead_ms}} ms lebih dulu.",
+      "never_seen": "Musuh tidak pernah melihatmu."
+    },
+    "seen_first": "Musuh melihatmu {{lead_ms}} ms lebih dulu.",
+    "prefire": {
+      "shots": "Kamu prefire sudutnya (tembakan sebelum musuh muncul: {{shots}}).",
+      "plain": "Kamu prefire sudutnya."
+    },
+    "wallbang": "Kamu sudah mengenai musuh tembus tembok sebelum dia terlihat.",
+    "trade_gave": "Kill ini membalas (trade) rekanmu.",
+    "trade_received": "Rekanmu membalas (trade) kematianmu.",
+    "flashed": {
+      "by": "Kamu kena flash $t(enum.flash_by.{{by}}).",
+      "plain": "Kamu kena flash."
+    },
+    "not_traded": {
+      "alive": "Tidak ada yang membalas kematianmu (rekan hidup: {{teammates_alive}}).",
+      "plain": "Tidak ada yang membalas kematianmu."
+    },
+    "after_round_end": "Ronde sudah selesai saat itu."
+  },
+  "round": {
+    "header": "Ronde {{round}} · $t(enum.side.{{side}}) · $t(enum.buy.{{buy}}) · $t(enum.result.{{result}})",
+    "decisive": "Momen penentu: $t(enum.moment.{{type}}), peluang menang {{delta_pp}} poin ($t(enum.label.{{label}})).",
+    "won_but": "Berhasil kali ini, tapi belum bersih. Momen yang perlu dilihat: {{n}}.",
+    "won_clean": "Menang, tanpa kesalahan eksekusi darimu.",
+    "lost_errors": "Kalah. Momen yang perlu dilihat: {{n}}.",
+    "lost_clean": "Kalah, tapi tidak terlihat kesalahan jelas darimu di ronde ini.",
+    "no_contact": {
+      "won": "Tidak ada kontak di ronde ini. Pertanyaan, bukan vonis: apakah posisimu menahan sesuatu yang berguna, atau kamu bisa membantu di tempat ronde ditentukan?",
+      "lost": "Tidak ada kontak, dan ronde kalah. Pertanyaan, bukan vonis: apakah kamu terlalu jauh dari pertempuran, atau terlambat rotasi?",
+      "unknown": "Tidak ada kontak di ronde ini. Coba cek di replay: kamu di mana saat ronde ditentukan?"
+    }
+  },
+  "ref": {
+    "you_did": "Yang kamu lakukan: $t(enum.choice.{{choice}}). Peluang menang {{wp_before_pct}}% → {{wp_after_pct}}% dalam {{horizon_s}} dtk berikutnya.",
+    "similar": "Situasi serupa yang juga berujung duel: {{n}} (donk: {{n_donk}}), dicocokkan dari $t(enum.level.{{level}}).",
+    "choice_row": {
+      "other": "$t(enum.choice.{{choice}}): {{share_pct}}% kasus (n = {{n}}), rata-rata {{delta_pp}} poin, selamat {{survived_pct}}%.",
+      "own": "$t(enum.choice.{{choice}}) (pilihanmu): {{share_pct}}% kasus (n = {{n}}), rata-rata {{delta_pp}} poin, selamat {{survived_pct}}%."
+    },
+    "suggest": {
+      "vs_own": "Yang biasanya berhasil di sini: $t(enum.choice.{{best}}). Di situasi serupa, rata-ratanya {{diff_pp}} poin peluang menang dibanding pilihanmu (interval {{ci_pct}}%: {{ci_lo_pp}} sampai {{ci_hi_pp}}).",
+      "vs_others": "Yang biasanya berhasil di sini: $t(enum.choice.{{best}}). Di situasi serupa, rata-ratanya {{diff_pp}} poin peluang menang dibanding pilihan lain (interval {{ci_pct}}%: {{ci_lo_pp}} sampai {{ci_hi_pp}})."
+    },
+    "no_clear": {
+      "own_best": "Tidak ada pilihan yang jelas lebih baik dari pilihanmu: $t(enum.choice.{{choice}}) justru rata-ratanya paling baik di situasi serupa.",
+      "overlap": "Tidak ada pilihan yang jelas lebih baik: $t(enum.choice.{{best}}) rata-rata {{diff_pp}} poin, tapi selisihnya bisa saja kebetulan.",
+      "spread": "Tidak ada pilihan yang jelas lebih baik: belum ada pilihan dengan minimal {{min_per_choice}} kasus serupa.",
+      "plain": "Tidak ada pilihan yang jelas lebih baik di situasi serupa."
+    },
+    "not_enough": "Kasus serupa belum cukup ({{n}} dari {{min_cases}} yang dibutuhkan), jadi belum ada saran.",
+    "avoidance": {
+      "split": "Konteks, bukan saran: di {{avoided_pct}}% dari {{n}} posisi serupa, pemain tidak berduel dalam {{window_s}} dtk berikutnya. Rata-rata mereka {{avoid_delta_pp}} poin dan selamat {{avoid_survived_pct}}% (yang berduel: {{contact_delta_pp}} poin, selamat {{contact_survived_pct}}%).",
+      "all_fought": "Konteks: semua {{n}} posisi serupa berujung duel dalam {{window_s}} dtk.",
+      "none_fought": "Konteks: tidak satu pun dari {{n}} posisi serupa berujung duel dalam {{window_s}} dtk; rata-rata mereka {{avoid_delta_pp}} poin dan selamat {{avoid_survived_pct}}%."
+    },
+    "caveat": "Pro punya komunikasi dan suara yang tidak terekam di demo. Ini yang biasanya berhasil, bukan satu-satunya jawaban benar."
+  },
+  "hindsight": {
+    "crossfire": {
+      "count": "{{viewers}} musuh bisa melihatmu di detik terakhir (crossfire).",
+      "plain": "Kamu terkena crossfire."
+    },
+    "radar": {
+      "unknown": "Saat mengambil keputusan, {{unknown}} dari {{alive}} musuh yang hidup tidak ada di radarmu.",
+      "none_known": "Saat mengambil keputusan, tidak satu pun dari {{alive}} musuh yang hidup ada di radarmu.",
+      "all_known": "Semua musuh yang hidup ({{alive}}) ada di radarmu saat mengambil keputusan."
+    },
+    "unknown_near": "Dari mereka, yang berada dalam {{radius_u}} unit dari tempat duel: {{near}}.",
+    "killer": {
+      "known": "Pembunuhmu sudah ada di radar timmu saat mengambil keputusan.",
+      "last_seen": "Pembunuhmu tidak ada di radar saat itu (terakhir terlihat {{seconds}} dtk sebelumnya).",
+      "never": "Timmu belum pernah melihat pembunuhmu di ronde ini."
+    }
+  },
+  "enum": {
+    "label": {
+      "blunder": "blunder",
+      "mistake": "mistake",
+      "inaccuracy": "inaccuracy",
+      "neutral": "netral",
+      "great": "great",
+      "good": "good"
+    },
+    "moment": {
+      "duel": "duel",
+      "kill": "kill-mu",
+      "death": "kematianmu",
+      "plant": "tanam bom",
+      "grenade": "granat",
+      "no_contact": "tanpa kontak",
+      "team_kill": "team kill-mu"
+    },
+    "choice": {
+      "utility_first": "granat dulu",
+      "fall_back": "mundur",
+      "solo_peek": "peek sendirian",
+      "team_peek": "peek bareng rekan",
+      "hold": "tahan posisi",
+      "advance": "maju",
+      "rotate": "pindah posisi"
+    },
+    "side": {
+      "CT": "CT",
+      "T": "T"
+    },
+    "buy": {
+      "eco": "eco",
+      "force": "force buy",
+      "full": "full buy",
+      "unknown": "buy tidak diketahui"
+    },
+    "result": {
+      "won": "menang",
+      "lost": "kalah",
+      "unknown": "tanpa hasil"
+    },
+    "level": {
+      "L1": "map dan side sama, posisi berdekatan",
+      "L2": "map dan side sama, area lebih luas",
+      "L3": "lintas map, situasi serupa"
+    },
+    "grenade": {
+      "he": "HE",
+      "flash": "flashbang",
+      "smoke": "smoke",
+      "fire": "molotov"
+    },
+    "flash_by": {
+      "self": "dari dirimu sendiri",
+      "team": "dari rekan",
+      "enemy": "dari musuh"
+    }
+  }
+}

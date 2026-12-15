@@ -1,0 +1,208 @@
+{
+  "ui": {
+    "hindsight": "Hindsight",
+    "hindsightHint": "What the replay shows that you could not see at that moment"
+  },
+  "moment": {
+    "kill": {
+      "change": "You got a kill: win chance {{wp_before_pct}}% → {{wp_after_pct}}%.",
+      "flat": "You got a kill; win chance stayed at about {{wp_pct}}%.",
+      "plain": "You got a kill."
+    },
+    "team_kill": {
+      "change": "You killed a teammate: win chance {{wp_before_pct}}% → {{wp_after_pct}}%.",
+      "flat": "You killed a teammate; win chance stayed at about {{wp_pct}}%.",
+      "plain": "You killed a teammate."
+    },
+    "death": {
+      "change": "You died: win chance {{wp_before_pct}}% → {{wp_after_pct}}%.",
+      "flat": "You died; win chance stayed at about {{wp_pct}}%.",
+      "plain": "You died."
+    },
+    "plant": {
+      "change": "You planted the bomb: win chance {{wp_before_pct}}% → {{wp_after_pct}}%.",
+      "flat": "You planted the bomb; win chance stayed at about {{wp_pct}}%.",
+      "plain": "You planted the bomb."
+    },
+    "duel": {
+      "wp": "A duel with no kill on either side, at about {{wp_pct}}% win chance.",
+      "plain": "A duel with no kill on either side."
+    },
+    "grenade": {
+      "thrown": "You threw $t(enum.grenade.{{grenade}})."
+    },
+    "no_contact": {
+      "plain": "No contact with an enemy this round."
+    }
+  },
+  "verdict": {
+    "blunder": "Blunder: a costly death, and the cause was avoidable.",
+    "mistake": "Mistake: this death hurt the team, and the cause was avoidable.",
+    "inaccuracy": {
+      "loss": "Inaccuracy: a small cost this time, but there is something to fix.",
+      "win": "It worked this time, but the execution was not clean.",
+      "duel": "Inaccuracy: nobody died, but the execution had an error."
+    },
+    "neutral": "No clear error found. Sometimes the other player just wins the fight.",
+    "great": "Great: a big swing for your team, with clean execution.",
+    "good": "Good: no execution error found."
+  },
+  "reason": {
+    "moving_shot": {
+      "first": "Your first shot was fired while moving: {{speed}} u/s, accurate only below {{limit}} u/s.",
+      "first_nolimit": "Your first shot was fired while moving ({{speed}} u/s).",
+      "first_plain": "Your first shot was fired while moving.",
+      "last": "Your last shot before dying was fired while moving: {{speed}} u/s, accurate only below {{limit}} u/s.",
+      "last_nolimit": "Your last shot before dying was fired while moving ({{speed}} u/s).",
+      "last_plain": "Your last shot before dying was fired while moving."
+    },
+    "seen_from_edge": {
+      "angle": "The enemy appeared at the edge of your screen, {{dyaw}}° from your crosshair.",
+      "plain": "The enemy appeared at the edge of your screen.",
+      "killer_edge": "Your killer appeared at the edge of your screen.",
+      "never_seen": "You never had your killer on screen."
+    },
+    "slow_first_shot": {
+      "late": "The enemy appeared near your crosshair, but your first shot took {{tts_ms}} ms (slow above {{limit}} ms).",
+      "no_shot": "The enemy appeared near your crosshair, and you did not shoot in the {{alive_ms}} ms before dying (slow above {{limit}} ms)."
+    },
+    "lost_first_sight": "You saw them {{lead_ms}} ms first and still lost the duel."
+  },
+  "context": {
+    "saw_first": {
+      "lead": "You saw them {{lead_ms}} ms first.",
+      "never_seen": "The enemy never saw you."
+    },
+    "seen_first": "They saw you {{lead_ms}} ms first.",
+    "prefire": {
+      "shots": "You prefired the angle (shots before they appeared: {{shots}}).",
+      "plain": "You prefired the angle."
+    },
+    "wallbang": "You hit them through a wall before they appeared.",
+    "trade_gave": "This kill traded a teammate.",
+    "trade_received": "A teammate traded you.",
+    "flashed": {
+      "by": "You were flashed $t(enum.flash_by.{{by}}).",
+      "plain": "You were flashed."
+    },
+    "not_traded": {
+      "alive": "Nobody traded you (teammates alive: {{teammates_alive}}).",
+      "plain": "Nobody traded you."
+    },
+    "after_round_end": "The round was already decided."
+  },
+  "round": {
+    "header": "Round {{round}} · $t(enum.side.{{side}}) · $t(enum.buy.{{buy}}) · $t(enum.result.{{result}})",
+    "decisive": "Biggest swing: $t(enum.moment.{{type}}), {{delta_pp}} pp win chance ($t(enum.label.{{label}})).",
+    "won_but": "It worked this time, but not cleanly. Moments worth a look: {{n}}.",
+    "won_clean": "Won, with no execution error found on your side.",
+    "lost_errors": "Lost. Moments worth a look: {{n}}.",
+    "lost_clean": "Lost, but no clear error on your side this round.",
+    "no_contact": {
+      "won": "No contact this round. A question, not a verdict: did your spot hold something useful, or could you have helped where the round was decided?",
+      "lost": "No contact, and the round was lost. A question, not a verdict: were you too far from the fight, or late to rotate?",
+      "unknown": "No contact this round. Worth a look in the replay: where were you while the round was decided?"
+    }
+  },
+  "ref": {
+    "you_did": "What you did: $t(enum.choice.{{choice}}). Win chance {{wp_before_pct}}% → {{wp_after_pct}}% over the next {{horizon_s}} s.",
+    "similar": "Similar situations that also led to a fight: {{n}} (donk: {{n_donk}}), matched on $t(enum.level.{{level}}).",
+    "choice_row": {
+      "other": "$t(enum.choice.{{choice}}): {{share_pct}}% of cases (n = {{n}}), average {{delta_pp}} pp, survived {{survived_pct}}%.",
+      "own": "$t(enum.choice.{{choice}}) (your choice): {{share_pct}}% of cases (n = {{n}}), average {{delta_pp}} pp, survived {{survived_pct}}%."
+    },
+    "suggest": {
+      "vs_own": "What usually worked here: $t(enum.choice.{{best}}). In similar cases it averaged {{diff_pp}} pp win chance compared with your choice ({{ci_pct}}% interval {{ci_lo_pp}} to {{ci_hi_pp}}).",
+      "vs_others": "What usually worked here: $t(enum.choice.{{best}}). In similar cases it averaged {{diff_pp}} pp win chance compared with the other choices ({{ci_pct}}% interval {{ci_lo_pp}} to {{ci_hi_pp}})."
+    },
+    "no_clear": {
+      "own_best": "No choice clearly beat yours: $t(enum.choice.{{choice}}) had the best average in similar cases.",
+      "overlap": "No clearly better choice: $t(enum.choice.{{best}}) averaged {{diff_pp}} pp, but the difference could be chance.",
+      "spread": "No clearly better choice: no option has at least {{min_per_choice}} similar cases.",
+      "plain": "No clearly better choice in similar cases."
+    },
+    "not_enough": "Not enough similar cases yet ({{n}} of the {{min_cases}} needed), so no suggestion.",
+    "avoidance": {
+      "split": "Context, not advice: in {{avoided_pct}}% of {{n}} similar spots, players had no fight in the next {{window_s}} s. Those averaged {{avoid_delta_pp}} pp and survived {{avoid_survived_pct}}% (with a fight: {{contact_delta_pp}} pp, survived {{contact_survived_pct}}%).",
+      "all_fought": "Context: all {{n}} similar spots led to a fight within {{window_s}} s.",
+      "none_fought": "Context: none of the {{n}} similar spots led to a fight within {{window_s}} s; they averaged {{avoid_delta_pp}} pp and survived {{avoid_survived_pct}}%."
+    },
+    "caveat": "Pros have comms and sound that a demo does not show. This is what usually worked, not the one right answer."
+  },
+  "hindsight": {
+    "crossfire": {
+      "count": "{{viewers}} enemies had you in sight in your last second (crossfire).",
+      "plain": "You were caught in a crossfire."
+    },
+    "radar": {
+      "unknown": "At the decision point, {{unknown}} of the {{alive}} enemies alive were not on your radar.",
+      "none_known": "At the decision point, none of the {{alive}} enemies alive were on your radar.",
+      "all_known": "Every enemy alive ({{alive}}) was on your radar at the decision point."
+    },
+    "unknown_near": "Of those, within {{radius_u}} units of where the fight happened: {{near}}.",
+    "killer": {
+      "known": "Your killer was on your team's radar at the decision point.",
+      "last_seen": "Your killer was off the radar then (last seen {{seconds}} s earlier).",
+      "never": "Your team had not seen your killer yet this round."
+    }
+  },
+  "enum": {
+    "label": {
+      "blunder": "blunder",
+      "mistake": "mistake",
+      "inaccuracy": "inaccuracy",
+      "neutral": "neutral",
+      "great": "great",
+      "good": "good"
+    },
+    "moment": {
+      "duel": "a duel",
+      "kill": "your kill",
+      "death": "your death",
+      "plant": "your plant",
+      "grenade": "a grenade",
+      "no_contact": "no contact",
+      "team_kill": "your team kill"
+    },
+    "choice": {
+      "utility_first": "utility first",
+      "fall_back": "fall back",
+      "solo_peek": "solo peek",
+      "team_peek": "peek with a teammate",
+      "hold": "hold",
+      "advance": "advance",
+      "rotate": "rotate"
+    },
+    "side": {
+      "CT": "CT",
+      "T": "T"
+    },
+    "buy": {
+      "eco": "eco",
+      "force": "force buy",
+      "full": "full buy",
+      "unknown": "buy unknown"
+    },
+    "result": {
+      "won": "won",
+      "lost": "lost",
+      "unknown": "no result"
+    },
+    "level": {
+      "L1": "same map and side, nearby position",
+      "L2": "same map and side, wider area",
+      "L3": "any map, similar situation"
+    },
+    "grenade": {
+      "he": "an HE grenade",
+      "flash": "a flashbang",
+      "smoke": "a smoke",
+      "fire": "a molotov"
+    },
+    "flash_by": {
+      "self": "by your own flash",
+      "team": "by a teammate",
+      "enemy": "by an enemy"
+    }
+  }
+}
