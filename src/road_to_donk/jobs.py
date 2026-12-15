@@ -44,6 +44,7 @@ class Job:
     label: str  # demo file name, or what the job does
     run: Callable[[Job], str | None] = field(repr=False)
     key: str | None = None  # an active job with the same key is not submitted twice
+    demo_id: str | None = None  # ingest jobs: the demo being processed
     status: str = "queued"  # queued | running | done | failed
     created_at: str = field(default_factory=now)
     started_at: str | None = None
@@ -52,7 +53,7 @@ class Job:
     log: deque = field(default_factory=lambda: deque(maxlen=LOG_LINES))
 
     def public(self, log_lines: int = 50) -> dict:
-        return {"id": self.id, "kind": self.kind, "label": self.label, "status": self.status,
+        return {"id": self.id, "kind": self.kind, "label": self.label, "demo_id": self.demo_id, "status": self.status,
                 "created_at": self.created_at, "started_at": self.started_at, "finished_at": self.finished_at,
                 "message": self.message, "log": list(self.log)[-log_lines:]}
 
@@ -81,13 +82,14 @@ class JobQueue:
 
     # --- submit -------------------------------------------------------------------------
 
-    def submit(self, kind: str, label: str, run: Callable[[Job], str | None], key: str | None = None) -> Job:
+    def submit(self, kind: str, label: str, run: Callable[[Job], str | None], key: str | None = None,
+               demo_id: str | None = None) -> Job:
         with self._lock:
             if key is not None:
                 for j in self._jobs.values():
                     if j.key == key and j.status in ACTIVE:
                         return j
-            job = Job(id=str(next(self._ids)), kind=kind, label=label, run=run, key=key)
+            job = Job(id=str(next(self._ids)), kind=kind, label=label, run=run, key=key, demo_id=demo_id)
             self._jobs[job.id] = job
             if self._thread is None:  # started on first use (tests need no server lifespan)
                 self._thread = threading.Thread(target=self._worker, name="road-to-donk-jobs", daemon=True)
@@ -104,7 +106,7 @@ class JobQueue:
             # ("selesai", "dilewati", ...), not the CLI's closing hint lines
             return next((ln for ln in reversed(job.log) if ln.startswith(f"{demo_id}: ")), last)
 
-        return self.submit("ingest", path.name, run, key=f"ingest:{demo_id}")
+        return self.submit("ingest", path.name, run, key=f"ingest:{demo_id}", demo_id=demo_id)
 
     def import_archives(self) -> Job:
         def run(job: Job) -> str:

@@ -39,7 +39,7 @@ def test_ingest_runs_child_and_keeps_output(stopper):
     job = wait(q.ingest(Path("demos/1-abcdef12-0000-0000-0000-000000000000-1-1.dem")))
     assert job.status == "done" and job.message == "abcdef12: selesai (jkowi)"  # the demo's result line
     assert list(job.log) == out and job.started_at and job.finished_at
-    assert job.public()["kind"] == "ingest" and job.label.endswith(".dem")
+    assert job.public()["kind"] == "ingest" and job.label.endswith(".dem") and job.public()["demo_id"] == "abcdef12"
 
 
 def test_failed_child_reports_the_error_line(stopper):

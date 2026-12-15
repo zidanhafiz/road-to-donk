@@ -1372,6 +1372,18 @@
             "title": "Created At",
             "type": "string"
           },
+          "demo_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ingest jobs: the demo's id (its review is /match/<demo_id>)",
+            "title": "Demo Id"
+          },
           "finished_at": {
             "anyOf": [
               {
