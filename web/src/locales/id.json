@@ -159,6 +159,8 @@
   },
   "progress": {
     "title": "Progres",
+    "sub": "Perubahan angkamu dari match ke match, dibandingkan dengan donk di FACEIT (garis putus-putus).",
+    "latest": "Match terakhir (#{{no}})",
     "elo": "Elo FACEIT",
     "eloNow": "Elo sekarang",
     "eloNowHint": "Grafik muncul setelah ada 2 snapshot (sync berikutnya). Snapshot terakhir {{date}}, level {{level}}.",
@@ -179,6 +181,8 @@
   },
   "vsDonk": {
     "title": "Saya vs donk",
+    "sub": "Mekanik dan penyebab kematianmu di samping donk di FACEIT dan di turnamen.",
+    "mechanics": "Mekanik",
     "filters": "Filter",
     "filter": { "map": "Map", "weapon": "Senjata", "appear": "Musuh muncul", "all": "semua" },
     "weapon": { "rifle": "rifle", "sniper": "sniper", "pistol": "pistol", "smg": "SMG", "heavy": "heavy" },

@@ -159,6 +159,8 @@
   },
   "progress": {
     "title": "Progress",
+    "sub": "How your numbers move from match to match, against donk on FACEIT (dashed line).",
+    "latest": "Latest match (#{{no}})",
     "elo": "FACEIT Elo",
     "eloNow": "Current Elo",
     "eloNowHint": "The chart appears after 2 snapshots (next sync). Last snapshot {{date}}, level {{level}}.",
@@ -179,6 +181,8 @@
   },
   "vsDonk": {
     "title": "Me vs donk",
+    "sub": "Your mechanics and causes of death next to donk on FACEIT and in tournaments.",
+    "mechanics": "Mechanics",
     "filters": "Filters",
     "filter": { "map": "Map", "weapon": "Weapon", "appear": "Enemy appeared", "all": "all" },
     "weapon": { "rifle": "rifle", "sniper": "sniper", "pistol": "pistol", "smg": "SMG", "heavy": "heavy" },

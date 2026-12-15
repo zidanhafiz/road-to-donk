@@ -1,5 +1,6 @@
+import { Skull, TrendingUp, Trophy } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { useFaceit, useProgress } from "../api/queries";
 import { EloLine, MetricLine } from "../components/charts/lazy";
 import { translated } from "../i18n/deathNote";
@@ -15,44 +16,59 @@ import {
   progressMetric,
   tagPoints,
   type DonkReference,
+  type ProgressMetricId,
   type ProgressRow,
 } from "../stats/progress";
+import { Card, EmptyState, ErrorNotice, Loading, Notice, PageHeader, Segmented, SelectField, StatTile } from "../ui";
+import { compare, ui } from "../ui/helpers";
 import styles from "./Progress.module.css";
+
+/** Metrics where a smaller number is the better one (times, angles). */
+const LOWER_IS_BETTER: ReadonlySet<ProgressMetricId> = new Set(["ttd", "crosshair"]);
 
 /** FACEIT Elo: a chart from 2 snapshots, the current Elo from 1, otherwise how to get it. */
 function Elo() {
   const { t } = useTranslation();
   const fmt = useFormat();
   const q = useFaceit();
-  if (q.isPending) return <p>{t("common.loading")}</p>;
-  if (q.isError) return <p role="alert">{t("common.error", { message: q.error.message })}</p>;
-  const points = eloPoints(q.data.elo);
-  const last = points.at(-1);
-  return (
-    <section className={styles.block}>
-      <h2>{t("progress.elo")}</h2>
-      {points.length >= 2 ? (
-        <figure className={styles.chart} aria-label={t("progress.eloChart")}>
-          <EloLine
-            data={points}
-            fmt={fmt}
-            label={(p) => dateTime(fmt, p.at)}
-            detail={(p) => t("progress.eloDetail", { elo: fmt.number(p.elo), level: p.level ?? t("common.none") })}
-          />
-        </figure>
-      ) : last ? (
-        <div className={styles.kpi}>
-          <div className={styles.kpiLabel}>{t("progress.eloNow")}</div>
-          <div className={styles.kpiValue}>{fmt.number(last.elo)}</div>
-          <div className={styles.kpiSub}>
-            {t("progress.eloNowHint", { date: fmt.date(last.at), level: last.level ?? t("common.none") })}
+  let body;
+  if (q.isPending) body = <Loading />;
+  else if (q.isError) body = <ErrorNotice message={q.error.message} />;
+  else {
+    const points = eloPoints(q.data.elo);
+    const last = points.at(-1);
+    body = (
+      <>
+        {points.length >= 2 ? (
+          <figure className={styles.chart} aria-label={t("progress.eloChart")}>
+            <EloLine
+              data={points}
+              fmt={fmt}
+              label={(p) => dateTime(fmt, p.at)}
+              detail={(p) => t("progress.eloDetail", { elo: fmt.number(p.elo), level: p.level ?? t("common.none") })}
+            />
+          </figure>
+        ) : last ? (
+          <div className={styles.eloNow}>
+            <StatTile
+              label={t("progress.eloNow")}
+              value={fmt.number(last.elo)}
+              sub={t("progress.eloNowHint", { date: fmt.date(last.at), level: last.level ?? t("common.none") })}
+            />
           </div>
-        </div>
-      ) : (
-        <p className={styles.info}>{t("progress.eloMissing")}</p>
-      )}
-      <MissingDemos missing={q.data.missing_demos} />
-    </section>
+        ) : (
+          <Notice>
+            <p>{t("progress.eloMissing")}</p>
+          </Notice>
+        )}
+        <MissingDemos missing={q.data.missing_demos} />
+      </>
+    );
+  }
+  return (
+    <Card title={t("progress.elo")} icon={Trophy}>
+      {body}
+    </Card>
   );
 }
 
@@ -62,8 +78,8 @@ function MissingDemos({ missing }: { missing: { match_id: string; started_at: st
   const fmt = useFormat();
   if (!missing.length) return null;
   return (
-    <div className={styles.notice} role="status">
-      {t("matches.missing", { count: missing.length })}
+    <Notice tone="warning" role="status" className={styles.spaced}>
+      <p>{t("matches.missing", { count: missing.length })}</p>
       <ul>
         {missing.slice(0, 10).map((m) => (
           <li key={m.match_id}>
@@ -78,27 +94,7 @@ function MissingDemos({ missing }: { missing: { match_id: string; started_at: st
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-/** Segmented single choice (the Streamlit horizontal radio). */
-function Choice<T extends string>({ label, options, value, onChange }: { label: string; options: { id: T; text: string }[]; value: T; onChange: (v: T) => void }) {
-  return (
-    <div className={styles.choice} role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          role="radio"
-          aria-checked={o.id === value}
-          className={o.id === value ? `${styles.option} ${styles.selected}` : styles.option}
-          onClick={() => onChange(o.id)}
-        >
-          {o.text}
-        </button>
-      ))}
-    </div>
+    </Notice>
   );
 }
 
@@ -109,34 +105,50 @@ function PerMatch({ rows, donk, metricId, onMetric }: { rows: ProgressRow[]; don
   const name = t(`metric.${m.id}.label`);
   const ref = donk?.[m.column];
   const data = metricPoints(rows, m, fmt);
+  const latest = data.filter((p) => p.v != null).at(-1);
   return (
-    <section className={styles.block}>
-      <h2>{t("progress.perMatch")}</h2>
-      <Choice
-        label={t("progress.metricPick")}
-        options={PROGRESS_METRICS.map((x) => ({ id: x.id, text: t(`metric.${x.id}.label`) }))}
-        value={m.id}
-        onChange={onMetric}
-      />
+    <Card title={t("progress.perMatch")} icon={TrendingUp}>
+      <div className={styles.controls}>
+        <Segmented
+          label={t("progress.metricPick")}
+          options={PROGRESS_METRICS.map((x) => ({ id: x.id, text: t(`metric.${x.id}.label`) }))}
+          value={m.id}
+          onChange={onMetric}
+        />
+      </div>
       {data.length ? (
-        <figure className={styles.chart} aria-label={name}>
-          <MetricLine
-            data={data}
-            name={name}
-            value={(v) => metricValue(fmt, m.id, v)}
-            fmt={fmt}
-            xLabel={t("progress.matchNo")}
-            reference={ref != null ? { value: ref, label: t("progress.donkRef", { value: metricValue(fmt, m.id, ref) }) } : null}
-          />
-        </figure>
+        <>
+          {latest?.v != null && (
+            <div className={styles.summary}>
+              <StatTile
+                label={t("progress.latest", { no: latest.x })}
+                value={metricValue(fmt, m.id, latest.v)}
+                sub={ref != null ? t("progress.donkRef", { value: metricValue(fmt, m.id, ref) }) : undefined}
+                tone={compare(latest.v, ref, LOWER_IS_BETTER.has(m.id))}
+              />
+            </div>
+          )}
+          <figure className={styles.chart} aria-label={name}>
+            <MetricLine
+              data={data}
+              name={name}
+              value={(v) => metricValue(fmt, m.id, v)}
+              fmt={fmt}
+              xLabel={t("progress.matchNo")}
+              reference={ref != null ? { value: ref, label: t("progress.donkRef", { value: metricValue(fmt, m.id, ref) }) } : null}
+            />
+          </figure>
+        </>
       ) : (
-        <p className={styles.info}>{t("progress.noPoints")}</p>
+        <Notice>
+          <p>{t("progress.noPoints")}</p>
+        </Notice>
       )}
-      <p className={styles.caption}>
+      <p className={ui.caption}>
         {t("progress.caption", { metric: name, hint: t(`metric.${m.id}.hint`) })}
         {rows.some((r) => !r.date_known) && <> {t("progress.estimatedOrder")}</>}
       </p>
-    </section>
+    </Card>
   );
 }
 
@@ -151,18 +163,19 @@ function DeathCauses({ rows, donk, tag, onTag }: { rows: ProgressRow[]; donk: Do
   const ref = donk?.death_tag_pct[current];
   const data = tagPoints(rows, current, fmt);
   return (
-    <section className={styles.block}>
-      <h2>{t("progress.deathCauses")}</h2>
-      <label className={styles.select}>
-        <span>{t("progress.tagPick")}</span>
-        <select value={current} onChange={(e) => onTag(e.target.value)}>
+    <Card
+      title={t("progress.deathCauses")}
+      icon={Skull}
+      actions={
+        <SelectField ariaLabel={t("progress.tagPick")} value={current} onChange={onTag} width={280}>
           {tags.map((k) => (
             <option key={k} value={k}>
               {label(k)}
             </option>
           ))}
-        </select>
-      </label>
+        </SelectField>
+      }
+    >
       {data.length ? (
         <figure className={styles.chart} aria-label={name}>
           <MetricLine
@@ -175,10 +188,12 @@ function DeathCauses({ rows, donk, tag, onTag }: { rows: ProgressRow[]; donk: Do
           />
         </figure>
       ) : (
-        <p className={styles.info}>{t("progress.noPoints")}</p>
+        <Notice>
+          <p>{t("progress.noPoints")}</p>
+        </Notice>
       )}
-      <p className={styles.caption}>{t("progress.tagCaption", { desc: translated(t, `tag.${current}.desc`, current) })}</p>
-    </section>
+      <p className={ui.caption}>{t("progress.tagCaption", { desc: translated(t, `tag.${current}.desc`, current) })}</p>
+    </Card>
   );
 }
 
@@ -200,23 +215,25 @@ export function Progress() {
       { replace: true },
     );
   return (
-    <section>
-      <h1>{t("progress.title")}</h1>
+    <div className={ui.page}>
+      <PageHeader title={t("progress.title")} sub={t("progress.sub")} />
       {q.isPending ? (
-        <p>{t("common.loading")}</p>
+        <Card>
+          <Loading rows={5} />
+        </Card>
       ) : q.isError ? (
-        <p role="alert">{t("common.error", { message: q.error.message })}</p>
+        <ErrorNotice message={q.error.message} />
       ) : !q.data.matches.length ? (
-        <p>
-          <Link to="/ingest">{t("common.noData")}</Link>
-        </p>
+        <Card>
+          <EmptyState />
+        </Card>
       ) : (
         <>
-          <Elo />
           <PerMatch rows={q.data.matches} donk={q.data.donk} metricId={params.get("metric")} onMetric={(v) => set("metric", v)} />
           <DeathCauses rows={q.data.matches} donk={q.data.donk} tag={params.get("tag")} onTag={(v) => set("tag", v)} />
+          <Elo />
         </>
       )}
-    </section>
+    </div>
   );
 }
