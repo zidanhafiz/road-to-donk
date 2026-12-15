@@ -1,0 +1,116 @@
+.block {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: var(--space-4) var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+.block h2 {
+  font-size: 20px;
+  margin: 0 0 var(--space-3);
+}
+
+.chart {
+  margin: 0;
+}
+
+.caption {
+  color: var(--ink-2);
+  font-size: 13px;
+  margin: var(--space-2) 0 0;
+}
+
+.info {
+  background: var(--surface-2);
+  border-left: 4px solid var(--c-jkowi);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+  margin: 0;
+}
+
+.notice {
+  background: #fff7e6;
+  border-left: 4px solid var(--c-donk-faceit);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.notice ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-6);
+}
+
+.kpi {
+  display: inline-block;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+}
+
+.kpiLabel {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.kpiValue {
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin: var(--space-1) 0;
+}
+
+.kpiSub {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.option {
+  font: inherit;
+  font-size: 14px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.option:hover {
+  background: var(--surface-2);
+}
+
+.selected,
+.selected:hover {
+  background: var(--c-jkowi);
+  border-color: var(--c-jkowi);
+  color: #fff;
+  font-weight: 600;
+}
+
+.select {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 13px;
+  color: var(--ink-2);
+  margin-bottom: var(--space-3);
+}
+
+.select select {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  padding: 6px 10px;
+  min-width: 280px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}

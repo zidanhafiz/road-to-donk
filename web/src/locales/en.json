@@ -89,10 +89,59 @@
     "title": "AI coach review"
   },
   "progress": {
-    "title": "Progress"
+    "title": "Progress",
+    "elo": "FACEIT Elo",
+    "eloNow": "Current Elo",
+    "eloNowHint": "The chart appears after 2 snapshots (next sync). Last snapshot {{date}}, level {{level}}.",
+    "eloMissing": "Elo needs FACEIT_API_KEY in .env and the Sync FACEIT button on the Ingest page. The FACEIT Data API does not keep Elo per match, so the Elo chart is built from a snapshot at every sync.",
+    "eloDetail": "Elo {{elo}} · level {{level}}",
+    "eloChart": "FACEIT Elo over time, one point per sync",
+    "perMatch": "Metrics per match",
+    "metricPick": "Metric",
+    "matchNo": "match #",
+    "donkRef": "donk FACEIT {{value}}",
+    "caption": "{{metric}}: {{hint}}. Dashed line = donk on FACEIT. One match is about 30 duels, so ups and downs from match to match are normal.",
+    "estimatedOrder": "The match order is partly estimated (sync FACEIT for the real dates).",
+    "deathCauses": "Causes of death per match",
+    "tagPick": "Tag",
+    "tagMetric": "% of deaths: {{tag}}",
+    "tagCaption": "Share of your deaths by enemies that carry this tag, per match: {{desc}}. Dashed line = donk on FACEIT.",
+    "noPoints": "No match has a value for this yet."
   },
   "vsDonk": {
-    "title": "Me vs donk"
+    "title": "Me vs donk",
+    "filters": "Filters",
+    "filter": { "map": "Map", "weapon": "Weapon", "appear": "Enemy appeared", "all": "all" },
+    "weapon": { "rifle": "rifle", "sniper": "sniper", "pistol": "pistol", "smg": "SMG", "heavy": "heavy" },
+    "appear": { "crosshair": "near the crosshair", "edge": "from the side" },
+    "noDuels": "No duels for this filter.",
+    "caption": "Median over duels (the player shot at or damaged the enemy). n per group is in the table.",
+    "duelsN": "duels: {{n}}",
+    "deathsN": "deaths: {{n}}",
+    "tableTitle": "All mechanics per group",
+    "col": {
+      "group": "Group",
+      "engaged": "Duels",
+      "n_xh": "n crosshair",
+      "xh_med_deg": "Crosshair ° median",
+      "xh_p75_deg": "Crosshair ° p75",
+      "pct_xh_lt5": "Crosshair < 5° %",
+      "n_ttd": "n TTD",
+      "ttd_med_ms": "TTD ms median",
+      "n_tts": "n first shot",
+      "tts_med_ms": "First shot ms median",
+      "speed_shot_med": "Speed at first shot u/s",
+      "n_acc": "n accurate",
+      "pct_acc_speed": "First shot accurate %",
+      "pct_edge": "Enemy from the side %",
+      "pct_duel_win": "Duels won %"
+    },
+    "deathCauses": "Causes of death",
+    "deathAxis": "% of deaths by enemies",
+    "deathIntro": "Share of deaths by enemies that carry each tag (%), on one shared scale.",
+    "deathCounts": "Deaths by enemies: {{list}}.",
+    "noDeaths": "No deaths by enemies for this map.",
+    "filterNote": "The weapon and appear filters apply to the mechanics only, not to the causes of death."
   },
   "ingest": {
     "title": "Ingest demos"
