@@ -10,14 +10,21 @@
   selain itu `edge`. Crosshair error resmi hanya dihitung dari `crosshair`.
 - **weapon_class**: kelas senjata tembakan pertama (atau damage pertama): rifle, sniper, pistol, smg, heavy.
 - Angka milidetik adalah perkiraan sudut pandang server, bukan reaction time.
+- **peek_type**: dari kecepatan rata-rata pemain dan musuh dalam 0.5 detik sampai
+  first_seen; bergerak = > 100 u/s. `peek` = pemain bergerak, musuh diam; `hold` = pemain diam,
+  musuh bergerak; `both_moving` / `both_still`.
+- **saw_first**: pemain melihat musuh (ray-cast + FOV pemain) sebelum musuh melihat pemain (ray-cast + FOV
+  musuh) di kontak yang sama; musuh yang tidak pernah melihat pemain dihitung `saw_first`.
+- **prefire**: tembakan dalam 0.5 detik sebelum first_seen yang arahnya <= 5 deg
+  dari dada musuh. **wallbang_before_seen**: damage senjata ke musuh dalam 1 detik sebelum first_seen.
 
 ## Ringkasan
 
 | group | demo | engagement | engaged | pct_edge_semua | pct_duel_win | kematian |
 |---|---|---|---|---|---|---|
 | jkowi | 10 | 474 | 324 | 11 | 41 | 156 |
-| donk FACEIT | 7 | 367 | 252 | 6 | 60 | 85 |
-| donk pro | 3 | 163 | 95 | 10 | 48 | 46 |
+| donk FACEIT | 12 | 683 | 446 | 6 | 57 | 165 |
+| donk pro | 39 | 1977 | 1252 | 9 | 52 | 573 |
 
 ## Mekanik (set engaged)
 
@@ -26,8 +33,8 @@ Kolom `n_*` = jumlah engagement yang punya nilai metrik itu.
 | group | engaged | n_xh | xh_med_deg | xh_p75_deg | pct_xh_lt5 | n_ttd | ttd_med_ms | n_tts | tts_med_ms | speed_shot_med | n_acc | pct_acc_speed | pct_edge | pct_duel_win |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | jkowi | 324 | 297 | 3.2 | 7.6 | 64 | 245 | 500 | 318 | 375 | 56 | 318 | 60 | 8 | 41 |
-| donk FACEIT | 252 | 241 | 2.4 | 6.7 | 68 | 198 | 391 | 235 | 281 | 35 | 235 | 81 | 4 | 60 |
-| donk pro | 95 | 88 | 2.3 | 6.6 | 69 | 68 | 320 | 89 | 250 | 49 | 89 | 65 | 7 | 48 |
+| donk FACEIT | 446 | 423 | 2.6 | 6.5 | 68 | 338 | 406 | 419 | 297 | 36 | 419 | 83 | 5 | 57 |
+| donk pro | 1252 | 1168 | 2.7 | 6.8 | 68 | 929 | 344 | 1209 | 266 | 48 | 1209 | 77 | 7 | 52 |
 
 ## Penyebab kematian (% kematian oleh musuh dengan tag)
 
@@ -36,8 +43,37 @@ Definisi tag di `src/road_to_donk/deaths.py`. Satu kematian bisa punya beberapa 
 | group | kematian | pct_lost_first_sight | pct_moving_shot | pct_seen_from_edge | pct_crossfire | pct_flashed | pct_not_traded | priority_rata2 |
 |---|---|---|---|---|---|---|---|---|
 | jkowi | 155 | 8 | 10 | 29 | 17 | 2 | 67 | 2 |
-| donk FACEIT | 84 | 5 | 4 | 26 | 25 | 8 | 68 | 1.8 |
-| donk pro | 46 | 9 | 11 | 28 | 24 | 13 | 72 | 2.2 |
+| donk FACEIT | 163 | 7 | 6 | 25 | 22 | 8 | 64 | 1.8 |
+| donk pro | 566 | 7 | 8 | 28 | 25 | 12 | 72 | 2.1 |
+
+## Duel: peek vs hold (set engaged)
+
+`pct_of_engaged` = bagian duel kelompok itu dengan peek_type tersebut.
+
+| group | peek_type | engaged | pct_of_engaged | pct_duel_win | pct_duel_loss |
+|---|---|---|---|---|---|
+| jkowi | peek | 81 | 25 | 47 | 26 |
+| jkowi | hold | 98 | 30 | 40 | 36 |
+| jkowi | both_moving | 103 | 32 | 43 | 26 |
+| jkowi | both_still | 42 | 13 | 26 | 26 |
+| donk FACEIT | peek | 122 | 27 | 56 | 25 |
+| donk FACEIT | hold | 106 | 24 | 59 | 20 |
+| donk FACEIT | both_moving | 161 | 36 | 57 | 17 |
+| donk FACEIT | both_still | 57 | 13 | 58 | 28 |
+| donk pro | peek | 316 | 25 | 49 | 26 |
+| donk pro | hold | 294 | 23 | 47 | 26 |
+| donk pro | both_moving | 461 | 37 | 57 | 20 |
+| donk pro | both_still | 181 | 14 | 52 | 28 |
+
+## Fakta duel (set engaged)
+
+Penglihatan pertama dibagi tiga: pemain lebih dulu (`saw_first`), tick yang sama, atau musuh lebih dulu. LOS simetris, jadi sebagian besar duel mulai di tick yang sama. `pct_win_*` = win rate di subset itu.
+
+| group | engaged | pct_saw_first | pct_same_tick | pct_enemy_first | pct_win_saw_first | pct_win_same_tick | pct_win_enemy_first | pct_enemy_never_saw | pct_prefire | pct_win_prefire | pct_wallbang_before_seen |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| jkowi | 324 | 16 | 77 | 6 | 49 | 39 | 35 | 7 | 0 | 100 | 0 |
+| donk FACEIT | 446 | 17 | 77 | 6 | 59 | 58 | 44 | 7 | 2 | 56 | 1 |
+| donk pro | 1252 | 17 | 76 | 7 | 61 | 51 | 43 | 5 | 4 | 44 | 1 |
 
 ## Tren jkowi per match
 
@@ -66,14 +102,14 @@ Definisi tag di `src/road_to_donk/deaths.py`. Satu kematian bisa punya beberapa 
 | jkowi | sniper | 3 | 3 | 1.5 | 2.2 | 100 | 1 | 484 | 3 | 328 | 0 | 3 | 100 | 0 | 33 |
 | donk FACEIT | heavy | 2 | 2 | 9.5 | 11.1 | 0 | 0 |  | 2 | 781 | 26 | 2 | 100 | 0 | 0 |
 | donk FACEIT | other | 1 | 1 | 4.1 | 4.1 | 100 | 1 | 5000 | 0 |  |  | 0 |  | 0 | 100 |
-| donk FACEIT | pistol | 58 | 52 | 2.6 | 7.1 | 65 | 37 | 406 | 54 | 281 | 44 | 54 | 65 | 10 | 45 |
-| donk FACEIT | rifle | 188 | 183 | 2.3 | 6.1 | 69 | 159 | 391 | 176 | 281 | 32 | 176 | 86 | 3 | 65 |
-| donk FACEIT | smg | 2 | 2 | 3.1 | 3.1 | 100 | 1 | 438 | 2 | 305 | 146 | 2 | 50 | 0 | 0 |
-| donk FACEIT | sniper | 1 | 1 | 3.4 | 3.4 | 100 | 0 |  | 1 | 328 | 11 | 1 | 100 | 0 | 0 |
-| donk pro | pistol | 34 | 31 | 1.4 | 5.9 | 71 | 19 | 328 | 33 | 281 | 71 | 33 | 61 | 9 | 35 |
-| donk pro | rifle | 56 | 53 | 2.9 | 7.4 | 70 | 44 | 328 | 51 | 250 | 46 | 51 | 69 | 5 | 54 |
-| donk pro | smg | 3 | 2 | 3.6 | 6.8 | 50 | 3 | 203 | 3 | 203 | 80 | 3 | 33 | 33 | 67 |
-| donk pro | sniper | 2 | 2 | 4.9 | 8.5 | 50 | 2 | 227 | 2 | 227 | 14 | 2 | 100 | 0 | 100 |
+| donk FACEIT | pistol | 126 | 118 | 2.4 | 6.1 | 69 | 81 | 406 | 119 | 281 | 45 | 119 | 72 | 6 | 44 |
+| donk FACEIT | rifle | 295 | 281 | 2.7 | 6.5 | 68 | 242 | 406 | 280 | 297 | 35 | 280 | 86 | 5 | 63 |
+| donk FACEIT | smg | 4 | 4 | 3.1 | 3.1 | 75 | 2 | 484 | 4 | 305 | 70 | 4 | 75 | 0 | 0 |
+| donk FACEIT | sniper | 18 | 17 | 2.2 | 4.9 | 76 | 12 | 289 | 14 | 289 | 8 | 14 | 100 | 6 | 61 |
+| donk pro | pistol | 308 | 287 | 2.4 | 6.6 | 68 | 188 | 391 | 302 | 266 | 54 | 302 | 69 | 7 | 34 |
+| donk pro | rifle | 906 | 846 | 2.7 | 6.8 | 67 | 712 | 344 | 870 | 266 | 46 | 870 | 80 | 7 | 58 |
+| donk pro | smg | 28 | 25 | 4.1 | 6.8 | 64 | 21 | 312 | 27 | 203 | 96 | 27 | 37 | 11 | 39 |
+| donk pro | sniper | 10 | 10 | 1.2 | 6.9 | 70 | 8 | 227 | 10 | 227 | 7 | 10 | 100 | 0 | 70 |
 
 ## Mekanik per appear_type (set engaged)
 
@@ -81,10 +117,10 @@ Definisi tag di `src/road_to_donk/deaths.py`. Satu kematian bisa punya beberapa 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | jkowi | crosshair | 297 | 297 | 3.2 | 7.6 | 64 | 226 | 484 | 291 | 375 | 57 | 291 | 59 | 0 | 41 |
 | jkowi | edge | 27 | 0 |  |  |  | 19 | 719 | 27 | 469 | 52 | 27 | 63 | 100 | 37 |
-| donk FACEIT | crosshair | 241 | 241 | 2.4 | 6.7 | 68 | 192 | 391 | 224 | 281 | 36 | 224 | 81 | 0 | 61 |
-| donk FACEIT | edge | 11 | 0 |  |  |  | 6 | 539 | 11 | 359 | 31 | 11 | 91 | 100 | 27 |
-| donk pro | crosshair | 88 | 88 | 2.3 | 6.6 | 69 | 63 | 297 | 82 | 242 | 46 | 82 | 68 | 0 | 50 |
-| donk pro | edge | 7 | 0 |  |  |  | 5 | 531 | 7 | 312 | 117 | 7 | 29 | 100 | 29 |
+| donk FACEIT | crosshair | 423 | 423 | 2.6 | 6.5 | 68 | 324 | 406 | 396 | 297 | 36 | 396 | 83 | 0 | 58 |
+| donk FACEIT | edge | 23 | 0 |  |  |  | 14 | 547 | 23 | 359 | 31 | 23 | 78 | 100 | 43 |
+| donk pro | crosshair | 1168 | 1168 | 2.7 | 6.8 | 68 | 879 | 344 | 1127 | 266 | 48 | 1127 | 78 | 0 | 53 |
+| donk pro | edge | 84 | 0 |  |  |  | 50 | 578 | 82 | 375 | 61 | 82 | 61 | 100 | 39 |
 
 ## Mekanik per map (set engaged)
 
@@ -96,15 +132,18 @@ Definisi tag di `src/road_to_donk/deaths.py`. Satu kematian bisa punya beberapa 
 | jkowi | inferno | 33 | 30 | 3.3 | 13.3 | 67 | 27 | 469 | 32 | 391 | 52 | 32 | 62 | 9 | 42 |
 | jkowi | mirage | 108 | 91 | 2.6 | 7.6 | 66 | 73 | 453 | 108 | 383 | 56 | 108 | 59 | 16 | 31 |
 | jkowi | nuke | 72 | 66 | 3.3 | 7.3 | 64 | 61 | 484 | 72 | 352 | 57 | 72 | 56 | 8 | 54 |
-| donk FACEIT | ancient | 47 | 45 | 2.2 | 5.6 | 71 | 39 | 344 | 43 | 281 | 35 | 43 | 84 | 4 | 62 |
+| donk FACEIT | ancient | 79 | 75 | 2.7 | 5.1 | 73 | 61 | 391 | 75 | 281 | 39 | 75 | 84 | 5 | 57 |
 | donk FACEIT | anubis | 30 | 30 | 1.9 | 5.4 | 70 | 22 | 328 | 27 | 234 | 35 | 27 | 67 | 0 | 60 |
-| donk FACEIT | cache | 33 | 31 | 1.7 | 6.5 | 68 | 24 | 430 | 32 | 320 | 26 | 32 | 84 | 6 | 64 |
-| donk FACEIT | dust2 | 60 | 56 | 3.2 | 6.1 | 66 | 51 | 453 | 54 | 320 | 36 | 54 | 89 | 7 | 62 |
-| donk FACEIT | mirage | 41 | 39 | 2.2 | 6.7 | 72 | 33 | 391 | 39 | 281 | 42 | 39 | 74 | 5 | 63 |
+| donk FACEIT | cache | 119 | 110 | 2 | 6.4 | 69 | 88 | 406 | 115 | 312 | 39 | 115 | 83 | 8 | 59 |
+| donk FACEIT | dust2 | 95 | 90 | 3.2 | 7.2 | 63 | 77 | 469 | 85 | 312 | 32 | 85 | 87 | 5 | 59 |
+| donk FACEIT | mirage | 82 | 78 | 2.1 | 6.7 | 71 | 61 | 406 | 77 | 297 | 39 | 77 | 82 | 5 | 57 |
 | donk FACEIT | nuke | 41 | 40 | 3.4 | 7.2 | 62 | 29 | 391 | 40 | 297 | 37 | 40 | 82 | 2 | 46 |
-| donk pro | ancient | 44 | 42 | 1.2 | 4.4 | 79 | 36 | 328 | 41 | 234 | 49 | 41 | 66 | 5 | 55 |
-| donk pro | dust2 | 21 | 19 | 2.3 | 6.3 | 74 | 11 | 234 | 20 | 242 | 67 | 20 | 55 | 10 | 43 |
-| donk pro | mirage | 30 | 27 | 4.7 | 15.9 | 52 | 21 | 391 | 28 | 312 | 44 | 28 | 71 | 10 | 43 |
+| donk pro | ancient | 192 | 176 | 2 | 5.6 | 72 | 141 | 328 | 183 | 250 | 49 | 183 | 74 | 8 | 51 |
+| donk pro | anubis | 210 | 202 | 2.9 | 6.5 | 68 | 158 | 297 | 202 | 242 | 44 | 202 | 79 | 4 | 55 |
+| donk pro | cache | 96 | 89 | 2.9 | 8 | 62 | 69 | 422 | 94 | 281 | 47 | 94 | 78 | 7 | 52 |
+| donk pro | dust2 | 173 | 157 | 2.8 | 7.2 | 64 | 115 | 375 | 169 | 281 | 51 | 169 | 73 | 9 | 41 |
+| donk pro | mirage | 346 | 325 | 2.7 | 6.6 | 68 | 270 | 359 | 333 | 281 | 46 | 333 | 78 | 6 | 55 |
+| donk pro | nuke | 235 | 219 | 3 | 7.5 | 67 | 176 | 375 | 228 | 258 | 48 | 228 | 77 | 7 | 54 |
 
 ## Flag spotted vs ray-cast (semua engagement yang punya flag spotted)
 
@@ -113,5 +152,5 @@ spotted - first_seen (ms); positif = flag spotted lebih telat.
 | group | n_ada_spotted | p25_ms | med_ms | p75_ms | pct_spotted_lebih_telat |
 |---|---|---|---|---|---|
 | jkowi | 329 | 125 | 250 | 406.25 | 95 |
-| donk FACEIT | 202 | 109.375 | 210.938 | 328.125 | 97 |
-| donk pro | 72 | 125 | 218.75 | 343.75 | 94 |
+| donk FACEIT | 362 | 93.75 | 218.75 | 359.375 | 96 |
+| donk pro | 926 | 93.75 | 218.75 | 375 | 96 |

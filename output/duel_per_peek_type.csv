@@ -1,0 +1,13 @@
+group,peek_type,engaged,pct_of_engaged,pct_duel_win,pct_duel_loss
+jkowi,peek,81,25.0,47.0,26.0
+jkowi,hold,98,30.0,40.0,36.0
+jkowi,both_moving,103,32.0,43.0,26.0
+jkowi,both_still,42,13.0,26.0,26.0
+donk FACEIT,peek,122,27.0,56.0,25.0
+donk FACEIT,hold,106,24.0,59.0,20.0
+donk FACEIT,both_moving,161,36.0,57.0,17.0
+donk FACEIT,both_still,57,13.0,58.0,28.0
+donk pro,peek,316,25.0,49.0,26.0
+donk pro,hold,294,23.0,47.0,26.0
+donk pro,both_moving,461,37.0,57.0,20.0
+donk pro,both_still,181,14.0,52.0,28.0
