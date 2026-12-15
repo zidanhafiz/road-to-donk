@@ -1,3 +1,5 @@
+import { PageHeader } from "../ui";
+import { ui } from "../ui/helpers";
 import { useTranslation } from "react-i18next";
 import { useJobs } from "../api/queries";
 import { ArchiveImport, FaceitSync } from "../ingest/Extras";
@@ -16,9 +18,8 @@ export function Ingest() {
   const activeKind = (kind: string) => (jobs.data ?? []).some((j) => j.kind === kind && isActive(j.status));
 
   return (
-    <section>
-      <h1>{t("ingest.title")}</h1>
-      <p className={styles.intro}>{t("ingest.intro")}</p>
+    <div className={ui.page}>
+      <PageHeader title={t("ingest.title")} sub={t("ingest.intro")} />
       <div className={styles.layout}>
         <div className={styles.column}>
           <PendingDemos onQueued={watch} />
@@ -30,6 +31,6 @@ export function Ingest() {
           <FaceitSync onQueued={watch} busy={activeKind("faceit_sync")} />
         </div>
       </div>
-    </section>
+    </div>
   );
 }

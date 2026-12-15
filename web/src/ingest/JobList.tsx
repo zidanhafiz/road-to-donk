@@ -1,3 +1,6 @@
+import { ArrowRight, CircleCheck, CircleX, Clock, ListChecks, LoaderCircle, type LucideIcon } from "lucide-react";
+import { Card, Loading } from "../ui";
+import { ui } from "../ui/helpers";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useMatches } from "../api/queries";
@@ -14,13 +17,17 @@ const PILL: Record<Job["status"], string> = {
   failed: styles.pillFailed,
 };
 
+/** Status icon next to the status word (the word carries the meaning). */
+const PILL_ICON: Record<Job["status"], LucideIcon> = { queued: Clock, running: LoaderCircle, done: CircleCheck, failed: CircleX };
+
 /** After a successful ingest: a link to the match review, or why there is none. */
 function IngestResult({ job, matchIds }: { job: Job; matchIds: ReadonlySet<string> | undefined }) {
   const { t } = useTranslation();
   if (job.kind !== "ingest" || job.status !== "done" || !job.demo_id || !matchIds) return null;
   return matchIds.has(job.demo_id) ? (
     <Link className={styles.reviewLink} to={`/match/${encodeURIComponent(job.demo_id)}`}>
-      {t("ingest.jobs.openReview")} →
+      {t("ingest.jobs.openReview")}
+      <ArrowRight size={14} aria-hidden />
     </Link>
   ) : (
     <span className={styles.muted}>{t("ingest.jobs.notYourMatch")}</span>
@@ -36,10 +43,14 @@ function JobRow({ job, now, matchIds }: { job: Job; now: number; matchIds: Reado
       ? t("ingest.jobs.queuedAt", { time: clockTime(fmt, job.created_at) })
       : t("ingest.jobs.startedAt", { time: clockTime(fmt, job.started_at) });
   const failed = job.status === "failed";
+  const StatusIcon = PILL_ICON[job.status];
   return (
     <li className={styles.job}>
       <div className={styles.jobHead}>
-        <span className={PILL[job.status]}>{t(`ingest.status.${job.status}`)}</span>
+        <span className={PILL[job.status]}>
+          <StatusIcon size={13} aria-hidden className={job.status === "running" ? ui.spin : undefined} />
+          {t(`ingest.status.${job.status}`)}
+        </span>
         <span className={styles.kind}>{t(`ingest.kind.${job.kind}`)}</span>
         {/* import and FACEIT sync labels only repeat the kind, in English: the file name is what matters */}
         {job.kind === "ingest" && <span className={styles.file}>{job.label}</span>}
@@ -76,10 +87,9 @@ export function JobList({ jobs, isPending, error }: { jobs: Job[] | undefined; i
   const done = finished.filter((j) => j.status === "done").length;
 
   return (
-    <div className={styles.card}>
-      <h2>{t("ingest.jobs.title")}</h2>
+    <Card title={t("ingest.jobs.title")} icon={ListChecks}>
       {isPending ? (
-        <p>{t("common.loading")}</p>
+        <Loading />
       ) : error ? (
         <p role="alert">{t("common.error", { message: error.message })}</p>
       ) : !active.length && !finished.length ? (
@@ -108,7 +118,7 @@ export function JobList({ jobs, isPending, error }: { jobs: Job[] | undefined; i
           )}
         </>
       )}
-      <p className={styles.caption}>{t("ingest.jobs.memoryNote")}</p>
-    </div>
+      <p className={ui.caption}>{t("ingest.jobs.memoryNote")}</p>
+    </Card>
   );
 }

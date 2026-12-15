@@ -1,3 +1,6 @@
+import { Archive, RefreshCw } from "lucide-react";
+import { Card, Loading, Notice } from "../ui";
+import { ui } from "../ui/helpers";
 import { useTranslation } from "react-i18next";
 import { useFaceit, useFaceitSyncMutation, useImportMutation } from "../api/queries";
 import styles from "../pages/Ingest.module.css";
@@ -8,11 +11,11 @@ export function ArchiveImport({ onQueued, busy }: { onQueued: (jobs: Job[]) => v
   const { t } = useTranslation();
   const run = useImportMutation();
   return (
-    <div className={styles.card}>
-      <h2>{t("ingest.archive.title")}</h2>
+    <Card title={t("ingest.archive.title")} icon={Archive}>
       <p className={styles.caption}>{t("ingest.archive.hint")}</p>
-      <div className={styles.actions}>
-        <button type="button" disabled={run.isPending || busy} onClick={() => run.mutate(undefined, { onSuccess: (j) => onQueued([j]) })}>
+      <div className={ui.actions}>
+        <button type="button" className={ui.button} disabled={run.isPending || busy} onClick={() => run.mutate(undefined, { onSuccess: (j) => onQueued([j]) })}>
+          <Archive size={15} aria-hidden />
           {t("ingest.archive.run")}
         </button>
       </div>
@@ -21,7 +24,7 @@ export function ArchiveImport({ onQueued, busy }: { onQueued: (jobs: Job[]) => v
           {t("ingest.requestFailed", { message: run.error.message })}
         </p>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -31,17 +34,17 @@ export function FaceitSync({ onQueued, busy }: { onQueued: (jobs: Job[]) => void
   const faceit = useFaceit();
   const run = useFaceitSyncMutation();
   return (
-    <div className={styles.card}>
-      <h2>{t("ingest.faceit.title")}</h2>
+    <Card title={t("ingest.faceit.title")} icon={RefreshCw}>
       {faceit.isPending ? (
-        <p>{t("common.loading")}</p>
+        <Loading />
       ) : faceit.isError ? (
         <p role="alert">{t("common.error", { message: faceit.error.message })}</p>
       ) : faceit.data.configured ? (
         <>
           <p className={styles.caption}>{t("ingest.faceit.hint")}</p>
-          <div className={styles.actions}>
-            <button type="button" disabled={run.isPending || busy} onClick={() => run.mutate(undefined, { onSuccess: (j) => onQueued([j]) })}>
+          <div className={ui.actions}>
+            <button type="button" className={ui.button} disabled={run.isPending || busy} onClick={() => run.mutate(undefined, { onSuccess: (j) => onQueued([j]) })}>
+              <RefreshCw size={15} aria-hidden />
               {t("ingest.faceit.run")}
             </button>
           </div>
@@ -52,13 +55,13 @@ export function FaceitSync({ onQueued, busy }: { onQueued: (jobs: Job[]) => void
           )}
         </>
       ) : (
-        <div className={styles.notice} role="note">
+        <Notice role="note">
           <p>{t("ingest.faceit.unavailable")}</p>
           <p>
             {t("ingest.faceit.setup")} <code>FACEIT_API_KEY=…</code>
           </p>
-        </div>
+        </Notice>
       )}
-    </div>
+    </Card>
   );
 }

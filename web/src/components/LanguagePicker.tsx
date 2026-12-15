@@ -10,18 +10,18 @@ export function LanguagePicker() {
     <div className={styles.picker}>
       <Languages size={16} aria-hidden />
       <div className={styles.options} role="group" aria-label={t("app.language")}>
-      {LANGS.map((lang) => (
-        <button
-          key={lang}
-          type="button"
-          className={styles.option}
-          aria-pressed={i18n.language === lang}
-          title={t(`app.languages.${lang}`)}
-          onClick={() => setLanguage(lang)}
-        >
-          {lang.toUpperCase()}
-        </button>
-      ))}
+        {LANGS.map((lang) => (
+          <button
+            key={lang}
+            type="button"
+            className={styles.option}
+            aria-pressed={i18n.language === lang}
+            title={t(`app.languages.${lang}`)}
+            onClick={() => setLanguage(lang)}
+          >
+            {lang.toUpperCase()}
+          </button>
+        ))}
       </div>
     </div>
   );

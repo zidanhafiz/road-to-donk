@@ -1,12 +1,6 @@
-.intro {
-  color: var(--ink-2);
-  margin: 0 0 var(--space-4);
-  max-width: 900px;
-}
-
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+  grid-template-columns: minmax(0, 3fr) minmax(340px, 2fr);
   gap: var(--space-4);
   align-items: start;
 }
@@ -24,18 +18,11 @@
   min-width: 0;
 }
 
-.card {
-  background: var(--surface);
-  border-radius: var(--radius);
-  padding: var(--space-4);
-}
-
-.card h2 {
-  font-size: 18px;
-}
-
-.card h3 {
-  font-size: 14px;
+.column h3 {
+  font-size: 12px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--ink-2);
   margin: var(--space-3) 0 var(--space-2);
 }
@@ -47,18 +34,21 @@
 }
 
 .muted {
-  color: var(--ink-2);
-  font-size: 13px;
+  color: var(--ink-3);
+  font-size: 12.5px;
 }
 
 .ok {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   color: var(--c-good);
   font-weight: 600;
   margin: 0 0 var(--space-2);
 }
 
 .warn {
-  color: #a35a00;
+  color: var(--c-warn);
 }
 
 .error {
@@ -67,46 +57,35 @@
   overflow-wrap: anywhere;
 }
 
-.notice {
-  background: #fff7e6;
-  border-left: 4px solid var(--c-donk-faceit);
-  border-radius: var(--radius);
-  padding: var(--space-2) var(--space-3);
-  font-size: 14px;
-}
-
-.notice p {
-  margin: var(--space-1) 0;
-}
-
 /* --- tables, lists --- */
 
 .tableWrap {
   overflow-x: auto;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
 }
 
 .table {
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
-  font-size: 14px;
+  font-size: 13.5px;
 }
 
 .table th,
 .table td {
-  padding: 8px 10px;
+  padding: 9px 12px;
   text-align: left;
   white-space: nowrap;
-  border-bottom: 1px solid var(--surface-2);
+  border-top: 1px solid var(--line);
 }
 
 .table th {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink-2);
-  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  border-top: 0;
 }
 
 .table .n {
@@ -114,12 +93,12 @@
 }
 
 .table .check {
-  width: 32px;
+  width: 36px;
 }
 
 .file {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12.5px;
   overflow-wrap: anywhere;
 }
 
@@ -128,61 +107,66 @@
 }
 
 .fileList {
-  margin: var(--space-2) 0;
-  padding-left: var(--space-6);
-  font-size: 14px;
+  margin: var(--space-3) 0;
+  padding-left: var(--space-5);
+  font-size: 13.5px;
 }
 
-/* --- buttons, inputs --- */
+/* --- upload drop zone --- */
 
-.actions {
+.dropzone {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
-.actions button {
-  font: inherit;
-  font-size: 14px;
-  padding: 7px 14px;
-  border: 1px solid #c2c2c2;
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.actions button:hover:not(:disabled) {
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-6) var(--space-4);
+  border: 1.5px dashed var(--line-2);
+  border-radius: var(--radius);
   background: var(--surface-2);
+  color: var(--ink-2);
+  text-align: center;
+  transition:
+    border-color 0.12s,
+    background 0.12s;
 }
 
-.actions button.primary {
-  background: var(--c-jkowi);
-  border-color: var(--c-jkowi);
-  color: #fff;
+.dropzone:hover,
+.dropzone:focus-within {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.dropzone svg {
+  color: var(--accent);
+}
+
+.dropzoneFull {
+  border-style: solid;
+  border-color: var(--accent);
+}
+
+.dropText {
+  color: var(--ink);
   font-weight: 600;
 }
 
-.actions button.primary:hover:not(:disabled) {
-  background: #1b6bc4;
-}
-
-.actions button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.uploadRow {
-  margin-bottom: var(--space-2);
-  font-size: 14px;
+/* the native input covers the zone: click and drop both reach it */
+.dropzone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 
 .option {
   display: inline-flex;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
-  font-size: 14px;
+  margin-top: var(--space-3);
+  font-size: 13.5px;
   cursor: pointer;
 }
 
@@ -190,7 +174,7 @@
   margin-top: var(--space-3);
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 13.5px;
 }
 
 .outcome p {
@@ -206,24 +190,24 @@
 }
 
 .job {
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--surface-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
 }
 
-.job:last-child {
-  border-bottom: none;
+.job:first-child {
+  border-top: none;
 }
 
 .jobHead {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-1) var(--space-3);
 }
 
 .kind {
-  font-weight: 600;
-  font-size: 14px;
+  font-weight: 650;
+  font-size: 13.5px;
 }
 
 .output {
@@ -237,12 +221,20 @@
 }
 
 .reviewLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-weight: 600;
-  color: var(--c-jkowi);
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.reviewLink:hover {
+  text-decoration: underline;
 }
 
 .log {
-  margin-top: var(--space-1);
+  margin-top: var(--space-2);
   font-size: 13px;
 }
 
@@ -253,46 +245,46 @@
 
 .log pre {
   margin: var(--space-1) 0 0;
-  padding: var(--space-2);
+  padding: var(--space-3);
   max-height: 240px;
   overflow: auto;
-  background: var(--surface-2);
-  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   font-family: var(--font-mono);
   font-size: 12px;
+  color: var(--ink-2);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-/* status pills: always text, the color only repeats it */
+/* status pills: always text (plus an icon), the color only repeats it */
 .pill,
 .pillActive,
 .pillDone,
 .pillFailed {
-  display: inline-block;
-  padding: 1px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  background: var(--surface-2);
+  background: var(--surface-3);
   color: var(--ink-2);
-  border: 1px solid var(--line);
 }
 
 .pillActive {
-  background: #e8f1fc;
-  color: #1b5fa8;
-  border-color: #bcd6f5;
+  background: rgba(90, 162, 242, 0.14);
+  color: var(--c-info);
 }
 
 .pillDone {
-  background: #e7f6e9;
-  color: #08791a;
-  border-color: #b9e3bf;
+  background: rgba(60, 207, 106, 0.14);
+  color: var(--c-good);
 }
 
 .pillFailed {
-  background: #fdecec;
-  color: #b02a2b;
-  border-color: #f3c2c2;
+  background: rgba(255, 93, 93, 0.14);
+  color: var(--c-critical);
 }

@@ -1,3 +1,4 @@
+import { Check, Copy, Pause, Play, Rewind, FastForward } from "lucide-react";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { translated } from "../i18n/deathNote";
@@ -185,13 +186,16 @@ export function RadarPlayer({ replay: P }: { replay: Replay }) {
     <div>
       <div className={styles.bar}>
         <button type="button" title={t("replay.backTitle")} onClick={() => seek(cur.current - 5 * P.tick_rate)}>
+          <Rewind size={15} aria-hidden />
           {t("replay.back")}
         </button>
         <button type="button" className={styles.playBtn} title={t("replay.playTitle")} onClick={togglePlay}>
+          {playing ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}
           {playing ? t("replay.pause") : t("replay.play")}
         </button>
         <button type="button" title={t("replay.forwardTitle")} onClick={() => seek(cur.current + 5 * P.tick_rate)}>
           {t("replay.forward")}
+          <FastForward size={15} aria-hidden />
         </button>
         <select aria-label={t("replay.speed")} title={t("replay.speed")} value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
           {SPEEDS.map((s) => (
@@ -208,8 +212,9 @@ export function RadarPlayer({ replay: P }: { replay: Replay }) {
             {t("replay.time")} <b>{c.text}</b> {c.ended && t("replay.ended")}
           </span>
           <button type="button" className={styles.goto} title={t("replay.copyTitle")} onClick={copy}>
+            {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
             {goto}
-            {copied && ` ✓ ${t("replay.copied")}`}
+            {copied && ` ${t("replay.copied")}`}
           </button>
         </div>
       </div>
@@ -224,7 +229,7 @@ export function RadarPlayer({ replay: P }: { replay: Replay }) {
           <span className={styles.dot} style={{ background: "var(--c-t)" }} />T
         </span>
         <span>
-          <span className={styles.dot} style={{ background: "#fff", border: "2px solid var(--ink)" }} />
+          <span className={styles.dot} style={{ background: "transparent", border: "2px solid #fff" }} />
           {t("replay.legendYou")}
         </span>
         <span>{t("replay.legendMarks")}</span>

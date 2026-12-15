@@ -1,63 +1,98 @@
 .pickers {
   display: grid;
-  grid-template-columns: 160px minmax(0, 1fr) 220px;
+  grid-template-columns: 160px minmax(0, 1fr) 240px;
   gap: var(--space-3);
-  margin-bottom: var(--space-3);
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+
+.note svg {
+  flex: none;
+}
+
+.deathIcon {
+  color: var(--c-critical);
+}
+
+.ghostIcon {
+  color: var(--c-ghost);
+}
+
+.ghostLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .ghostRow {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
+  gap: var(--space-4);
+  align-items: start;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
+.fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.fieldset legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--ink-2);
-  min-width: 0;
-}
-
-.field select {
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-  padding: 6px 8px;
-  border: 1px solid #c2c2c2;
-  border-radius: 6px;
-  background: var(--surface);
-  min-width: 0;
 }
 
 .options {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  color: var(--ink);
-  font-size: 14px;
+  gap: var(--space-2);
 }
 
-.options label {
+.option,
+.optionOn {
   display: inline-flex;
   gap: 6px;
   align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--surface-2);
+  font-size: 13px;
   cursor: pointer;
 }
 
-.caption {
-  color: var(--ink-2);
-  font-size: 13px;
-  margin: 0 0 var(--space-2);
+.optionOn {
+  border-color: var(--c-ghost);
+  background: rgba(180, 108, 245, 0.12);
 }
 
-.loose {
-  background: #fff7e6;
-  border-left: 4px solid var(--c-donk-faceit);
-  border-radius: var(--radius);
-  padding: var(--space-2) var(--space-3);
-  font-size: 13px;
-  margin: 0 0 var(--space-3);
+.option input,
+.optionOn input {
+  margin: 0;
+  accent-color: var(--c-ghost);
+}
+
+@media (max-width: 900px) {
+  .pickers,
+  .ghostRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

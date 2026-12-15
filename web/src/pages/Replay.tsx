@@ -6,6 +6,9 @@ import { translated } from "../i18n/deathNote";
 import { useFormat } from "../i18n/useFormat";
 import { engagementLabel, ghostOptionLabel, groupByEngagement } from "../replay/ghostText";
 import { RadarPlayer } from "../replay/RadarPlayer";
+import { Ghost, Skull } from "lucide-react";
+import { Card, ErrorNotice, Loading, Notice, PageHeader, SelectField } from "../ui";
+import { ui } from "../ui/helpers";
 import styles from "./Replay.module.css";
 
 type Player = "donk" | "jkowi";
@@ -72,73 +75,76 @@ export function Replay() {
   const error = players.error ?? matches.error ?? detail.error ?? replay.error;
 
   return (
-    <section>
-      <h1>{t("nav.replay")}</h1>
+    <div className={ui.page}>
+      <PageHeader title={t("nav.replay")} sub={t("replay.sub")} />
       <div className={styles.pickers}>
-        <label className={styles.field}>
-          {t("replay.player")}
-          <select value={player} onChange={(e) => go(undefined, undefined, { player: e.target.value })}>
-            {(players.data ?? [{ key: player }]).map((p) => (
-              <option key={p.key} value={p.key}>
-                {p.key}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={styles.field}>
-          {t("replay.match")}
-          <select value={demoId ?? ""} onChange={(e) => go(e.target.value, undefined)}>
-            {(matches.data?.matches ?? []).map((m) => (
-              <option key={m.demo_id} value={m.demo_id}>
-                {t("replay.matchOption", {
-                  no: m.match_no,
-                  map: m.map,
-                  score: `${m.rounds_won}-${m.rounds_lost}`,
-                  source: m.source,
-                  demo: m.demo_id,
-                })}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={styles.field}>
-          {t("replay.roundPick")}
-          <select value={round ?? ""} onChange={(e) => go(demoId, Number(e.target.value))}>
-            {rounds.map((r) => (
-              <option key={r.round_num} value={r.round_num}>
-                {t("replay.roundOption", {
-                  round: r.round_num,
-                  side: r.side,
-                  result: translated(t, `result.${r.result}`, r.result),
-                })}
-                {r.died ? " ✕" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField label={t("replay.player")} value={player} onChange={(v) => go(undefined, undefined, { player: v })}>
+          {(players.data ?? [{ key: player }]).map((p) => (
+            <option key={p.key} value={p.key}>
+              {p.key}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField label={t("replay.match")} value={demoId ?? ""} onChange={(v) => go(v, undefined)}>
+          {(matches.data?.matches ?? []).map((m) => (
+            <option key={m.demo_id} value={m.demo_id}>
+              {t("replay.matchOption", {
+                no: m.match_no,
+                map: m.map,
+                score: `${m.rounds_won}-${m.rounds_lost}`,
+                source: m.source,
+                demo: m.demo_id,
+              })}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField label={t("replay.roundPick")} value={round ?? ""} onChange={(v) => go(demoId, Number(v))}>
+          {rounds.map((r) => (
+            <option key={r.round_num} value={r.round_num}>
+              {t("replay.roundOption", {
+                round: r.round_num,
+                side: r.side,
+                result: translated(t, `result.${r.result}`, r.result),
+              })}
+              {r.died ? " ✕" : ""}
+            </option>
+          ))}
+        </SelectField>
       </div>
 
-      {deaths.map((d) => (
-        <p key={d.goto_tick} className={styles.caption}>
-          {t("replay.diedTo", {
-            player,
-            killer: d.killer || d.killer_weapon || "?",
-            tags: d.tags.length ? d.tags.map((tag) => translated(t, `tag.${tag}.label`, tag)).join(", ") : t("replay.noTags"),
-          })}
-        </p>
-      ))}
+      <div className={styles.notes}>
+        {deaths.map((d) => (
+          <p key={d.goto_tick} className={styles.note}>
+            <Skull size={15} aria-hidden className={styles.deathIcon} />
+            {t("replay.diedTo", {
+              player,
+              killer: d.killer || d.killer_weapon || "?",
+              tags: d.tags.length ? d.tags.map((tag) => translated(t, `tag.${tag}.label`, tag)).join(", ") : t("replay.noTags"),
+            })}
+          </p>
+        ))}
 
-      {player === GHOST_PLAYER ? (
-        <p className={styles.caption}>{t("replay.ghostSelf")}</p>
-      ) : ghostsQ.data && !groups.length ? (
-        <p className={styles.caption}>{t("replay.ghostNone")}</p>
-      ) : groups.length ? (
-        <div className={styles.ghostRow}>
-          <label className={styles.field}>
-            {t("replay.ghostFor")}
-            <select
+        {player === GHOST_PLAYER ? (
+          <p className={styles.note}>
+            <Ghost size={15} aria-hidden className={styles.ghostIcon} />
+            {t("replay.ghostSelf")}
+          </p>
+        ) : ghostsQ.data && !groups.length ? (
+          <p className={styles.note}>
+            <Ghost size={15} aria-hidden className={styles.ghostIcon} />
+            {t("replay.ghostNone")}
+          </p>
+        ) : groups.length ? (
+          <div className={styles.ghostRow}>
+            <SelectField
+              label={
+                <span className={styles.ghostLabel}>
+                  <Ghost size={14} aria-hidden className={styles.ghostIcon} />
+                  {t("replay.ghostFor")}
+                </span>
+              }
               value={group?.query ?? ""}
-              onChange={(e) => go(demoId, round, { ghost: e.target.value || undefined })}
+              onChange={(v) => go(demoId, round, { ghost: v || undefined })}
             >
               <option value="">{t("replay.noGhost")}</option>
               {groups.map((g) => (
@@ -146,44 +152,50 @@ export function Replay() {
                   {engagementLabel(t, fmt, g.first)}
                 </option>
               ))}
-            </select>
-          </label>
-          {group && (
-            <fieldset className={styles.field} style={{ border: 0, padding: 0, margin: 0 }}>
-              <legend style={{ padding: 0, marginBottom: 4 }}>{t("replay.ghostSituation")}</legend>
-              <div className={styles.options}>
-                {group.options.map((o) => (
-                  <label key={o.rank}>
-                    <input
-                      type="radio"
-                      name="ghost-rank"
-                      checked={o.rank === ghost?.rank}
-                      onChange={() => go(demoId, round, { ghost: group.query, rank: String(o.rank) })}
-                    />
-                    {ghostOptionLabel(t, fmt, o)}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
-        </div>
-      ) : null}
-      {ghost?.loose && <p className={styles.loose}>{t("replay.loose", { distance: fmt.number(ghost.distance, 1) })}</p>}
+            </SelectField>
+            {group && (
+              <fieldset className={styles.fieldset}>
+                <legend>{t("replay.ghostSituation")}</legend>
+                <div className={styles.options}>
+                  {group.options.map((o) => (
+                    <label key={o.rank} className={o.rank === ghost?.rank ? styles.optionOn : styles.option}>
+                      <input
+                        type="radio"
+                        name="ghost-rank"
+                        checked={o.rank === ghost?.rank}
+                        onChange={() => go(demoId, round, { ghost: group.query, rank: String(o.rank) })}
+                      />
+                      {ghostOptionLabel(t, fmt, o)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+          </div>
+        ) : null}
+        {ghost?.loose && (
+          <Notice tone="warning">
+            <p>{t("replay.loose", { distance: fmt.number(ghost.distance, 1) })}</p>
+          </Notice>
+        )}
+      </div>
 
       {error ? (
-        <p role="alert">{t("common.error", { message: error.message })}</p>
+        <ErrorNotice message={error.message} />
       ) : matches.data && !matches.data.matches.length ? (
-        <p>{t("replay.pickMatch")}</p>
+        <Notice>
+          <p>{t("replay.pickMatch")}</p>
+        </Notice>
       ) : replay.data ? (
-        <>
+        <div>
           <RadarPlayer replay={replay.data} />
-          <p className={styles.caption} style={{ marginTop: 8 }}>
-            {t("replay.help")}
-          </p>
-        </>
+          <p className={ui.caption}>{t("replay.help")}</p>
+        </div>
       ) : (
-        <p>{t("common.loading")}</p>
+        <Card>
+          <Loading rows={4} />
+        </Card>
       )}
-    </section>
+    </div>
   );
 }

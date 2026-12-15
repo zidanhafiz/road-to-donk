@@ -1,3 +1,6 @@
+import { CircleCheck, FolderOpen, Play } from "lucide-react";
+import { Card, Loading } from "../ui";
+import { ui } from "../ui/helpers";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -43,14 +46,14 @@ export function PendingDemos({ onQueued }: { onQueued: (jobs: Job[]) => void }) 
     });
 
   return (
-    <div className={styles.card}>
-      <h2>{t("ingest.pending.title")}</h2>
+    <Card title={t("ingest.pending.title")} icon={FolderOpen}>
       {q.isPending ? (
-        <p>{t("common.loading")}</p>
+        <Loading />
       ) : q.isError ? (
         <p role="alert">{t("common.error", { message: q.error.message })}</p>
       ) : !rows.length ? (
         <p className={styles.ok} role="status">
+          <CircleCheck size={16} aria-hidden />
           {t("ingest.pending.none")}
         </p>
       ) : (
@@ -105,16 +108,17 @@ export function PendingDemos({ onQueued }: { onQueued: (jobs: Job[]) => void }) 
               </tbody>
             </table>
           </div>
-          <div className={styles.actions}>
+          <div className={ui.actions}>
             <button
               type="button"
-              className={styles.primary}
+              className={ui.primary}
               disabled={ingest.isPending || !selectable.length}
               onClick={() => run(undefined)}
             >
+              <Play size={15} aria-hidden />
               {t("ingest.pending.processAll", { count: selectable.length })}
             </button>
-            <button type="button" disabled={ingest.isPending || !selected.length} onClick={() => run(selected)}>
+            <button type="button" className={ui.button} disabled={ingest.isPending || !selected.length} onClick={() => run(selected)}>
               {t("ingest.pending.processSelected", { count: selected.length })}
             </button>
           </div>
@@ -125,6 +129,6 @@ export function PendingDemos({ onQueued }: { onQueued: (jobs: Job[]) => void }) 
           )}
         </>
       )}
-    </div>
+    </Card>
   );
 }

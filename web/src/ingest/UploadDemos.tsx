@@ -1,3 +1,6 @@
+import { CloudUpload, Upload } from "lucide-react";
+import { Card } from "../ui";
+import { ui } from "../ui/helpers";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -58,10 +61,13 @@ export function UploadDemos({ onQueued }: { onQueued: (jobs: Job[]) => void }) {
   };
 
   return (
-    <div className={styles.card}>
-      <h2>{t("ingest.upload.title")}</h2>
+    <Card title={t("ingest.upload.title")} icon={CloudUpload}>
       <p className={styles.caption}>{t("ingest.upload.hint")}</p>
-      <div className={styles.uploadRow}>
+      {/* the whole zone is the file input (transparent on top), so a drop anywhere on it works */}
+      <div className={files.length ? `${styles.dropzone} ${styles.dropzoneFull}` : styles.dropzone}>
+        <CloudUpload size={28} aria-hidden />
+        <span className={styles.dropText}>{files.length ? t("ingest.upload.picked", { count: files.length }) : t("ingest.upload.drop")}</span>
+        <span className={styles.muted}>.dem · .dem.zst</span>
         <input
           ref={input}
           type="file"
@@ -92,8 +98,9 @@ export function UploadDemos({ onQueued }: { onQueued: (jobs: Job[]) => void }) {
         <input type="checkbox" checked={pro} onChange={(e) => setPro(e.target.checked)} />
         {t("ingest.upload.pro")}
       </label>
-      <div className={styles.actions}>
-        <button type="button" className={styles.primary} disabled={!files.length || upload.isPending} onClick={submit}>
+      <div className={ui.actions}>
+        <button type="button" className={ui.primary} disabled={!files.length || upload.isPending} onClick={submit}>
+          <Upload size={15} aria-hidden />
           {upload.isPending ? t("ingest.upload.sending") : t("ingest.upload.submit")}
         </button>
       </div>
@@ -126,6 +133,6 @@ export function UploadDemos({ onQueued }: { onQueued: (jobs: Job[]) => void }) {
           )}
         </div>
       )}
-    </div>
+    </Card>
   );
 }
