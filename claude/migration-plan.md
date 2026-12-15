@@ -161,6 +161,8 @@ Selesai bila: Streamlit hilang dari kode dan dependency, test lulus, Zidan sudah
 - **Frontend siap pakai tanpa Node.** CI (GitHub Actions) mem-build `web/` dan melampirkannya di release, atau `serve` mengunduhnya sekali. Pilih di tahap ini.
 - **Lisensi.** Tentukan lisensi repo. Cek lisensi gambar radar dan data map awpy (awpy-data) sebelum disebar. Demo tidak pernah ikut repo.
 - **Privasi.** Cek seluruh riwayat git: tidak ada `data/`, demo, `output/match/`, nickname pemain lain, atau isi `.env`. (Dicek 15 Des 2026: CSV di `output/` hanya berisi agregat.)
+- **Docstring dan komentar Inggris.** Terjemahkan sisa docstring/komentar Indonesia yang belum tersentuh selama 6.1–6.7. Hati-hati di docstring yang berisi definisi (engagement, atribusi tembakan, tag kematian, konteks ghost): arti harus tetap sama persis, cek ulang terhadap log keputusan.
+- **README dua bahasa**: `README.md` Inggris (default GitHub) dan `README.id.md` Indonesia, saling tertaut di baris paling atas.
 - **README publik**: kebutuhan sistem (RAM ≥16 GB disarankan karena puncak parse 3–6 GB; disk ±180 MB per demo bila hanya `.zst` disimpan, +±23 MB data parse), cara import demo FACEIT dan HLTV sendiri, cara isi konfigurasi.
 - Uji clone bersih di folder baru, dari nol sampai review match pertama.
 
@@ -182,7 +184,7 @@ Selesai bila: orang lain bisa clone, isi konfigurasi, import demonya sendiri, da
 | Topik | Opsi | Kapan diputuskan |
 |---|---|---|
 | ~~Bahasa UI~~ | **Diputuskan 15 Des 2026:** dua bahasa, Inggris default, Indonesia opsi | Selesai |
-| Bahasa dokumentasi dan komentar kode | Usulan: kode, docstring, dan komentar Inggris saja (bukan dua bahasa); README pengguna dua bahasa. Menunggu keputusan Zidan | Sebelum 6.8 |
+| ~~Bahasa dokumentasi dan komentar kode~~ | **Diputuskan 15 Des 2026:** kode (docstring, komentar) Inggris saja; dokumen internal (`claude/`, `CLAUDE.md`) tetap Indonesia untuk sekarang; README pengguna dua bahasa | Selesai |
 | Simpan demo `.dem` setelah ingest | Simpan keduanya (sekarang, ±225 GB per 500 demo) / `.zst` saja (±92 GB per 500 demo) | Kapan saja; tidak memblokir Phase 6 |
 | Library grafik | Recharts / ECharts | 6.2 |
 | Distribusi build frontend | Release GitHub dari CI / unduh saat `serve` pertama | 6.8 |
