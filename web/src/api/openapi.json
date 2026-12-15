@@ -1,0 +1,3781 @@
+{
+  "components": {
+    "schemas": {
+      "Benchmark": {
+        "properties": {
+          "death_rates": {
+            "items": {
+              "$ref": "#/components/schemas/GroupDeathRates"
+            },
+            "title": "Death Rates",
+            "type": "array"
+          },
+          "maps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Maps",
+            "type": "array"
+          },
+          "mechanics": {
+            "items": {
+              "$ref": "#/components/schemas/GroupMechanics"
+            },
+            "title": "Mechanics",
+            "type": "array"
+          }
+        },
+        "required": [
+          "maps",
+          "mechanics",
+          "death_rates"
+        ],
+        "title": "Benchmark",
+        "type": "object"
+      },
+      "Body_upload_api_demos_upload_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "contentMediaType": "application/octet-stream",
+              "format": "binary",
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "pro": {
+            "default": false,
+            "title": "Pro",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "title": "Body_upload_api_demos_upload_post",
+        "type": "object"
+      },
+      "CoachRequest": {
+        "properties": {
+          "confirm": {
+            "description": "must be true: the user confirmed the cost (paid Claude API call)",
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "force": {
+            "default": false,
+            "description": "replace an existing review (paid again)",
+            "title": "Force",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "confirm"
+        ],
+        "title": "CoachRequest",
+        "type": "object"
+      },
+      "CoachResult": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "fallback_models": {
+            "description": "models that served instead of `model` (server-side fallback)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Fallback Models",
+            "type": "array"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "passed": {
+            "description": "false: the review failed the number/reference check after the retries",
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "problems": {
+            "description": "what the last check found (empty when passed)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "review": {
+            "$ref": "#/components/schemas/CoachReview"
+          },
+          "stale": {
+            "description": "made with an older input or prompt version",
+            "title": "Stale",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "review",
+          "passed",
+          "problems",
+          "model",
+          "fallback_models",
+          "attempts",
+          "input_tokens",
+          "output_tokens",
+          "created_at",
+          "stale"
+        ],
+        "title": "CoachResult",
+        "type": "object"
+      },
+      "CoachReview": {
+        "properties": {
+          "drills": {
+            "items": {
+              "$ref": "#/components/schemas/Drill"
+            },
+            "title": "Drills",
+            "type": "array"
+          },
+          "mistakes": {
+            "items": {
+              "$ref": "#/components/schemas/Mistake"
+            },
+            "title": "Mistakes",
+            "type": "array"
+          },
+          "moments": {
+            "items": {
+              "$ref": "#/components/schemas/Moment"
+            },
+            "title": "Moments",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "mistakes",
+          "moments",
+          "drills"
+        ],
+        "title": "CoachReview",
+        "type": "object"
+      },
+      "CoachState": {
+        "properties": {
+          "available": {
+            "description": "an Anthropic API key is configured (LLM_API_KEY)",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "cost_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "rough price per review, shown before asking for confirmation",
+            "title": "Cost Hint"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoachResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "available",
+          "model",
+          "cost_hint",
+          "result"
+        ],
+        "title": "CoachState",
+        "type": "object"
+      },
+      "Death": {
+        "properties": {
+          "facts": {
+            "$ref": "#/components/schemas/DeathFacts"
+          },
+          "goto_tick": {
+            "description": "5 s before the death, for the demo_gototick console command",
+            "title": "Goto Tick",
+            "type": "integer"
+          },
+          "headshot": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headshot"
+          },
+          "kill_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "enemy | team | self | world ...",
+            "title": "Kill Type"
+          },
+          "killer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Killer"
+          },
+          "killer_weapon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Killer Weapon"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "number"
+          },
+          "rank": {
+            "description": "1 = most worth rewatching (priority, then round)",
+            "title": "Rank",
+            "type": "integer"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "CT",
+                  "T"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "time": {
+            "description": "m:ss since freeze time ended",
+            "title": "Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rank",
+          "round",
+          "time",
+          "side",
+          "killer",
+          "killer_weapon",
+          "headshot",
+          "kill_type",
+          "tags",
+          "priority",
+          "facts",
+          "goto_tick"
+        ],
+        "title": "Death",
+        "type": "object"
+      },
+      "DeathFacts": {
+        "description": "See match_report.death_facts. A key is present only when it applies.",
+        "properties": {
+          "after_round_end": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Round End"
+          },
+          "crossfire_viewers": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crossfire Viewers"
+          },
+          "flashed_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "enemy",
+                  "team",
+                  "self"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flashed By"
+          },
+          "killer_at_edge": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Killer At Edge"
+          },
+          "killer_never_seen": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Killer Never Seen"
+          },
+          "killer_watched_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Killer Watched S"
+          },
+          "last_shot_speed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Shot Speed"
+          },
+          "last_shot_weapon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Shot Weapon"
+          },
+          "saw_first_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saw First S"
+          },
+          "seen_first_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen First S"
+          },
+          "teammates_alive": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teammates Alive"
+          }
+        },
+        "title": "DeathFacts",
+        "type": "object"
+      },
+      "DonkReference": {
+        "properties": {
+          "acc_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acc Pct"
+          },
+          "death_tag_pct": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Death Tag Pct",
+            "type": "object"
+          },
+          "duel_win_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duel Win Pct"
+          },
+          "kd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kd"
+          },
+          "ttd_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ttd Ms"
+          },
+          "xh_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xh Deg"
+          }
+        },
+        "required": [
+          "ttd_ms",
+          "acc_pct",
+          "xh_deg",
+          "duel_win_pct",
+          "kd",
+          "death_tag_pct"
+        ],
+        "title": "DonkReference",
+        "type": "object"
+      },
+      "Drill": {
+        "properties": {
+          "for_mistake": {
+            "description": "judul kesalahan yang dilatih",
+            "title": "For Mistake",
+            "type": "string"
+          },
+          "how": {
+            "description": "cara latihan, boleh berisi durasi/repetisi",
+            "title": "How",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "how",
+          "for_mistake"
+        ],
+        "title": "Drill",
+        "type": "object"
+      },
+      "EloPoint": {
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "elo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elo"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          }
+        },
+        "required": [
+          "at",
+          "elo",
+          "level"
+        ],
+        "title": "EloPoint",
+        "type": "object"
+      },
+      "Faceit": {
+        "properties": {
+          "configured": {
+            "description": "a FACEIT_API_KEY is set, so Sync FACEIT can run",
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "elo": {
+            "items": {
+              "$ref": "#/components/schemas/EloPoint"
+            },
+            "title": "Elo",
+            "type": "array"
+          },
+          "missing_demos": {
+            "description": "FACEIT matches of the last 30 days without a demo here",
+            "items": {
+              "$ref": "#/components/schemas/FaceitMatch"
+            },
+            "title": "Missing Demos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "configured",
+          "elo",
+          "missing_demos"
+        ],
+        "title": "Faceit",
+        "type": "object"
+      },
+      "FaceitMatch": {
+        "properties": {
+          "faceit_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Faceit Url"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "match_id": {
+            "title": "Match Id",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          }
+        },
+        "required": [
+          "match_id",
+          "started_at",
+          "faceit_url"
+        ],
+        "title": "FaceitMatch",
+        "type": "object"
+      },
+      "GhostKill": {
+        "properties": {
+          "donk_died": {
+            "title": "Donk Died",
+            "type": "boolean"
+          },
+          "lvl": {
+            "title": "Lvl",
+            "type": "integer"
+          },
+          "px": {
+            "title": "Px",
+            "type": "number"
+          },
+          "py": {
+            "title": "Py",
+            "type": "number"
+          },
+          "t": {
+            "description": "replay tick",
+            "title": "T",
+            "type": "number"
+          },
+          "w": {
+            "title": "W",
+            "type": "string"
+          }
+        },
+        "required": [
+          "t",
+          "donk_died",
+          "w",
+          "px",
+          "py",
+          "lvl"
+        ],
+        "title": "GhostKill",
+        "type": "object"
+      },
+      "GhostOption": {
+        "description": "One of the k donk engagements nearest to one engagement of the player (ghost.ghost_table).",
+        "properties": {
+          "bomb_planted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bomb Planted"
+          },
+          "distance": {
+            "title": "Distance",
+            "type": "number"
+          },
+          "e_place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "E Place"
+          },
+          "enemies_alive": {
+            "title": "Enemies Alive",
+            "type": "integer"
+          },
+          "first_seen_tick": {
+            "title": "First Seen Tick",
+            "type": "integer"
+          },
+          "ghost_bomb_planted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ghost Bomb Planted"
+          },
+          "ghost_demo": {
+            "title": "Ghost Demo",
+            "type": "string"
+          },
+          "ghost_e_place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ghost E Place"
+          },
+          "ghost_id": {
+            "title": "Ghost Id",
+            "type": "string"
+          },
+          "ghost_outcome": {
+            "title": "Ghost Outcome",
+            "type": "string"
+          },
+          "ghost_p_place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ghost P Place"
+          },
+          "ghost_round": {
+            "title": "Ghost Round",
+            "type": "integer"
+          },
+          "ghost_round_time": {
+            "title": "Ghost Round Time",
+            "type": "number"
+          },
+          "ghost_source": {
+            "enum": [
+              "faceit",
+              "pro"
+            ],
+            "title": "Ghost Source",
+            "type": "string"
+          },
+          "ghost_team_equip": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ghost Team Equip"
+          },
+          "ghost_ttd_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ghost Ttd Ms"
+          },
+          "ghost_util_fire": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ghost Util Fire"
+          },
+          "ghost_util_flash": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ghost Util Flash"
+          },
+          "ghost_util_he": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ghost Util He"
+          },
+          "ghost_util_smoke": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ghost Util Smoke"
+          },
+          "ghost_weapon_class": {
+            "title": "Ghost Weapon Class",
+            "type": "string"
+          },
+          "loose": {
+            "description": "distance above GHOST_LOOSE_DISTANCE: only a rough comparison",
+            "title": "Loose",
+            "type": "boolean"
+          },
+          "mates_alive": {
+            "title": "Mates Alive",
+            "type": "integer"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "p_place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Place"
+          },
+          "query_id": {
+            "title": "Query Id",
+            "type": "string"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "round_num": {
+            "title": "Round Num",
+            "type": "integer"
+          },
+          "round_time": {
+            "title": "Round Time",
+            "type": "number"
+          },
+          "side": {
+            "enum": [
+              "CT",
+              "T"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "team_equip": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Equip"
+          },
+          "ttd_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ttd Ms"
+          },
+          "util_fire": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Util Fire"
+          },
+          "util_flash": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Util Flash"
+          },
+          "util_he": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Util He"
+          },
+          "util_smoke": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Util Smoke"
+          },
+          "weapon_class": {
+            "title": "Weapon Class",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query_id",
+          "rank",
+          "distance",
+          "loose",
+          "round_num",
+          "round_time",
+          "first_seen_tick",
+          "side",
+          "mates_alive",
+          "enemies_alive",
+          "weapon_class",
+          "team_equip",
+          "bomb_planted",
+          "util_he",
+          "util_flash",
+          "util_smoke",
+          "util_fire",
+          "p_place",
+          "e_place",
+          "outcome",
+          "ttd_ms",
+          "ghost_id",
+          "ghost_demo",
+          "ghost_source",
+          "ghost_round",
+          "ghost_round_time",
+          "ghost_p_place",
+          "ghost_e_place",
+          "ghost_weapon_class",
+          "ghost_team_equip",
+          "ghost_bomb_planted",
+          "ghost_util_he",
+          "ghost_util_flash",
+          "ghost_util_smoke",
+          "ghost_util_fire",
+          "ghost_outcome",
+          "ghost_ttd_ms"
+        ],
+        "title": "GhostOption",
+        "type": "object"
+      },
+      "GhostTrack": {
+        "properties": {
+          "pos": {
+            "items": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Pos",
+            "type": "array"
+          },
+          "team": {
+            "enum": [
+              "CT",
+              "T"
+            ],
+            "title": "Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team",
+          "pos"
+        ],
+        "title": "GhostTrack",
+        "type": "object"
+      },
+      "GroupDeathRates": {
+        "properties": {
+          "deaths": {
+            "description": "deaths by enemies",
+            "title": "Deaths",
+            "type": "integer"
+          },
+          "group": {
+            "enum": [
+              "jkowi",
+              "donk FACEIT",
+              "donk pro"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "pct": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Pct",
+            "type": "object"
+          },
+          "priority_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Mean"
+          }
+        },
+        "required": [
+          "group",
+          "deaths",
+          "priority_mean",
+          "pct"
+        ],
+        "title": "GroupDeathRates",
+        "type": "object"
+      },
+      "GroupMechanics": {
+        "properties": {
+          "engaged": {
+            "title": "Engaged",
+            "type": "integer"
+          },
+          "group": {
+            "enum": [
+              "jkowi",
+              "donk FACEIT",
+              "donk pro"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "n_acc": {
+            "title": "N Acc",
+            "type": "integer"
+          },
+          "n_ttd": {
+            "title": "N Ttd",
+            "type": "integer"
+          },
+          "n_tts": {
+            "title": "N Tts",
+            "type": "integer"
+          },
+          "n_xh": {
+            "title": "N Xh",
+            "type": "integer"
+          },
+          "pct_acc_speed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct Acc Speed"
+          },
+          "pct_duel_win": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct Duel Win"
+          },
+          "pct_edge": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct Edge"
+          },
+          "pct_xh_lt5": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct Xh Lt5"
+          },
+          "speed_shot_med": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Shot Med"
+          },
+          "ttd_med_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ttd Med Ms"
+          },
+          "tts_med_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tts Med Ms"
+          },
+          "xh_med_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xh Med Deg"
+          },
+          "xh_p75_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xh P75 Deg"
+          }
+        },
+        "required": [
+          "group",
+          "engaged",
+          "n_xh",
+          "xh_med_deg",
+          "xh_p75_deg",
+          "pct_xh_lt5",
+          "n_ttd",
+          "ttd_med_ms",
+          "n_tts",
+          "tts_med_ms",
+          "speed_shot_med",
+          "n_acc",
+          "pct_acc_speed",
+          "pct_edge",
+          "pct_duel_win"
+        ],
+        "title": "GroupMechanics",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "has_data": {
+            "title": "Has Data",
+            "type": "boolean"
+          },
+          "pipeline_version": {
+            "title": "Pipeline Version",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "pipeline_version",
+          "has_data"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "IngestRequest": {
+        "properties": {
+          "demo_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "from /api/demos/pending; null = all pending demos",
+            "title": "Demo Ids"
+          }
+        },
+        "title": "IngestRequest",
+        "type": "object"
+      },
+      "JobInfo": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "ingest",
+              "import",
+              "faceit_sync"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "log": {
+            "description": "last lines of output (raw tool output)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Log",
+            "type": "array"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "short result, or why it failed (raw tool output)",
+            "title": "Message"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "status",
+          "created_at",
+          "started_at",
+          "finished_at",
+          "message",
+          "log"
+        ],
+        "title": "JobInfo",
+        "type": "object"
+      },
+      "MatchDetail": {
+        "properties": {
+          "death_tags": {
+            "items": {
+              "$ref": "#/components/schemas/TagCompare"
+            },
+            "title": "Death Tags",
+            "type": "array"
+          },
+          "deaths": {
+            "items": {
+              "$ref": "#/components/schemas/Death"
+            },
+            "title": "Deaths",
+            "type": "array"
+          },
+          "match": {
+            "$ref": "#/components/schemas/MatchRow"
+          },
+          "mechanics": {
+            "items": {
+              "$ref": "#/components/schemas/MechanicsRow"
+            },
+            "title": "Mechanics",
+            "type": "array"
+          },
+          "playdemo": {
+            "description": "argument for the CS2 console command playdemo",
+            "title": "Playdemo",
+            "type": "string"
+          },
+          "rounds": {
+            "items": {
+              "$ref": "#/components/schemas/RoundRow"
+            },
+            "title": "Rounds",
+            "type": "array"
+          },
+          "tick_rate": {
+            "title": "Tick Rate",
+            "type": "number"
+          }
+        },
+        "required": [
+          "match",
+          "playdemo",
+          "tick_rate",
+          "mechanics",
+          "death_tags",
+          "deaths",
+          "rounds"
+        ],
+        "title": "MatchDetail",
+        "type": "object"
+      },
+      "MatchList": {
+        "properties": {
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/MatchRow"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "player": {
+            "title": "Player",
+            "type": "string"
+          },
+          "recent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecentForm"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "last 5 matches vs donk FACEIT; null without matches"
+          }
+        },
+        "required": [
+          "player",
+          "matches",
+          "recent"
+        ],
+        "title": "MatchList",
+        "type": "object"
+      },
+      "MatchRow": {
+        "properties": {
+          "acc_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "% first shots at accurate speed",
+            "title": "Acc Pct"
+          },
+          "date": {
+            "description": "YYYY-MM-DD; FACEIT start date when date_known, else the demo file date",
+            "title": "Date",
+            "type": "string"
+          },
+          "date_known": {
+            "title": "Date Known",
+            "type": "boolean"
+          },
+          "deaths": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deaths"
+          },
+          "demo_id": {
+            "title": "Demo Id",
+            "type": "string"
+          },
+          "duel_win_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duel Win Pct"
+          },
+          "engaged": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "engagements where the player shot at or damaged that enemy",
+            "title": "Engaged"
+          },
+          "faceit_match_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Faceit Match Id"
+          },
+          "faceit_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Faceit Url"
+          },
+          "kills": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kills"
+          },
+          "map": {
+            "title": "Map",
+            "type": "string"
+          },
+          "match_no": {
+            "title": "Match No",
+            "type": "integer"
+          },
+          "player": {
+            "title": "Player",
+            "type": "string"
+          },
+          "result": {
+            "enum": [
+              "win",
+              "loss",
+              "draw"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "rounds": {
+            "title": "Rounds",
+            "type": "integer"
+          },
+          "rounds_lost": {
+            "title": "Rounds Lost",
+            "type": "integer"
+          },
+          "rounds_won": {
+            "title": "Rounds Won",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "faceit",
+              "pro"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "top_tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "most frequent death tag in this match, not_traded excluded",
+            "title": "Top Tag"
+          },
+          "top_tag_n": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Tag N"
+          },
+          "ttd_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "median time-to-damage (ms), server side",
+            "title": "Ttd Ms"
+          },
+          "xh_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "median crosshair error (deg) at first sight, crosshair appearances",
+            "title": "Xh Deg"
+          }
+        },
+        "required": [
+          "demo_id",
+          "player",
+          "source",
+          "map",
+          "match_no",
+          "date",
+          "date_known",
+          "started_at",
+          "faceit_match_id",
+          "faceit_url",
+          "rounds",
+          "rounds_won",
+          "rounds_lost",
+          "result",
+          "kills",
+          "deaths",
+          "engaged",
+          "xh_deg",
+          "ttd_ms",
+          "acc_pct",
+          "duel_win_pct",
+          "top_tag",
+          "top_tag_n"
+        ],
+        "title": "MatchRow",
+        "type": "object"
+      },
+      "MechanicsRow": {
+        "properties": {
+          "engaged": {
+            "title": "Engaged",
+            "type": "integer"
+          },
+          "pct_acc_speed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct Acc Speed"
+          },
+          "pct_duel_win": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct Duel Win"
+          },
+          "pct_edge": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct Edge"
+          },
+          "row": {
+            "enum": [
+              "this_match",
+              "other_matches",
+              "donk_faceit",
+              "donk_faceit_map"
+            ],
+            "title": "Row",
+            "type": "string"
+          },
+          "ttd_med_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ttd Med Ms"
+          },
+          "tts_med_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tts Med Ms"
+          },
+          "xh_med_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xh Med Deg"
+          }
+        },
+        "required": [
+          "row",
+          "engaged",
+          "xh_med_deg",
+          "ttd_med_ms",
+          "tts_med_ms",
+          "pct_acc_speed",
+          "pct_edge",
+          "pct_duel_win"
+        ],
+        "title": "MechanicsRow",
+        "type": "object"
+      },
+      "Mistake": {
+        "properties": {
+          "death_ranks": {
+            "description": "rank kematian contoh; masing-masing harus punya tag dari evidence_tags",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Death Ranks",
+            "type": "array"
+          },
+          "evidence_metrics": {
+            "description": "nama kolom metrik pendukung, mis. pct_acc_speed",
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence Metrics",
+            "type": "array"
+          },
+          "evidence_tags": {
+            "description": "tag kematian pendukung, mis. moving_shot",
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence Tags",
+            "type": "array"
+          },
+          "explanation": {
+            "description": "kenapa ini kesalahan, dengan angka yang dikutip dari input",
+            "title": "Explanation",
+            "type": "string"
+          },
+          "title": {
+            "description": "judul singkat kesalahan",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "explanation",
+          "evidence_metrics",
+          "evidence_tags",
+          "death_ranks"
+        ],
+        "title": "Mistake",
+        "type": "object"
+      },
+      "Moment": {
+        "properties": {
+          "death_rank": {
+            "title": "Death Rank",
+            "type": "integer"
+          },
+          "goto_tick": {
+            "title": "Goto Tick",
+            "type": "integer"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "what_to_watch": {
+            "description": "apa yang harus diperhatikan saat menonton ulang",
+            "title": "What To Watch",
+            "type": "string"
+          }
+        },
+        "required": [
+          "death_rank",
+          "round",
+          "goto_tick",
+          "what_to_watch"
+        ],
+        "title": "Moment",
+        "type": "object"
+      },
+      "PendingDemo": {
+        "properties": {
+          "demo_id": {
+            "title": "Demo Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "description": "relative to the project folder, e.g. demos/pro/x.dem",
+            "title": "Path",
+            "type": "string"
+          },
+          "queued": {
+            "description": "an ingest job for it is queued or running",
+            "title": "Queued",
+            "type": "boolean"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "demo_id",
+          "name",
+          "path",
+          "size_bytes",
+          "queued"
+        ],
+        "title": "PendingDemo",
+        "type": "object"
+      },
+      "PlayerInfo": {
+        "properties": {
+          "default": {
+            "title": "Default",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "matches",
+          "default"
+        ],
+        "title": "PlayerInfo",
+        "type": "object"
+      },
+      "Progress": {
+        "properties": {
+          "donk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DonkReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/ProgressRow"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "player": {
+            "title": "Player",
+            "type": "string"
+          }
+        },
+        "required": [
+          "player",
+          "matches",
+          "donk"
+        ],
+        "title": "Progress",
+        "type": "object"
+      },
+      "ProgressRow": {
+        "properties": {
+          "acc_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acc Pct"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "date_known": {
+            "title": "Date Known",
+            "type": "boolean"
+          },
+          "death_tag_pct": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Death Tag Pct",
+            "type": "object"
+          },
+          "demo_id": {
+            "title": "Demo Id",
+            "type": "string"
+          },
+          "duel_win_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duel Win Pct"
+          },
+          "kd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kd"
+          },
+          "map": {
+            "title": "Map",
+            "type": "string"
+          },
+          "match_no": {
+            "title": "Match No",
+            "type": "integer"
+          },
+          "result": {
+            "enum": [
+              "win",
+              "loss",
+              "draw"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "rounds_lost": {
+            "title": "Rounds Lost",
+            "type": "integer"
+          },
+          "rounds_won": {
+            "title": "Rounds Won",
+            "type": "integer"
+          },
+          "ttd_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ttd Ms"
+          },
+          "xh_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xh Deg"
+          }
+        },
+        "required": [
+          "demo_id",
+          "match_no",
+          "date",
+          "date_known",
+          "map",
+          "rounds_won",
+          "rounds_lost",
+          "result",
+          "ttd_ms",
+          "acc_pct",
+          "xh_deg",
+          "duel_win_pct",
+          "kd",
+          "death_tag_pct"
+        ],
+        "title": "ProgressRow",
+        "type": "object"
+      },
+      "RecentForm": {
+        "properties": {
+          "acc_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acc Pct"
+          },
+          "donk_acc_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Donk Acc Pct"
+          },
+          "donk_ttd_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Donk Ttd Ms"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          },
+          "ttd_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ttd Ms"
+          }
+        },
+        "required": [
+          "matches",
+          "ttd_ms",
+          "acc_pct",
+          "donk_ttd_ms",
+          "donk_acc_pct"
+        ],
+        "title": "RecentForm",
+        "type": "object"
+      },
+      "Replay": {
+        "properties": {
+          "frames": {
+            "description": "ticks of the position frames (every 4th tick)",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Frames",
+            "type": "array"
+          },
+          "ghost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReplayGhost"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_lower": {
+            "description": "the map has a lower-level radar (two radars side by side)",
+            "title": "Has Lower",
+            "type": "boolean"
+          },
+          "kills": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayKill"
+            },
+            "title": "Kills",
+            "type": "array"
+          },
+          "map": {
+            "title": "Map",
+            "type": "string"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayPlayer"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "round_end": {
+            "title": "Round End",
+            "type": "integer"
+          },
+          "shots": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayShot"
+            },
+            "title": "Shots",
+            "type": "array"
+          },
+          "smoke_r": {
+            "description": "smoke radius in radar pixels",
+            "title": "Smoke R",
+            "type": "number"
+          },
+          "smokes": {
+            "items": {
+              "$ref": "#/components/schemas/ReplaySmoke"
+            },
+            "title": "Smokes",
+            "type": "array"
+          },
+          "start": {
+            "description": "tick to start playing from",
+            "title": "Start",
+            "type": "integer"
+          },
+          "t0": {
+            "description": "freeze end tick",
+            "title": "T0",
+            "type": "integer"
+          },
+          "t1": {
+            "description": "official round end tick",
+            "title": "T1",
+            "type": "integer"
+          },
+          "target_deaths": {
+            "items": {
+              "$ref": "#/components/schemas/TargetDeath"
+            },
+            "title": "Target Deaths",
+            "type": "array"
+          },
+          "target_name": {
+            "title": "Target Name",
+            "type": "string"
+          },
+          "tick_rate": {
+            "title": "Tick Rate",
+            "type": "number"
+          }
+        },
+        "required": [
+          "map",
+          "round",
+          "tick_rate",
+          "t0",
+          "t1",
+          "round_end",
+          "start",
+          "frames",
+          "players",
+          "kills",
+          "shots",
+          "smokes",
+          "target_deaths",
+          "target_name",
+          "has_lower",
+          "smoke_r",
+          "ghost"
+        ],
+        "title": "Replay",
+        "type": "object"
+      },
+      "ReplayGhost": {
+        "properties": {
+          "demo_id": {
+            "title": "Demo Id",
+            "type": "string"
+          },
+          "distance": {
+            "title": "Distance",
+            "type": "number"
+          },
+          "donk": {
+            "$ref": "#/components/schemas/GhostTrack"
+          },
+          "enemy": {
+            "$ref": "#/components/schemas/GhostTrack"
+          },
+          "frames": {
+            "description": "replay ticks of the ghost frames",
+            "items": {
+              "type": "number"
+            },
+            "title": "Frames",
+            "type": "array"
+          },
+          "kills": {
+            "items": {
+              "$ref": "#/components/schemas/GhostKill"
+            },
+            "title": "Kills",
+            "type": "array"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "seen": {
+            "description": "replay tick where both first-seen moments line up",
+            "title": "Seen",
+            "type": "integer"
+          },
+          "shots": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Shots",
+            "type": "array"
+          },
+          "source": {
+            "enum": [
+              "faceit",
+              "pro"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "number"
+          }
+        },
+        "required": [
+          "frames",
+          "step",
+          "seen",
+          "donk",
+          "enemy",
+          "kills",
+          "shots",
+          "source",
+          "demo_id",
+          "round",
+          "outcome",
+          "distance"
+        ],
+        "title": "ReplayGhost",
+        "type": "object"
+      },
+      "ReplayKill": {
+        "properties": {
+          "a": {
+            "description": "attacker name",
+            "title": "A",
+            "type": "string"
+          },
+          "as": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As"
+          },
+          "hs": {
+            "title": "Hs",
+            "type": "boolean"
+          },
+          "lvl": {
+            "title": "Lvl",
+            "type": "integer"
+          },
+          "px": {
+            "title": "Px",
+            "type": "number"
+          },
+          "py": {
+            "title": "Py",
+            "type": "number"
+          },
+          "tick": {
+            "title": "Tick",
+            "type": "integer"
+          },
+          "v": {
+            "description": "victim name",
+            "title": "V",
+            "type": "string"
+          },
+          "vs": {
+            "title": "Vs",
+            "type": "string"
+          },
+          "w": {
+            "description": "weapon",
+            "title": "W",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tick",
+          "a",
+          "v",
+          "as",
+          "vs",
+          "w",
+          "hs",
+          "px",
+          "py",
+          "lvl"
+        ],
+        "title": "ReplayKill",
+        "type": "object"
+      },
+      "ReplayPlayer": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pos": {
+            "items": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Pos",
+            "type": "array"
+          },
+          "sid": {
+            "title": "Sid",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "boolean"
+          },
+          "team": {
+            "enum": [
+              "CT",
+              "T"
+            ],
+            "title": "Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sid",
+          "name",
+          "team",
+          "target",
+          "pos"
+        ],
+        "title": "ReplayPlayer",
+        "type": "object"
+      },
+      "ReplayShot": {
+        "properties": {
+          "s": {
+            "description": "shooter steamid",
+            "title": "S",
+            "type": "string"
+          },
+          "tick": {
+            "title": "Tick",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tick",
+          "s"
+        ],
+        "title": "ReplayShot",
+        "type": "object"
+      },
+      "ReplaySmoke": {
+        "properties": {
+          "end_tick": {
+            "title": "End Tick",
+            "type": "integer"
+          },
+          "lvl": {
+            "title": "Lvl",
+            "type": "integer"
+          },
+          "px": {
+            "title": "Px",
+            "type": "number"
+          },
+          "py": {
+            "title": "Py",
+            "type": "number"
+          },
+          "start_tick": {
+            "title": "Start Tick",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start_tick",
+          "end_tick",
+          "px",
+          "py",
+          "lvl"
+        ],
+        "title": "ReplaySmoke",
+        "type": "object"
+      },
+      "RoundRow": {
+        "properties": {
+          "death_tick": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Death Tick"
+          },
+          "died": {
+            "title": "Died",
+            "type": "boolean"
+          },
+          "duels": {
+            "title": "Duels",
+            "type": "integer"
+          },
+          "duels_won": {
+            "title": "Duels Won",
+            "type": "integer"
+          },
+          "end_tick": {
+            "title": "End Tick",
+            "type": "integer"
+          },
+          "freeze_end_tick": {
+            "title": "Freeze End Tick",
+            "type": "integer"
+          },
+          "goto_tick": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goto Tick"
+          },
+          "kills": {
+            "title": "Kills",
+            "type": "integer"
+          },
+          "result": {
+            "enum": [
+              "win",
+              "loss"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "round_num": {
+            "title": "Round Num",
+            "type": "integer"
+          },
+          "side": {
+            "enum": [
+              "CT",
+              "T"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tags"
+          }
+        },
+        "required": [
+          "round_num",
+          "side",
+          "result",
+          "kills",
+          "died",
+          "tags",
+          "death_tick",
+          "goto_tick",
+          "duels",
+          "duels_won",
+          "freeze_end_tick",
+          "end_tick"
+        ],
+        "title": "RoundRow",
+        "type": "object"
+      },
+      "TagCompare": {
+        "properties": {
+          "deaths_this": {
+            "title": "Deaths This",
+            "type": "integer"
+          },
+          "n_this": {
+            "title": "N This",
+            "type": "integer"
+          },
+          "pct_donk_faceit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct Donk Faceit"
+          },
+          "pct_other_matches": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct Other Matches"
+          },
+          "pct_this": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct This"
+          },
+          "tag": {
+            "title": "Tag",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag",
+          "n_this",
+          "deaths_this",
+          "pct_this",
+          "pct_other_matches",
+          "pct_donk_faceit"
+        ],
+        "title": "TagCompare",
+        "type": "object"
+      },
+      "TargetDeath": {
+        "properties": {
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "tick": {
+            "title": "Tick",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tick",
+          "tags"
+        ],
+        "title": "TargetDeath",
+        "type": "object"
+      },
+      "UploadResult": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobInfo"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "saved": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Saved",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/UploadSkipped"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "saved",
+          "skipped",
+          "jobs"
+        ],
+        "title": "UploadResult",
+        "type": "object"
+      },
+      "UploadSkipped": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "bad_name",
+              "exists",
+              "too_large"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "reason"
+        ],
+        "title": "UploadSkipped",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "road-to-donk",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/benchmark": {
+      "get": {
+        "description": "Weapon and appear filters apply to the mechanics only, not to the death causes.",
+        "operationId": "benchmark_api_benchmark_get",
+        "parameters": [
+          {
+            "description": "e.g. mirage; see `maps` in the response",
+            "in": "query",
+            "name": "map",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "e.g. mirage; see `maps` in the response",
+              "title": "Map"
+            }
+          },
+          {
+            "in": "query",
+            "name": "weapon",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "rifle",
+                    "sniper",
+                    "pistol",
+                    "smg",
+                    "heavy"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Weapon"
+            }
+          },
+          {
+            "description": "how the enemy appeared",
+            "in": "query",
+            "name": "appear",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "crosshair",
+                    "edge"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "how the enemy appeared",
+              "title": "Appear"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Benchmark"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Benchmark",
+        "tags": [
+          "stats"
+        ]
+      }
+    },
+    "/api/demos/pending": {
+      "get": {
+        "operationId": "pending_api_demos_pending_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PendingDemo"
+                  },
+                  "title": "Response Pending Api Demos Pending Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Pending",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/api/demos/upload": {
+      "post": {
+        "description": "Save .dem / .dem.zst files to demos/ (tournament demos: demos/pro/) and queue their ingest.\n\nMultipart, so the request needs the X-Requested-With header (see app.py). Existing files are\nnever overwritten.",
+        "operationId": "upload_api_demos_upload_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_api_demos_upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/api/faceit": {
+      "get": {
+        "operationId": "faceit_state_api_faceit_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Faceit"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Faceit State",
+        "tags": [
+          "stats"
+        ]
+      }
+    },
+    "/api/faceit/sync": {
+      "post": {
+        "operationId": "faceit_sync_api_faceit_sync_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Faceit Sync",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/api/import": {
+      "post": {
+        "description": "Extract tournament .rar archives in demos/ to demos/pro/, then queue the new demos.",
+        "operationId": "import_archives_api_import_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Import Archives",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/api/ingest": {
+      "post": {
+        "description": "Queue pending demos for ingest, one child process per demo, one at a time.",
+        "operationId": "ingest_api_ingest_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobInfo"
+                  },
+                  "title": "Response Ingest Api Ingest Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ingest",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/api/jobs": {
+      "get": {
+        "operationId": "job_list_api_jobs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobInfo"
+                  },
+                  "title": "Response Job List Api Jobs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Job List",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/api/jobs/{job_id}": {
+      "get": {
+        "operationId": "job_api_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Job",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/api/maps/{map_name}/radar.png": {
+      "get": {
+        "operationId": "radar_api_maps__map_name__radar_png_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "map_name",
+            "required": true,
+            "schema": {
+              "title": "Map Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lower",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Lower",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/png": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Radar",
+        "tags": [
+          "replay"
+        ]
+      }
+    },
+    "/api/matches": {
+      "get": {
+        "operationId": "matches_api_matches_get",
+        "parameters": [
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Matches",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/matches/{demo_id}": {
+      "get": {
+        "operationId": "match_detail_api_matches__demo_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demo_id",
+            "required": true,
+            "schema": {
+              "title": "Demo Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Match Detail",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/matches/{demo_id}/coach": {
+      "get": {
+        "description": "The cached review, if any. Making one is the paid POST below, never a GET.",
+        "operationId": "coach_review_api_matches__demo_id__coach_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demo_id",
+            "required": true,
+            "schema": {
+              "title": "Demo Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Coach Review",
+        "tags": [
+          "matches"
+        ]
+      },
+      "post": {
+        "description": "Ask Claude for a review (paid, ~20-60 s). Needs `confirm: true` after the UI showed `cost_hint`.\n\nWithout `force`, an existing review is returned and nothing is paid.",
+        "operationId": "make_coach_review_api_matches__demo_id__coach_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demo_id",
+            "required": true,
+            "schema": {
+              "title": "Demo Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Make Coach Review",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/matches/{demo_id}/ghosts": {
+      "get": {
+        "description": "For each engagement of the player, the nearest donk engagements (rank 1..k).",
+        "operationId": "ghost_options_api_matches__demo_id__ghosts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demo_id",
+            "required": true,
+            "schema": {
+              "title": "Demo Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          },
+          {
+            "description": "only engagements in this round",
+            "in": "query",
+            "name": "round",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "only engagements in this round",
+              "title": "Round"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GhostOption"
+                  },
+                  "title": "Response Ghost Options Api Matches  Demo Id  Ghosts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ghost Options",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/players": {
+      "get": {
+        "operationId": "players_api_players_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlayerInfo"
+                  },
+                  "title": "Response Players Api Players Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Players",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/progress": {
+      "get": {
+        "operationId": "progress_api_progress_get",
+        "parameters": [
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Progress"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Progress",
+        "tags": [
+          "stats"
+        ]
+      }
+    },
+    "/api/replay/{demo_id}/{round_num}": {
+      "get": {
+        "operationId": "round_replay_api_replay__demo_id___round_num__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demo_id",
+            "required": true,
+            "schema": {
+              "title": "Demo Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "round_num",
+            "required": true,
+            "schema": {
+              "title": "Round Num",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          },
+          {
+            "description": "tick to start from (clamped to the round)",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "tick to start from (clamped to the round)",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "query_id of a ghost option",
+            "in": "query",
+            "name": "ghost_query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "query_id of a ghost option",
+              "title": "Ghost Query"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ghost_rank",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Ghost Rank",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Replay"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Round Replay",
+        "tags": [
+          "replay"
+        ]
+      }
+    }
+  }
+}

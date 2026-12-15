@@ -1,20 +1,9 @@
 import type { TFunction } from "i18next";
+import type { Schemas } from "../api/client";
 import type { Format } from "./format";
 
-/** The numbers behind one death's tags (API: DeathFacts; Python: match_report.death_facts). */
-export interface DeathFacts {
-  saw_first_s?: number | null;
-  seen_first_s?: number | null;
-  killer_never_seen?: boolean | null;
-  killer_watched_s?: number | null;
-  killer_at_edge?: boolean | null;
-  last_shot_speed?: number | null;
-  last_shot_weapon?: string | null;
-  crossfire_viewers?: number | null;
-  flashed_by?: "enemy" | "team" | "self" | null;
-  teammates_alive?: number | null;
-  after_round_end?: boolean | null;
-}
+/** The numbers behind one death's tags (Python: match_report.death_facts). */
+export type DeathFacts = Schemas["DeathFacts"];
 
 /** One line about a death, in the UI language: the frontend side of match_report.note_text. */
 export function deathNote(f: DeathFacts, killType: string | null | undefined, t: TFunction, fmt: Format): string {
