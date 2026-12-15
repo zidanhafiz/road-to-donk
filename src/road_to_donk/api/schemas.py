@@ -394,3 +394,48 @@ class Faceit(BaseModel):
     configured: bool = Field(description="a FACEIT_API_KEY is set, so Sync FACEIT can run")
     elo: list[EloPoint]
     missing_demos: list[FaceitMatch] = Field(description="FACEIT matches of the last 30 days without a demo here")
+
+
+# --- Ingest, jobs, coach requests ------------------------------------------------------------
+
+JobStatus = Literal["queued", "running", "done", "failed"]
+
+
+class JobInfo(BaseModel):
+    id: str
+    kind: Literal["ingest", "import", "faceit_sync"]
+    label: str
+    status: JobStatus
+    created_at: str
+    started_at: str | None
+    finished_at: str | None
+    message: str | None = Field(description="short result, or why it failed (raw tool output)")
+    log: list[str] = Field(description="last lines of output (raw tool output)")
+
+
+class PendingDemo(BaseModel):
+    demo_id: str
+    name: str
+    path: str = Field(description="relative to the project folder, e.g. demos/pro/x.dem")
+    size_bytes: int
+    queued: bool = Field(description="an ingest job for it is queued or running")
+
+
+class IngestRequest(BaseModel):
+    demo_ids: list[str] | None = Field(None, description="from /api/demos/pending; null = all pending demos")
+
+
+class UploadSkipped(BaseModel):
+    name: str
+    reason: Literal["bad_name", "exists", "too_large"]
+
+
+class UploadResult(BaseModel):
+    saved: list[str]
+    skipped: list[UploadSkipped]
+    jobs: list[JobInfo]
+
+
+class CoachRequest(BaseModel):
+    confirm: bool = Field(description="must be true: the user confirmed the cost (paid Claude API call)")
+    force: bool = Field(False, description="replace an existing review (paid again)")

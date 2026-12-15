@@ -15,6 +15,7 @@ sees a single origin.
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from importlib.metadata import version
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -24,9 +25,10 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from road_to_donk import views
-from road_to_donk.api.routes import matches, replay, stats
+from road_to_donk.api.routes import ingest, matches, replay, stats
 from road_to_donk.api.schemas import Health
 from road_to_donk.config import PIPELINE_VERSION
+from road_to_donk.jobs import JobQueue
 
 LOCAL_HOSTS = ("127.0.0.1", "localhost")
 DEFAULT_PORT = 8502  # next to Streamlit's 8501 while both run (until Phase 6.7)
@@ -49,9 +51,17 @@ def local_origin(origin: str | None) -> bool:
     return origin is None or urlsplit(origin).hostname in LOCAL_HOSTS
 
 
-def create_app(static_dir: Path = STATIC_DIR) -> FastAPI:
-    app = FastAPI(title="road-to-donk", version=version("road-to-donk"),
+def create_app(static_dir: Path = STATIC_DIR, jobs: JobQueue | None = None) -> FastAPI:
+    jobs = jobs or JobQueue()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        yield
+        jobs.stop()  # end a running ingest child process with the server
+
+    app = FastAPI(title="road-to-donk", version=version("road-to-donk"), lifespan=lifespan,
                   docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
+    app.state.jobs = jobs
 
     @app.middleware("http")
     async def guard_unsafe_methods(request: Request, call_next):
@@ -70,7 +80,7 @@ def create_app(static_dir: Path = STATIC_DIR) -> FastAPI:
     def health() -> Health:
         return Health(status="ok", version=app.version, pipeline_version=PIPELINE_VERSION, has_data=views.has_data())
 
-    for module in (matches, replay, stats):
+    for module in (matches, replay, stats, ingest):
         app.include_router(module.router)
 
     # The frontend catch-all must stay the last route

@@ -2,16 +2,27 @@
 
 from __future__ import annotations
 
+import threading
+
 import polars as pl
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 
 from road_to_donk import coach, store, views
 from road_to_donk.api.deps import DEFAULT_PLAYER, PlayerParam, match_row, not_found
-from road_to_donk.api.schemas import CoachResult, CoachState, GhostOption, MatchDetail, MatchList, PlayerInfo
+from road_to_donk.api.schemas import (
+    CoachRequest,
+    CoachResult,
+    CoachState,
+    GhostOption,
+    MatchDetail,
+    MatchList,
+    PlayerInfo,
+)
 from road_to_donk.config import COACH_COST_HINT, COACH_MODEL, GHOST_LOOSE_DISTANCE
 from road_to_donk.ghost import GHOST_PLAYER
 
 router = APIRouter(prefix="/api", tags=["matches"])
+_coach_lock = threading.Lock()  # one paid review at a time (double clicks, two tabs)
 
 
 @router.get("/players", response_model=list[PlayerInfo])
@@ -41,7 +52,7 @@ def match_detail(demo_id: str, player: PlayerParam = DEFAULT_PLAYER):
 
 @router.get("/matches/{demo_id}/coach", response_model=CoachState)
 def coach_review(demo_id: str, player: PlayerParam = DEFAULT_PLAYER):
-    """The cached review, if any. Making one is a paid POST (Ingest/jobs step), never a GET."""
+    """The cached review, if any. Making one is the paid POST below, never a GET."""
     match_row(demo_id, player)
     out = coach.load_cached(demo_id)
     result = None
@@ -57,6 +68,32 @@ def coach_review(demo_id: str, player: PlayerParam = DEFAULT_PLAYER):
         )
     return CoachState(available=coach.has_key(), model=COACH_MODEL, cost_hint=COACH_COST_HINT.get(COACH_MODEL),
                       result=result)
+
+
+@router.post("/matches/{demo_id}/coach", response_model=CoachState)
+def make_coach_review(demo_id: str, body: CoachRequest, player: PlayerParam = DEFAULT_PLAYER):
+    """Ask Claude for a review (paid, ~20-60 s). Needs `confirm: true` after the UI showed `cost_hint`.
+
+    Without `force`, an existing review is returned and nothing is paid.
+    """
+    match_row(demo_id, player)
+    if not body.confirm:
+        raise HTTPException(status_code=400, detail="paid call: confirm the cost first (confirm: true)")
+    if not coach.has_key():
+        raise HTTPException(status_code=409, detail="LLM_API_KEY is not set in .env")
+    if not body.force and coach.load_cached(demo_id) is not None:
+        return coach_review(demo_id, player)
+    if not _coach_lock.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="a review is already being made")
+    try:
+        try:
+            out = coach.review(demo_id, player=player, force=body.force)
+        except Exception as e:  # API errors, refusals: report, do not crash the server
+            raise HTTPException(status_code=502, detail=f"{type(e).__name__}: {e}") from e
+        coach.write_md(out)
+    finally:
+        _coach_lock.release()
+    return coach_review(demo_id, player)
 
 
 @router.get("/matches/{demo_id}/ghosts", response_model=list[GhostOption])

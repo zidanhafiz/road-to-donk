@@ -1,0 +1,192 @@
+"""Background jobs for the API: ingest (one child process per demo), .rar import, FACEIT sync.
+
+One worker thread runs the jobs one at a time, in the order they were submitted:
+- ingests never overlap: a parse peaks at 3-6 GB RAM, inside the child process, and that memory
+  goes back to the OS when the child exits;
+- nothing else rewrites the combined tables (data/*.parquet) while an ingest does.
+State lives in memory only; a server restart forgets finished jobs (the data itself is on disk).
+"""
+
+from __future__ import annotations
+
+import itertools
+import os
+import queue
+import subprocess
+import sys
+import threading
+from collections import deque
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+from road_to_donk import config, faceit, importer, pipeline, store
+from road_to_donk.parse import demo_id_from_path
+
+LOG_LINES = 200  # kept per job
+INGEST_TIMEOUT_S = 30 * 60
+ACTIVE = ("queued", "running")
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+class JobFailed(Exception):
+    pass
+
+
+@dataclass
+class Job:
+    id: str
+    kind: str  # ingest | import | faceit_sync
+    label: str  # demo file name, or what the job does
+    run: Callable[[Job], str | None] = field(repr=False)
+    key: str | None = None  # an active job with the same key is not submitted twice
+    status: str = "queued"  # queued | running | done | failed
+    created_at: str = field(default_factory=now)
+    started_at: str | None = None
+    finished_at: str | None = None
+    message: str | None = None  # short result, or why it failed
+    log: deque = field(default_factory=lambda: deque(maxlen=LOG_LINES))
+
+    def public(self, log_lines: int = 50) -> dict:
+        return {"id": self.id, "kind": self.kind, "label": self.label, "status": self.status,
+                "created_at": self.created_at, "started_at": self.started_at, "finished_at": self.finished_at,
+                "message": self.message, "log": list(self.log)[-log_lines:]}
+
+
+def ingest_command(path: Path) -> list[str]:
+    return [sys.executable, "-m", "road_to_donk.cli", "ingest", str(path)]
+
+
+def pending_demos() -> list[Path]:
+    """Demos under demos/ not yet processed with the current PIPELINE_VERSION."""
+    done = {m["demo_id"] for m in store.all_metas() if m.get("pipeline_version") == config.PIPELINE_VERSION}
+    return [p for p in pipeline.discover(config.DEMOS_DIR) if demo_id_from_path(p) not in done]
+
+
+class JobQueue:
+    def __init__(self, command: Callable[[Path], list[str]] = ingest_command, timeout_s: float = INGEST_TIMEOUT_S):
+        self._command = command
+        self._timeout_s = timeout_s
+        self._jobs: dict[str, Job] = {}
+        self._queue: queue.Queue[Job | None] = queue.Queue()
+        self._lock = threading.Lock()
+        self._ids = itertools.count(1)
+        self._thread: threading.Thread | None = None
+        self._proc: subprocess.Popen | None = None
+        self._stopping = False
+
+    # --- submit -------------------------------------------------------------------------
+
+    def submit(self, kind: str, label: str, run: Callable[[Job], str | None], key: str | None = None) -> Job:
+        with self._lock:
+            if key is not None:
+                for j in self._jobs.values():
+                    if j.key == key and j.status in ACTIVE:
+                        return j
+            job = Job(id=str(next(self._ids)), kind=kind, label=label, run=run, key=key)
+            self._jobs[job.id] = job
+            if self._thread is None:  # started on first use (tests need no server lifespan)
+                self._thread = threading.Thread(target=self._worker, name="road-to-donk-jobs", daemon=True)
+                self._thread.start()
+        self._queue.put(job)
+        return job
+
+    def ingest(self, path: Path) -> Job:
+        demo_id = demo_id_from_path(path)
+
+        def run(job: Job) -> str | None:
+            last = self._run_process(job, self._command(path))
+            # pipeline.ingest prefixes its lines with "<demo_id>: "; the last one is the result
+            # ("selesai", "dilewati", ...), not the CLI's closing hint lines
+            return next((ln for ln in reversed(job.log) if ln.startswith(f"{demo_id}: ")), last)
+
+        return self.submit("ingest", path.name, run, key=f"ingest:{demo_id}")
+
+    def import_archives(self) -> Job:
+        def run(job: Job) -> str:
+            created = importer.import_new(config.DEMOS_DIR, log=job.log.append)
+            queued = [self.ingest(p) for p in pending_demos()]
+            return f"{len(created)} demos extracted, {len(queued)} ingest jobs queued"
+        return self.submit("import", "import .rar archives", run, key="import")
+
+    def faceit_sync(self) -> Job:
+        def run(job: Job) -> str:
+            msg = faceit.sync([m.get("path", "") for m in store.all_metas()])
+            job.log.append(msg)
+            store.rebuild_combined()
+            return msg
+        return self.submit("faceit_sync", "FACEIT sync", run, key="faceit_sync")
+
+    # --- read ----------------------------------------------------------------------------
+
+    def get(self, job_id: str) -> Job | None:
+        return self._jobs.get(job_id)
+
+    def list(self, limit: int = 50) -> list[Job]:
+        return list(reversed(self._jobs.values()))[:limit]
+
+    def active_keys(self) -> set[str]:
+        return {j.key for j in self._jobs.values() if j.key and j.status in ACTIVE}
+
+    # --- run -----------------------------------------------------------------------------
+
+    def _worker(self) -> None:
+        while True:
+            job = self._queue.get()
+            if job is None or self._stopping:
+                return
+            job.status, job.started_at = "running", now()
+            try:
+                job.message = job.run(job)
+                job.status = "done"
+            except Exception as e:  # report on the job, keep the worker alive for the next one
+                job.status, job.message = "failed", str(e) if isinstance(e, JobFailed) else f"{type(e).__name__}: {e}"
+            finally:
+                job.finished_at = now()
+
+    def _run_process(self, job: Job, cmd: list[str]) -> str | None:
+        """Run a child, keeping both output streams in the job log. On failure the message is the
+        last stderr line (the error, or an exception's last traceback line), whatever stdout printed after."""
+        env = os.environ | {"PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
+        errors: list[str] = []
+        with subprocess.Popen(cmd, cwd=config.ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              text=True, encoding="utf-8", errors="replace") as proc:
+            self._proc = proc
+
+            def read_stderr() -> None:
+                for line in proc.stderr:
+                    if line.strip():
+                        errors.append(line.rstrip())
+                        job.log.append(line.rstrip())
+
+            err_reader = threading.Thread(target=read_stderr, daemon=True)
+            err_reader.start()
+            timer = threading.Timer(self._timeout_s, proc.kill)
+            timer.start()
+            try:
+                for line in proc.stdout:
+                    if line.strip():
+                        job.log.append(line.rstrip())
+                code = proc.wait()
+                err_reader.join(timeout=5)
+            finally:
+                timer.cancel()
+                self._proc = None
+        if self._stopping:
+            raise JobFailed("server stopped")
+        if code != 0:
+            raise JobFailed(errors[-1] if errors else f"exit code {code}")
+        return job.log[-1] if job.log else None
+
+    def stop(self) -> None:
+        """Server shutdown: stop after the current job and end a running child process."""
+        self._stopping = True
+        if self._proc is not None:
+            self._proc.kill()
+        self._queue.put(None)
+        if self._thread is not None:
+            self._thread.join(timeout=10)
