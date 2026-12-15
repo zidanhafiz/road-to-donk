@@ -35,8 +35,7 @@ def render() -> None:
     st.title("Saya vs donk")
     if not c.require_data():
         return
-    v = c.data_version()
-    A, D = c.engagements(v), c.deaths(v)
+    A, D = c.engagements(), c.deaths()
     f1, f2, f3 = st.columns(3)
     maps = ["semua"] + sorted(A["map"].unique().to_list())
     mp = f1.selectbox("Map", maps)

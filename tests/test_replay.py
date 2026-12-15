@@ -1,6 +1,7 @@
 import polars as pl
 
-from road_to_donk.dashboard.replay import _px, render_html
+from road_to_donk.dashboard.replay import render_html
+from road_to_donk.replay import _px, ghost_to_replay_tick
 
 MAP = {"pos_x": -3230.0, "pos_y": 1713.0, "scale": 5.0, "lower_max": None}
 NUKE = {"pos_x": -3453.0, "pos_y": 2887.0, "scale": 7.0, "lower_max": -495.0}
@@ -26,8 +27,6 @@ def test_player_names_cannot_close_script_tag():
 
 
 def test_ghost_time_alignment():
-    from road_to_donk.dashboard.replay import ghost_to_replay_tick
-
     # first-seen ghost jatuh tepat di first-seen pemain
     assert ghost_to_replay_tick(5000, 5000, 12852, 64, 64) == 12852
     # 1 detik setelah first-seen di demo ghost = 1 detik setelah first-seen di replay

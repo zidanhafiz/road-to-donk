@@ -9,45 +9,9 @@ import polars as pl
 import streamlit as st
 
 from road_to_donk import store
-from road_to_donk.config import PLAYERS
 from road_to_donk.dashboard import coach_section
 from road_to_donk.dashboard import common as c
-from road_to_donk.deaths import assign_round
 from road_to_donk.match_report import compare, death_note, tag_compare
-
-
-@st.cache_data(show_spinner=False)
-def round_table(demo_id: str, player: str, _v: tuple) -> pl.DataFrame:
-    """Satu baris per ronde dari sudut pandang pemain: sisi, hasil, kill, mati, duel."""
-    sid = PLAYERS[player].steamid
-    t = store.read_demo_tables(demo_id, ["rounds", "kills"])
-    rounds = t["rounds"].filter(~pl.col("is_knife_round"))
-    ticks = pl.read_parquet(store.demo_dir(demo_id) / "ticks.parquet", columns=["steamid", "team_num", "round_num"])
-    team = ticks.filter(pl.col("steamid") == sid).group_by("round_num").agg(pl.col("team_num").mode().first().alias("team"))
-    k = assign_round(t["kills"], t["rounds"])
-    kills = k.filter((pl.col("attacker_steamid") == sid) & (pl.col("victim_side") != pl.col("attacker_side"))) \
-        .group_by("round_num").agg(pl.len().alias("kill"))
-    D = c.deaths(_v).filter((pl.col("demo_id") == demo_id) & (pl.col("player") == player))
-    dth = D.select("round_num", pl.lit(True).alias("mati"), pl.col("tags").list.join(", ").alias("tag"),
-                   "death_tick", "goto_tick")
-    A = c.engagements(_v).filter((pl.col("demo_id") == demo_id) & (pl.col("player") == player) & pl.col("engaged"))
-    duel = A.group_by("round_num").agg(pl.len().alias("duel"), (pl.col("outcome") == "win").sum().alias("duel_menang"))
-    return (
-        rounds.select("round_num", "winner", "freeze_end_tick", "end_tick")
-        .join(team, on="round_num", how="left")
-        .join(kills, on="round_num", how="left")
-        .join(dth, on="round_num", how="left")
-        .join(duel, on="round_num", how="left")
-        .with_columns(
-            pl.when(pl.col("team") == 3).then(pl.lit("CT")).otherwise(pl.lit("T")).alias("sisi"),
-            pl.when(pl.col("winner") == pl.col("team")).then(pl.lit("Menang")).otherwise(pl.lit("Kalah")).alias("hasil"),
-            pl.col("kill").fill_null(0),
-            pl.col("mati").fill_null(False),
-            pl.col("duel").fill_null(0),
-            pl.col("duel_menang").fill_null(0),
-        )
-        .sort("round_num")
-    )
 
 
 def _timeline(R: pl.DataFrame) -> alt.Chart:
@@ -75,15 +39,14 @@ def render() -> None:
     st.title("Review match")
     if not c.require_data():
         return
-    v = c.data_version()
     demo_id = c.select_match("match_select")
     if not demo_id:
         return
     player = c.PLAYER
-    meta = c.demo_meta(demo_id, v)
+    meta = store.read_meta(demo_id)
     tr = meta["tick_rate"]
-    M = c.match_table(v).filter(pl.col("demo_id") == demo_id).row(0, named=True)
-    A, D = c.engagements(v), c.deaths(v)
+    M = c.match_table().filter(pl.col("demo_id") == demo_id).row(0, named=True)
+    A, D = c.engagements(), c.deaths()
 
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Skor", f"{M['rounds_won']}-{M['rounds_lost']}", help=M["hasil"])
@@ -103,7 +66,7 @@ def render() -> None:
     st.caption("Median pada duel (kamu menembak atau memberi damage). Crosshair ° hanya musuh yang muncul dekat crosshair.")
 
     st.subheader("Ronde")
-    R = round_table(demo_id, player, v)
+    R = c.round_table(demo_id, player)
     st.altair_chart(_timeline(R), width="stretch")
     c1, c2 = st.columns([3, 1])
     rnd = c1.selectbox("Tonton ronde di radar", R["round_num"].to_list(),

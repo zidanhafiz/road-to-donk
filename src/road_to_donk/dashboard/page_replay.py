@@ -9,27 +9,23 @@ from road_to_donk import ghost as gh
 from road_to_donk import store
 from road_to_donk.config import GHOST_LOOSE_DISTANCE
 from road_to_donk.dashboard import common as c
-from road_to_donk.dashboard.replay import build_payload, render_html
+from road_to_donk.dashboard.replay import render_html
+from road_to_donk.replay import build_payload
 
 
 @st.cache_data(show_spinner="Menyiapkan replay...", max_entries=8)
 def _html(demo_id: str, round_num: int, player: str, start: int | None, ghost_key: tuple | None,
-          _ghost: dict | None, _v: tuple) -> str:
-    # ghost_key (query_id, rank) menjadi kunci cache; _ghost berisi barisnya
+          _ghost: dict | None, v: tuple) -> str:
+    # ghost_key (query_id, rank) is the cache key for the ghost; _ghost holds its row (not hashed)
     return render_html(build_payload(demo_id, round_num, player, start, ghost=_ghost))
 
 
-@st.cache_data(show_spinner="Mencari situasi donk yang mirip...", max_entries=16)
-def _ghost_rows(demo_id: str, player: str, _v: tuple) -> list[dict]:
-    g = gh.ghost_table(player, demo_id=demo_id)
-    return g.sort("round_num", "first_seen_tick", "rank").to_dicts() if g.height else []
-
-
-def _ghost_picker(demo_id: str, player: str, rnd: int, v: tuple) -> dict | None:
-    """Pilih engagement pemain di ronde ini dan salah satu engagement donk yang paling mirip."""
+def _ghost_picker(demo_id: str, player: str, rnd: int) -> dict | None:
+    """Pick a player engagement in this round and one of the most similar donk engagements."""
     if player == gh.GHOST_PLAYER:
         return None
-    rows = [r for r in _ghost_rows(demo_id, player, v) if r["round_num"] == rnd]
+    with st.spinner("Mencari situasi donk yang mirip..."):
+        rows = [r for r in c.ghost_rows(demo_id, player) if r["round_num"] == rnd]
     if not rows:
         st.caption("Ghost donk: tidak ada engagement di ronde ini yang punya pembanding donk.")
         return None
@@ -83,12 +79,12 @@ def render() -> None:
     rnd = cc.selectbox("Ronde", rlist, index=rlist.index(want_r) if want_r in rlist else 0)
     start = target.get("tick") if target.get("demo_id") == demo_id and target.get("round") == rnd else None
 
-    D = c.deaths(v).filter((pl.col("demo_id") == demo_id) & (pl.col("player") == player) & (pl.col("round_num") == rnd))
+    D = c.deaths().filter((pl.col("demo_id") == demo_id) & (pl.col("player") == player) & (pl.col("round_num") == rnd))
     for r in D.iter_rows(named=True):
         tags = ", ".join(c.tag_label(t) for t in r["tags"]) or "tanpa tag"
         st.caption(f"{player} mati di ronde ini oleh {r['killer'] or r['killer_weapon']}: {tags}")
 
-    ghost = _ghost_picker(demo_id, player, rnd, v)
+    ghost = _ghost_picker(demo_id, player, rnd)
     if ghost:  # mulai 3 detik sebelum titik sinkron
         start = max(0, ghost["first_seen_tick"] - int(3 * (store.read_meta(demo_id) or {}).get("tick_rate", 64)))
     key = (ghost["query_id"], ghost["rank"]) if ghost else None

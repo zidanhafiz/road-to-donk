@@ -18,18 +18,6 @@ METRICS = {
 }
 
 
-def _donk_ref(A: pl.DataFrame, D: pl.DataFrame, K: pl.DataFrame) -> dict[str, float]:
-    e = A.filter((pl.col("group") == "donk FACEIT") & pl.col("engaged"))
-    faceit_demos = e["demo_id"].unique()
-    kd = D.filter(pl.col("group") == "donk FACEIT")
-    kills = K.filter((pl.col("player") == "donk") & pl.col("demo_id").is_in(faceit_demos))["kills"].sum()
-    return {
-        "ttd_ms": e["ttd_ms"].median(), "acc_pct": e["accurate_speed"].mean() * 100,
-        "xh_deg": e["crosshair_err_deg"].median(), "duel_win_pct": (e["outcome"] == "win").mean() * 100,
-        "kd": kills / kd.height if kd.height else None,
-    }
-
-
 def _line(df: pl.DataFrame, col: str, ref: float | None, title: str) -> alt.Chart:
     data = df.select("match_no", "tanggal", "map", "skor", pl.col(col).alias("v")).drop_nulls("v").to_dicts()
     x = alt.X("match_no:O", title="match ke-", axis=alt.Axis(labelAngle=0))
@@ -52,12 +40,11 @@ def render() -> None:
     st.title("Progres")
     if not c.require_data():
         return
-    v = c.data_version()
-    M = c.match_table(v).sort("match_no").with_columns(
+    M = c.match_table().sort("match_no").with_columns(
         pl.format("{}-{}", "rounds_won", "rounds_lost").alias("skor"),
         (pl.col("kills") / pl.col("deaths")).round(2).alias("kd"),
     )
-    A, D = c.engagements(v), c.deaths(v)
+    D = c.deaths()
 
     st.subheader("Elo FACEIT")
     elo = c.elo()
@@ -76,7 +63,7 @@ def render() -> None:
     st.subheader("Metrik per match")
     name = st.radio("Metrik", list(METRICS), horizontal=True, label_visibility="collapsed")
     col, hint = METRICS[name]
-    st.altair_chart(_line(M, col, _donk_ref(A, D, c.kills_per_match(v))[col], name), width="stretch")
+    st.altair_chart(_line(M, col, c.donk_reference()[col], name), width="stretch")
     note = "" if M["date_known"].all() else " Urutan match sebagian masih perkiraan (sync FACEIT untuk tanggal asli)."
     st.caption(f"{hint}. Garis putus-putus = donk di FACEIT. Satu match ±30 duel, jadi naik-turun per match wajar.{note}")
 
