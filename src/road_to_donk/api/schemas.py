@@ -406,6 +406,7 @@ class JobInfo(BaseModel):
     id: str
     kind: Literal["ingest", "import", "faceit_sync"]
     label: str
+    demo_id: str | None = Field(None, description="ingest jobs: the demo's id (its review is /match/<demo_id>)")
     status: JobStatus
     created_at: str
     started_at: str | None

@@ -153,7 +153,67 @@
     "title": "Saya vs donk"
   },
   "ingest": {
-    "title": "Ingest demo"
+    "title": "Ingest demo",
+    "intro": "Unduh demo dari match room FACEIT ke folder demos/ (demo turnamen ke demos/pro/), atau unggah di sini, lalu proses. .dem.zst diekstrak otomatis.",
+    "requestFailed": "Permintaan gagal: {{message}}",
+    "pending": {
+      "title": "Demo baru",
+      "none": "Semua demo di demos/ sudah diproses.",
+      "count": "Demo baru di demos/: {{count}}.",
+      "hint": "Diproses satu per satu, sekitar 15–30 dtk per demo; parse sempat butuh beberapa GB RAM.",
+      "selectAll": "Pilih semua",
+      "col": { "file": "File", "source": "Sumber", "folder": "Folder", "size": "Ukuran", "status": "Status" },
+      "queued": "dalam antrean",
+      "processAll": "Proses demo baru ({{count}})",
+      "processSelected": "Proses yang dipilih ({{count}})"
+    },
+    "source": { "faceit": "FACEIT", "pro": "Turnamen" },
+    "jobs": {
+      "title": "Job",
+      "none": "Belum ada job sejak server dinyalakan.",
+      "active": "Berjalan dan antre: {{count}}",
+      "finished": "Selesai: {{done}} berhasil, {{failed}} gagal",
+      "queuedAt": "masuk antrean {{time}}",
+      "startedAt": "mulai {{time}}",
+      "seconds": "{{seconds}} dtk",
+      "output": "Hasil:",
+      "error": "Error:",
+      "failedHint": "Demo tetap di demos/ dan muncul lagi sebagai demo baru; log di bawah menunjukkan masalahnya.",
+      "log": "Log ({{count}} baris terakhir)",
+      "openReview": "Buka review match",
+      "notYourMatch": "Tidak ada review match: jkowi tidak ada di demo ini. Datanya dipakai untuk pembanding donk.",
+      "memoryNote": "Server menyimpan daftar ini di memori saja: restart menghapusnya (data yang sudah diproses tetap ada)."
+    },
+    "status": { "queued": "Antre", "running": "Berjalan", "done": "Selesai", "failed": "Gagal" },
+    "kind": { "ingest": "Ingest", "import": "Import arsip", "faceit_sync": "Sync FACEIT" },
+    "upload": {
+      "title": "Unggah demo",
+      "hint": "File .dem atau .dem.zst, maks. 2 GB per file. File yang sudah ada tidak pernah ditimpa; demo yang tersimpan langsung diproses.",
+      "pick": "File demo",
+      "pro": "Demo turnamen (simpan di demos/pro/)",
+      "submit": "Simpan dan proses",
+      "sending": "Mengunggah…",
+      "saved": "Tersimpan dan masuk antrean: {{count}}",
+      "nothingSaved": "Tidak ada file yang disimpan.",
+      "skipped": "Dilewati: {{count}}"
+    },
+    "skip": {
+      "bad_name": "bukan file .dem atau .dem.zst",
+      "exists": "file dengan nama ini sudah ada",
+      "too_large": "lebih dari 2 GB"
+    },
+    "archive": {
+      "title": "Arsip turnamen (.rar)",
+      "hint": "Taruh arsip .rar dari HLTV di demos/. Import mengekstraknya ke demos/pro/, memindahkan tiap arsip ke demos/pro/archives/, lalu memproses demo barunya.",
+      "run": "Import arsip"
+    },
+    "faceit": {
+      "title": "FACEIT",
+      "hint": "Ambil tanggal & skor match, snapshot Elo, dan daftar match yang demonya belum diunduh.",
+      "run": "Sync FACEIT",
+      "unavailable": "Sync FACEIT nonaktif: belum ada FACEIT API key. Ini opsional; fitur lain tetap jalan tanpanya.",
+      "setup": "Untuk menyalakannya, buat server-side API key di developers.faceit.com, tambahkan baris ini ke file .env di folder proyek, lalu muat ulang halaman ini:"
+    }
   },
   "obs": {
     "title": "Tampilan OBS"

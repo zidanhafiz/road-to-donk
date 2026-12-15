@@ -48,6 +48,7 @@ def test_pending_and_ingest(client, demos):
                   "size_bytes": 10, "queued": False}]
     jobs = client.post("/api/ingest", json={"demo_ids": ["abcdef12"]}).json()
     assert len(jobs) == 1 and jobs[0]["kind"] == "ingest" and jobs[0]["label"] == FACEIT_DEMO
+    assert jobs[0]["demo_id"] == "abcdef12"
     j = wait_done(client, jobs[0]["id"])
     assert j["status"] == "done" and j["message"] == f"ingested {FACEIT_DEMO}"
     assert client.get("/api/jobs").json()[0]["id"] == jobs[0]["id"]

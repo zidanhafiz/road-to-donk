@@ -1,8 +1,35 @@
 import { useTranslation } from "react-i18next";
-import { Placeholder } from "./Placeholder";
+import { useJobs } from "../api/queries";
+import { ArchiveImport, FaceitSync } from "../ingest/Extras";
+import { JobList } from "../ingest/JobList";
+import { isActive } from "../ingest/jobs";
+import { PendingDemos } from "../ingest/PendingDemos";
+import { UploadDemos } from "../ingest/UploadDemos";
+import { useJobWatch } from "../ingest/useJobWatch";
+import styles from "./Ingest.module.css";
 
-/** Stub (Phase 6 scaffold): replaced by the real page. */
+/** Ingest demos: process new demos, upload demos, import tournament archives, FACEIT sync; no terminal needed. */
 export function Ingest() {
   const { t } = useTranslation();
-  return <Placeholder title={t("nav.ingest")} stage="6.5" />;
+  const jobs = useJobs();
+  const watch = useJobWatch(jobs.data);
+  const activeKind = (kind: string) => (jobs.data ?? []).some((j) => j.kind === kind && isActive(j.status));
+
+  return (
+    <section>
+      <h1>{t("ingest.title")}</h1>
+      <p className={styles.intro}>{t("ingest.intro")}</p>
+      <div className={styles.layout}>
+        <div className={styles.column}>
+          <PendingDemos onQueued={watch} />
+          <JobList jobs={jobs.data} isPending={jobs.isPending} error={jobs.error} />
+        </div>
+        <div className={styles.column}>
+          <UploadDemos onQueued={watch} />
+          <ArchiveImport onQueued={watch} busy={activeKind("import")} />
+          <FaceitSync onQueued={watch} busy={activeKind("faceit_sync")} />
+        </div>
+      </div>
+    </section>
+  );
 }
