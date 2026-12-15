@@ -1,4 +1,4 @@
-"""Entry point: `road-to-donk import|ingest|report|list|coach|ghost|winprob|snapshots|dashboard`."""
+"""Entry point: `road-to-donk import|ingest|report|list|coach|ghost|winprob|snapshots|moments|dashboard`."""
 
 from __future__ import annotations
 
@@ -140,6 +140,31 @@ def _snapshots(args) -> int:
     return 0
 
 
+def _moments(args) -> int:
+    """Build the moments cache (Phase 7 G3) and print label counts, or write output/moments_check.md."""
+    from road_to_donk import moments, store
+
+    if args.check:
+        print(f"{moments.write_check()} written")
+        return 0
+    ids = None
+    if args.demo:
+        ids = [m["demo_id"] for m in store.all_metas() if m["demo_id"].startswith(args.demo)]
+        if len(ids) != 1:
+            print(f"demo '{args.demo}' not found or ambiguous: {ids}", file=sys.stderr)
+            return 1
+    stats = moments.build_all(force=args.force or bool(ids), demo_ids=ids)
+    print(f"{len(stats)} built" if stats else "all moments up to date")
+    m = moments.load_all() if ids is None else pl.concat(
+        [moments.load_moments(ids[0], p) for p in moments.demo_players(store.read_meta(ids[0]))], how="diagonal_relaxed")
+    if m.height:
+        pl.Config.set_tbl_rows(50)
+        print(m.filter("evaluated").group_by("player", "source", "label").len()
+              .pivot("label", index=["player", "source"], values="len").fill_null(0)
+              .select("player", "source", *[c for c in moments.LABELS if c in m["label"].unique().to_list()]))
+    return 0
+
+
 def _dashboard(args) -> int:
     """The local web app: FastAPI serving the API and the React frontend (built into api/static)."""
     import threading
@@ -205,6 +230,12 @@ def main(argv: list[str] | None = None) -> int:
     ps.add_argument("--demo", help="build only this demo_id")
     ps.add_argument("--force", action="store_true", help="rebuild even when the cache is current")
     ps.set_defaults(fn=_snapshots)
+    pmo = sub.add_parser("moments", help="build the labelled moments per round (Phase 7 G3) for every ingested demo")
+    pmo.add_argument("--demo", help="build only this demo_id (or a prefix of it)")
+    pmo.add_argument("--force", action="store_true", help="rebuild even when the cache is current")
+    pmo.add_argument("--check", action="store_true",
+                     help="rebuild all and write the calibration report output/moments_check.md")
+    pmo.set_defaults(fn=_moments)
     sub.add_parser("list", help="daftar demo yang sudah diproses").set_defaults(fn=_list)
     pd = sub.add_parser("dashboard", help="buka aplikasi web lokal (FastAPI + React) di http://127.0.0.1:8502")
     pd.add_argument("--port", type=int, default=8502)
