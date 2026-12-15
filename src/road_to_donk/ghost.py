@@ -187,6 +187,7 @@ def ghost_table(player: str = "jkowi", demo_id: str | None = None, k: int = GHOS
     M = pl.read_parquet(store.DATA_DIR / "metrics.parquet", columns=["engagement_id", "ttd_ms"])
     qcols = q.join(M, on="engagement_id", how="left").select(
         pl.col("engagement_id").alias("query_id"), "demo_id", "map", "side", "round_num", "round_time",
+        "first_seen_tick",
         "mates_alive", "enemies_alive", "weapon_class", "p_place", "e_place", "outcome", "ttd_ms",
     )
     gcols = c.join(M, on="engagement_id", how="left").select(

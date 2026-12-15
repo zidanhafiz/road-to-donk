@@ -6,6 +6,13 @@ Map dua lantai (Nuke, Train, Vertigo): pemain dengan z < batas lantai bawah diga
 radar lantai bawah (ditampilkan berdampingan).
 
 Bot (steamid 0) tidak ditampilkan: identitasnya tidak unik di data tick.
+
+GHOST DONK (opsional, lihat ghost.py)
+  Satu engagement donk dari demo lain diputar di atas ronde ini. Waktunya digeser supaya
+  first_seen_tick donk jatuh di first_seen_tick engagement pemain yang dipilih:
+    tick_replay = query_seen + (tick_ghost - ghost_seen) * tick_rate_replay / tick_rate_ghost
+  Track ghost berisi donk dan musuh di engagement itu, dari GHOST_PRE_S detik sebelum
+  first-seen sampai GHOST_POST_S detik setelah engagement selesai (dalam batas ronde ghost).
 """
 
 from __future__ import annotations
@@ -19,9 +26,12 @@ import polars as pl
 
 from road_to_donk import store
 from road_to_donk.config import PLAYERS
+from road_to_donk.ghost import GHOST_PLAYER
 
 STEP = 4  # sampel setiap 4 tick (16 Hz di 64 tick); player menginterpolasi di antaranya
 HTML = Path(__file__).with_name("replay_player.html")
+GHOST_PRE_S = 5.0
+GHOST_POST_S = 3.0
 
 
 def _map(map_name: str) -> dict:
@@ -44,7 +54,68 @@ def _px(df: pl.DataFrame, m: dict, x="x", y="y", z="z") -> pl.DataFrame:
     )
 
 
-def build_payload(demo_id: str, round_num: int, player: str, start_tick: int | None = None) -> dict:
+def ghost_to_replay_tick(tick, ghost_seen: int, query_seen: int, tick_rate: float, ghost_tick_rate: float):
+    """Tick demo ghost -> tick replay: first-seen ghost jatuh di first-seen engagement pemain.
+
+    Bekerja untuk angka maupun polars Expr.
+    """
+    return query_seen + (tick - ghost_seen) * tick_rate / ghost_tick_rate
+
+
+def build_ghost(ghost: dict, query_seen_tick: int, tick_rate: float, m: dict) -> dict:
+    """Track ghost untuk satu baris ghost_table (kolom ghost_*), sudah dalam tick replay."""
+    gid, gdemo = ghost["ghost_id"], ghost["ghost_demo"]
+    gmeta = store.read_meta(gdemo)
+    gd = store.demo_dir(gdemo)
+    row = pl.read_parquet(gd / f"context_{GHOST_PLAYER}.parquet").filter(
+        pl.col("engagement_id") == gid).row(0, named=True)
+    gtr, g_seen, g_round = gmeta["tick_rate"], row["first_seen_tick"], row["round_num"]
+    donk, opp = PLAYERS[GHOST_PLAYER].steamid, int(row["opponent_steamid"])
+    rr = pl.read_parquet(gd / "rounds.parquet").filter(pl.col("round_num") == g_round).row(0, named=True)
+    lo = max(rr["freeze_end_tick"], int(g_seen - GHOST_PRE_S * gtr))
+    hi = min(rr["official_end_tick"], int(row["end_tick"] + GHOST_POST_S * gtr))
+
+    def rt(col: str = "tick") -> pl.Expr:
+        return ghost_to_replay_tick(pl.col(col), g_seen, query_seen_tick, tick_rate, gtr).round(1)
+
+    ticks = pl.scan_parquet(gd / "ticks.parquet").filter(
+        (pl.col("round_num") == g_round) & pl.col("steamid").is_in([donk, opp])
+        & pl.col("tick").is_between(lo, hi) & ((pl.col("tick") - lo) % STEP == 0)
+    ).select("tick", "steamid", "team_num", "x", "y", "z", "yaw", "health").collect()
+    ticks = _px(ticks, m).with_columns(rt().alias("rt"))
+    frames = sorted(ticks["rt"].unique().to_list())
+    idx = {t: i for i, t in enumerate(frames)}
+    tracks = {}
+    for sid in (donk, opp):
+        p = ticks.filter(pl.col("steamid") == sid)
+        arr = [None] * len(frames)
+        for t, px, py, yaw, hp, lvl in p.select("rt", "px", "py", "yaw", "health", "lvl").iter_rows():
+            if hp and hp > 0:
+                arr[idx[t]] = [px, py, round(yaw or 0, 1), int(hp), int(lvl)]
+        team = p["team_num"].mode()
+        tracks[sid] = {"team": "CT" if team.len() and int(team[0]) == 3 else "T", "pos": arr}
+
+    win = pl.col("tick").is_between(lo, hi)
+    kills = _px(pl.read_parquet(gd / "kills.parquet").filter(
+        win & ((pl.col("attacker_steamid") == donk) | (pl.col("victim_steamid") == donk))),
+        m, "victim_x", "victim_y", "victim_z").select(
+        rt().alias("t"), (pl.col("victim_steamid") == donk).alias("donk_died"), pl.col("weapon").alias("w"),
+        "px", "py", "lvl")
+    shots = pl.read_parquet(gd / "shots.parquet", columns=["tick", "steamid", "weapon"]).filter(
+        win & (pl.col("steamid") == donk)
+        & ~pl.col("weapon").str.contains("knife|grenade|flashbang|smoke|molotov|decoy|c4")
+    ).select(rt().alias("t"))
+    return {
+        "frames": frames, "step": STEP * tick_rate / gtr, "seen": query_seen_tick,
+        "donk": tracks[donk], "enemy": tracks[opp],
+        "kills": kills.to_dicts(), "shots": shots["t"].to_list(),
+        "info": (f"donk ({ghost['ghost_source']}) {ghost['ghost_demo']} R{g_round}: "
+                 f"{ghost['ghost_outcome']}, jarak {ghost['distance']:.2f}"),
+    }
+
+
+def build_payload(demo_id: str, round_num: int, player: str, start_tick: int | None = None,
+                  ghost: dict | None = None) -> dict:
     meta = store.read_meta(demo_id)
     m = _map(meta["map_name"])
     roster = {int(k): v for k, v in meta["roster"].items()}
@@ -97,6 +168,7 @@ def build_payload(demo_id: str, round_num: int, player: str, start_tick: int | N
         "kills": kills.to_dicts(), "shots": shots.to_dicts(), "smokes": smokes.to_dicts(),
         "target_deaths": tags, "target_name": roster.get(target, player),
         "radar": m["radar"], "radar_lower": m["radar_lower"], "smoke_r": 144.0 / m["scale"],
+        "ghost": build_ghost(ghost, ghost["first_seen_tick"], meta["tick_rate"], m) if ghost else None,
     }
 
 

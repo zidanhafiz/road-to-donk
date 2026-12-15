@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <style>
-  :root { --ink:#191919; --ink2:#666; --line:#e7e7e7; --ct:#257de0; --t:#f47230; --bad:#dc3c3d; }
+  :root { --ink:#191919; --ink2:#666; --line:#e7e7e7; --ct:#257de0; --t:#f47230; --bad:#dc3c3d; --ghost:#b46cf5; }
   body { margin:0; font:14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:#fff; }
   .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:4px 0 8px; }
   button, select { font:inherit; padding:5px 10px; border:1px solid #c2c2c2; border-radius:6px; background:#fff; cursor:pointer; }
@@ -16,6 +16,7 @@
   .mk { position:absolute; top:24px; width:3px; height:12px; border-radius:2px; background:#999; transform:translateX(-1px); }
   .mk.death { background:var(--bad); height:16px; width:5px; }
   .mk.kill { background:var(--ct); height:16px; width:5px; }
+  .mk.sync { background:var(--ghost); height:20px; width:4px; top:22px; }
   .wrap { position:relative; }
   canvas { width:100%; height:auto; display:block; border-radius:8px; background:#1d1d1d; }
   .legend { display:flex; gap:16px; flex-wrap:wrap; color:var(--ink2); font-size:13px; margin-top:6px; }
@@ -48,7 +49,10 @@
   <span><span class="dot" style="background:#fff;border:2px solid #191919"></span>cincin putih = kamu, kerucut = FOV kamu (4:3)</span>
   <span>✕ merah = kamu mati · ✕ abu = pemain lain mati · garis tipis = tembakan</span>
   <span>Penanda timeline: biru = kill kamu, merah = kamu mati, abu = kill lain</span>
+  <span id="ghostLegend" style="display:none"><span class="dot" style="background:var(--ghost)"></span>ghost donk ·
+    lingkaran putus-putus = musuh donk · ungu = tembakan/kill donk · penanda ungu = titik sinkron (musuh pertama terlihat)</span>
 </div>
+<div id="ghostInfo" class="legend" style="display:none"></div>
 <script>
 const P = __PAYLOAD__;
 const R = 1024, TR = P.tick_rate, STEP = P.frames.length > 1 ? (P.frames[1] - P.frames[0]) : 4;
@@ -78,20 +82,62 @@ for (const k of P.kills) {
   marks.appendChild(m);
 }
 
-function frameIndex(t) {  // indeks frame terakhir dengan tick <= t (binary search)
-  let lo = 0, hi = P.frames.length - 1;
-  if (t <= P.frames[0]) return 0;
-  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (P.frames[mid] <= t) lo = mid; else hi = mid - 1; }
+function frameIndex(t, frames = P.frames) {  // indeks frame terakhir dengan tick <= t (binary search)
+  let lo = 0, hi = frames.length - 1;
+  if (t <= frames[0]) return 0;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (frames[mid] <= t) lo = mid; else hi = mid - 1; }
   return lo;
 }
 function lerpAngle(a, b, f) { let d = ((b - a + 540) % 360) - 180; return a + d * f; }
-function posAt(p, t) {
-  const i = frameIndex(t), a = p.pos[i]; if (!a) return null;
+function posAt(p, t, frames = P.frames, step = STEP, bounded = false) {
+  // bounded: null di luar rentang track (untuk ghost); pemain biasa tetap tampil di posisi terakhir
+  if (bounded && (frames.length === 0 || t < frames[0] || t > frames[frames.length - 1] + step)) return null;
+  const i = frameIndex(t, frames), a = p.pos[i]; if (!a) return null;
   const b = p.pos[i + 1]; if (!b || b[4] !== a[4]) return a;
-  const f = Math.min(1, Math.max(0, (t - P.frames[i]) / STEP));
+  const f = Math.min(1, Math.max(0, (t - frames[i]) / step));
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, lerpAngle(a[2], b[2], f), a[3], a[4]];
 }
 const X = (px, lvl) => px + (lvl ? R : 0);
+
+const G = P.ghost;
+if (G) {
+  document.getElementById("ghostLegend").style.display = "";
+  const info = document.getElementById("ghostInfo");
+  info.style.display = ""; info.textContent = "Ghost: " + G.info;
+  const m = document.createElement("div");
+  m.className = "mk sync"; m.style.left = (100 * (G.seen - P.t0) / span) + "%";
+  m.title = "Titik sinkron: musuh pertama terlihat (kamu dan donk)";
+  m.onclick = () => { cur = Math.max(P.t0, G.seen - 3 * TR); draw(); };
+  marks.appendChild(m);
+}
+function drawGhost() {
+  if (!G) return;
+  for (const s of G.shots) if (cur - s >= 0 && cur - s < 6) {
+    const q = posAt(G.donk, s, G.frames, G.step, true); if (!q) continue;
+    const a = q[2] * Math.PI / 180;
+    ctx.strokeStyle = "rgba(200,140,255,0.95)"; ctx.lineWidth = 3; ctx.beginPath();
+    ctx.moveTo(X(q[0], q[4]), q[1]); ctx.lineTo(X(q[0], q[4]) + 90 * Math.cos(a), q[1] - 90 * Math.sin(a)); ctx.stroke();
+  }
+  for (const k of G.kills) if (k.t <= cur && cur - k.t < 5 * TR) drawX(X(k.px, k.lvl), k.py, "#b46cf5", 12);
+  const e = posAt(G.enemy, cur, G.frames, G.step, true);
+  if (e) {
+    const x = X(e[0], e[4]), y = e[1];
+    ctx.setLineDash([6, 5]); ctx.lineWidth = 4; ctx.strokeStyle = COL[G.enemy.team];
+    ctx.beginPath(); ctx.arc(x, y, 12, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+    label("musuh donk", x, y + 36, false);  // di bawah: label pemain asli ada di atas
+  }
+  const d = posAt(G.donk, cur, G.frames, G.step, true);
+  if (d) {
+    const x = X(d[0], d[4]), y = d[1], a = d[2] * Math.PI / 180;
+    ctx.globalAlpha = 0.8;
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath();
+    ctx.moveTo(x, y); ctx.lineTo(x + 26 * Math.cos(a), y - 26 * Math.sin(a)); ctx.stroke();
+    ctx.fillStyle = "#b46cf5"; ctx.beginPath(); ctx.arc(x, y, 14, 0, 2 * Math.PI); ctx.fill();
+    ctx.setLineDash([5, 4]); ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    label("donk (ghost)", x, y + 42, true);
+  }
+}
 
 function drawX(x, y, color, size) {
   ctx.strokeStyle = color; ctx.lineWidth = 6; ctx.lineCap = "round";
@@ -140,6 +186,8 @@ function draw() {
     ctx.lineWidth = p.target ? 5 : 2; ctx.strokeStyle = p.target ? "#fff" : "rgba(0,0,0,0.6)"; ctx.stroke();
     label(p.name + (p.target ? "" : ` ${q[3]}`), x, y - r - 10, p.target);
   }
+
+  drawGhost();
 
   // Kill feed: 5 kill terakhir dalam 8 detik
   const feed = P.kills.filter(k => k.tick <= cur && cur - k.tick < 8 * TR).slice(-5);

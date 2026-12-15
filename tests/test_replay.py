@@ -23,3 +23,14 @@ def test_player_names_cannot_close_script_tag():
     payload = html.split("const P = ", 1)[1].split(";\n", 1)[0]
     assert "</script>" not in payload and "<script>" not in payload
     assert "\\u003c/script>" in payload
+
+
+def test_ghost_time_alignment():
+    from road_to_donk.dashboard.replay import ghost_to_replay_tick
+
+    # first-seen ghost jatuh tepat di first-seen pemain
+    assert ghost_to_replay_tick(5000, 5000, 12852, 64, 64) == 12852
+    # 1 detik setelah first-seen di demo ghost = 1 detik setelah first-seen di replay
+    assert ghost_to_replay_tick(5064, 5000, 12852, 64, 64) == 12916
+    # tick rate berbeda: 128 tick ghost = 1 detik = 64 tick replay
+    assert ghost_to_replay_tick(5128, 5000, 12852, 64, 128) == 12916
