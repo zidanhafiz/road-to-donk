@@ -82,6 +82,24 @@
     "pickMatch": "No processed match for this player yet.",
     "loadingRadar": "Loading the radar…"
   },
+  "matchReview": {
+    "title": "Match review"
+  },
+  "coach": {
+    "title": "AI coach review"
+  },
+  "progress": {
+    "title": "Progress"
+  },
+  "vsDonk": {
+    "title": "Me vs donk"
+  },
+  "ingest": {
+    "title": "Ingest demos"
+  },
+  "obs": {
+    "title": "OBS views"
+  },
   "common": {
     "loading": "Loading…",
     "error": "Could not load the data: {{message}}",

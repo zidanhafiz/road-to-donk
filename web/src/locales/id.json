@@ -82,6 +82,24 @@
     "pickMatch": "Belum ada match yang diproses untuk pemain ini.",
     "loadingRadar": "Memuat radar…"
   },
+  "matchReview": {
+    "title": "Review match"
+  },
+  "coach": {
+    "title": "Review AI coach"
+  },
+  "progress": {
+    "title": "Progres"
+  },
+  "vsDonk": {
+    "title": "Saya vs donk"
+  },
+  "ingest": {
+    "title": "Ingest demo"
+  },
+  "obs": {
+    "title": "Tampilan OBS"
+  },
   "common": {
     "loading": "Memuat…",
     "error": "Data gagal dimuat: {{message}}",

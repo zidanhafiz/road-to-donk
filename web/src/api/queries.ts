@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "./client";
 
 /** Query keys, one tree per area, so a whole area can be invalidated after a write (e.g. an ingest). */
@@ -7,7 +7,7 @@ export const keys = {
   players: () => [...keys.all, "players"] as const,
   matches: (player?: string) => [...keys.all, "matches", player ?? "default"] as const,
   match: (demoId: string, player?: string) => [...keys.all, "match", demoId, player ?? "default"] as const,
-  coach: (demoId: string, player?: string) => [...keys.all, "coach", demoId, player ?? "default"] as const,
+  coach: (demoId: string, lang: Lang, player?: string) => [...keys.all, "coach", demoId, lang, player ?? "default"] as const,
   ghosts: (demoId: string, player?: string, round?: number) =>
     [...keys.all, "ghosts", demoId, player ?? "default", round ?? "all"] as const,
   replay: (demoId: string, round: number, p: ReplayParams) => [...keys.all, "replay", demoId, round, p] as const,
@@ -20,6 +20,8 @@ export const keys = {
 };
 
 type Player = "donk" | "jkowi";
+/** Review language of the AI coach: the UI language. */
+export type Lang = "en" | "id";
 export interface ReplayParams {
   player?: Player;
   start?: number;
@@ -49,12 +51,15 @@ export const useMatch = (demoId: string | undefined, player?: Player) =>
       unwrap(await api.GET("/api/matches/{demo_id}", { params: { path: { demo_id: demoId! }, query: { player } } })),
   });
 
-export const useCoach = (demoId: string | undefined, player?: Player) =>
+/** The saved AI coach review in `lang` (free). Making one is useCoachMutation (paid). */
+export const useCoach = (demoId: string | undefined, lang: Lang, player?: Player) =>
   useQuery({
-    queryKey: keys.coach(demoId ?? "", player),
+    queryKey: keys.coach(demoId ?? "", lang, player),
     enabled: !!demoId,
     queryFn: async () =>
-      unwrap(await api.GET("/api/matches/{demo_id}/coach", { params: { path: { demo_id: demoId! }, query: { player } } })),
+      unwrap(
+        await api.GET("/api/matches/{demo_id}/coach", { params: { path: { demo_id: demoId! }, query: { player, lang } } }),
+      ),
   });
 
 export const useGhosts = (demoId: string | undefined, round?: number, player?: Player) =>
@@ -107,3 +112,76 @@ export const useJobs = () =>
     queryFn: async () => unwrap(await api.GET("/api/jobs")),
     refetchInterval: (q) => (q.state.data?.some((j) => ACTIVE.has(j.status)) ? 1000 : false),
   });
+
+// --- writes ---------------------------------------------------------------------------------------
+
+/**
+ * Ask Claude for a review: a PAID call (~20-60 s). Call mutate only after the user confirmed the
+ * cost shown from CoachState.cost_hint; `force` replaces an existing review (paid again).
+ */
+export function useCoachMutation(demoId: string, lang: Lang, player?: Player) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ force = false }: { force?: boolean } = {}) =>
+      unwrap(
+        await api.POST("/api/matches/{demo_id}/coach", {
+          params: { path: { demo_id: demoId }, query: { player, lang } },
+          body: { confirm: true, force },
+        }),
+      ),
+    onSuccess: (state) => qc.setQueryData(keys.coach(demoId, lang, player), state),
+  });
+}
+
+/** Queue ingest jobs; demoIds from usePending, or undefined for every pending demo. */
+export function useIngestMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (demoIds?: string[]) => unwrap(await api.POST("/api/ingest", { body: { demo_ids: demoIds ?? null } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.jobs() }),
+  });
+}
+
+/** Upload demo files into demos/ (or demos/pro/ with pro); existing files are never overwritten. */
+export function useUploadMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ files, pro = false }: { files: File[]; pro?: boolean }) =>
+      unwrap(
+        await api.POST("/api/demos/upload", {
+          body: { files: [] as string[], pro },
+          bodySerializer: () => {
+            const form = new FormData();
+            for (const f of files) form.append("files", f, f.name);
+            form.append("pro", String(pro));
+            return form;
+          },
+        }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.pending() }),
+  });
+}
+
+/** Import tournament .rar archives (a job). */
+export function useImportMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST("/api/import")),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.jobs() }),
+  });
+}
+
+/** Sync match history and Elo from FACEIT (a job; needs FACEIT_API_KEY). */
+export function useFaceitSyncMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST("/api/faceit/sync")),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.jobs() }),
+  });
+}
+
+/** After a job finishes, everything read from data/ may have changed. */
+export function useInvalidateAll() {
+  const qc = useQueryClient();
+  return () => qc.invalidateQueries({ queryKey: keys.all });
+}
