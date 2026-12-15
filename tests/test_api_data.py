@@ -44,6 +44,15 @@ def test_every_match_detail_and_coach(client, matches):
         assert d["match"]["demo_id"] == m["demo_id"] and d["rounds"]
         assert [x["row"] for x in d["mechanics"]][0] == "this_match"
         assert len(d["deaths"]) == (m["deaths"] or 0)
+        # G9a: costliest first, deaths without a win probability last; the summary agrees with the list
+        assert [x["cost_rank"] for x in d["deaths"]] == list(range(1, len(d["deaths"]) + 1))
+        lost = [x["wp_lost"] for x in d["deaths"]]
+        costed = [v for v in lost if v is not None]
+        assert costed == sorted(costed, reverse=True) and lost[:len(costed)] == costed
+        ds = d["death_summary"]
+        assert ds["deaths_with_wp"] == len(costed)
+        assert [c["cost_rank"] for c in ds["costliest"]] == list(range(1, min(3, len(costed)) + 1))
+        assert sorted(x["rank"] for x in d["deaths"]) == list(range(1, len(d["deaths"]) + 1))
         c = ok(client, f"/api/matches/{m['demo_id']}/coach")
         assert isinstance(c["available"], bool)
 
