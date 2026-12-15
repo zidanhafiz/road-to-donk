@@ -1,0 +1,168 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import i18n from "i18next";
+import { renderToString } from "react-dom/server";
+import { initReactI18next } from "react-i18next";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { beforeAll, describe, expect, it } from "vitest";
+import type { Schemas } from "../api/client";
+import { keys } from "../api/queries";
+import { resources } from "../i18n/resources";
+import { MatchReview } from "../pages/MatchReview";
+
+const EVIL = "<img src=x onerror=alert(1)>";
+const ESCAPED = "&lt;img src=x onerror=alert(1)&gt;";
+const DEMO = "abc123";
+
+const facts: Schemas["DeathFacts"] = {
+  saw_first_s: 0.55, seen_first_s: null, killer_never_seen: null, killer_watched_s: null, killer_at_edge: null,
+  last_shot_speed: null, last_shot_weapon: null, crossfire_viewers: 2, flashed_by: null, teammates_alive: 1,
+  after_round_end: null,
+};
+
+const row: Schemas["MatchRow"] = {
+  demo_id: DEMO, player: "jkowi", source: "faceit", map: "nuke", match_no: 10, date: "2026-12-15", date_known: true,
+  started_at: null, faceit_match_id: "1-x", faceit_url: "https://www.faceit.com/en/cs2/room/1-x", rounds: 2,
+  rounds_won: 13, rounds_lost: 8, result: "win", kills: 18, deaths: 14, engaged: 30, xh_deg: 4.7, ttd_ms: 516,
+  acc_pct: 53, duel_win_pct: 57.5, top_tag: "crossfire", top_tag_n: 3,
+};
+
+const detail: Schemas["MatchDetail"] = {
+  match: row,
+  playdemo: "1-x-1-1",
+  tick_rate: 64,
+  mechanics: [
+    { row: "this_match", engaged: 30, xh_med_deg: 4.7, ttd_med_ms: 516, tts_med_ms: 391, pct_acc_speed: 53, pct_edge: 3, pct_duel_win: 57 },
+    { row: "donk_faceit_map", engaged: 80, xh_med_deg: 2.25, ttd_med_ms: 400, tts_med_ms: 300, pct_acc_speed: 70, pct_edge: 4, pct_duel_win: 60 },
+  ],
+  death_tags: [{ tag: "crossfire", n_this: 3, deaths_this: 14, pct_this: 21, pct_other_matches: 15, pct_donk_faceit: 10 }],
+  deaths: [
+    { rank: 1, round: 12, time: "1:40", side: "T", killer: EVIL, killer_weapon: "awp", headshot: true, kill_type: "enemy",
+      tags: ["lost_first_sight", "crossfire"], priority: 5, facts, goto_tick: 83909 },
+  ],
+  rounds: [
+    { round_num: 1, side: "T", result: "win", kills: 2, died: false, tags: [], death_tick: null, goto_tick: null,
+      duels: 3, duels_won: 2, freeze_end_tick: 4767, end_tick: 9096 },
+    { round_num: 12, side: "T", result: "loss", kills: 0, died: true, tags: ["crossfire"], death_tick: 84229,
+      goto_tick: 83909, duels: 1, duels_won: 0, freeze_end_tick: 77000, end_tick: 90000 },
+  ],
+};
+
+const coach: Schemas["CoachState"] = {
+  available: false,
+  model: "claude-sonnet-5-5",
+  cost_hint: "±$0,03",
+  result: {
+    review: {
+      summary: `You won. ${EVIL}`,
+      mistakes: [{ title: `Crossfires ${EVIL}`, explanation: "3/14 deaths.", evidence_metrics: [], evidence_tags: ["crossfire"], death_ranks: [1] }],
+      moments: [{ death_rank: 1, round: 12, goto_tick: 83909, what_to_watch: `Watch ${EVIL}` }],
+      drills: [{ name: "Deathmatch", how: "10 min", for_mistake: "Crossfires" }],
+    },
+    passed: false,
+    problems: [`number 99 not in input ${EVIL}`],
+    model: "claude-sonnet-5-5",
+    fallback_models: ["claude-opus-5-5"],
+    attempts: 2,
+    input_tokens: 6701,
+    output_tokens: 2618,
+    created_at: "2026-12-15T07:49:11+00:00",
+    stale: true,
+    lang: "en",
+  },
+};
+
+function render(lang: "en" | "id", state: Schemas["CoachState"] = coach, url = `/match/${DEMO}`): string {
+  void i18n.changeLanguage(lang);
+  const qc = new QueryClient();
+  qc.setQueryData(keys.matches("jkowi"), { player: "jkowi", matches: [row], recent: null });
+  qc.setQueryData(keys.match(DEMO, "jkowi"), detail);
+  qc.setQueryData(keys.coach(DEMO, lang, "jkowi"), state);
+  return renderToString(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={[url]}>
+        <Routes>
+          <Route path="match/:demoId?" element={<MatchReview />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+beforeAll(async () => {
+  await i18n.use(initReactI18next).init({ resources, lng: "en", interpolation: { escapeValue: false } });
+});
+
+describe("MatchReview markup", () => {
+  it("keeps hostile names and model text as text", () => {
+    const html = render("en");
+    expect(html).not.toContain("<img");
+    expect(html).toContain(`${ESCAPED} (awp, HS)`); // killer
+    expect(html).toContain(`You won. ${ESCAPED}`); // summary
+    expect(html).toContain(`Watch ${ESCAPED}`); // moment
+    expect(html).toContain(`number 99 not in input ${ESCAPED}`); // check problems
+  });
+
+  it("shows KPIs, the FACEIT link, the tables and the deaths in English", () => {
+    const html = render("en");
+    expect(html).toContain("13-8");
+    expect(html).toContain("58%"); // halfEven: 57.5 -> 58
+    expect(html).toContain("516 ms");
+    expect(html).toContain('href="https://www.faceit.com/en/cs2/room/1-x"');
+    expect(html).toContain("donk FACEIT on nuke");
+    expect(html).toContain(">2.2<"); // crosshair 2.25 with 1 decimal, halfEven like Python
+    expect(html).toContain("3/14");
+    expect(html).toContain("#1 · Round 12 · 1:40");
+    expect(html).toContain("Saw first, lost the duel, Caught in a crossfire");
+    expect(html).toContain("you saw them 0.55 s first; 2 enemies saw you; not traded (1 teammates alive)");
+    expect(html).toContain("demo_gototick 83909");
+    expect(html).toContain("playdemo 1-x-1-1");
+  });
+
+  it("links rounds and deaths to the radar replay at the right tick", () => {
+    const html = render("en");
+    expect(html).toContain(`href="/replay/${DEMO}/1?t=4767"`); // round start (freeze end)
+    expect(html).toContain(`href="/replay/${DEMO}/12?t=83909"`); // death and coach moment
+    // colour is never alone: each round names its result in text
+    expect(html).toMatch(/Round 1 · T · Win · kills 2 · duels won 2\/3/);
+    expect(html).toMatch(/Round 12 · T · Loss · kills 0 · duels won 0\/1 · death: Caught in a crossfire/);
+  });
+
+  it("keeps the player and ?lang= in the replay links", () => {
+    const html = render("en", coach, `/match/${DEMO}?lang=id`);
+    expect(html).toContain(`href="/replay/${DEMO}/1?t=4767&amp;lang=id"`);
+  });
+
+  it("shows the review state: stale, failed check, refs, meta", () => {
+    const html = render("en");
+    expect(html).toContain("older prompt or input version");
+    expect(html).toContain("failed the number/reference check");
+    expect(html).toContain("(deaths #1)");
+    expect(html).toContain("claude-sonnet-5-5 (fallback to claude-opus-5-5) · attempts: 2 · tokens in/out: 6,701/2,618");
+    // no key: no regenerate control
+    expect(html).not.toContain("Regenerate review");
+  });
+
+  it("offers a paid regenerate only behind a confirmation checkbox", () => {
+    const html = render("en", { ...coach, available: true });
+    expect(html).toContain("Yes, regenerate (paid, ±$0.03); the current review will be replaced");
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Regenerate<\/button>/);
+  });
+
+  it("without a review: explains the key, or offers creation with the cost", () => {
+    const none = { ...coach, result: null };
+    expect(render("en", none)).toContain("Set LLM_API_KEY");
+    const html = render("en", { ...none, available: true });
+    expect(html).toContain("No AI review of this match in English yet.");
+    expect(html).toContain("Create AI review (±$0.03)");
+    expect(html).not.toContain("Yes, create it"); // the confirmation step needs a click first
+  });
+
+  it("speaks Indonesian with Indonesian number formats", () => {
+    const html = render("id", { ...coach, available: true, result: null });
+    expect(html).toContain("Belum ada review AI untuk match ini dalam Bahasa Indonesia.");
+    expect(html).toContain("Buat review AI (±$0,03)");
+    expect(html).toContain("#1 · Ronde 12 · 1:40");
+    expect(html).toContain("kamu lihat");
+    expect(html).toContain(">2,2<");
+  });
+});

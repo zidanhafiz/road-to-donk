@@ -1,0 +1,273 @@
+.caption {
+  color: var(--ink-2);
+  font-size: 13px;
+  margin: var(--space-2) 0 0;
+}
+
+.caption code,
+.goto {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+/* --- tables --- */
+
+.tableWrap {
+  background: var(--surface);
+  border-radius: var(--radius);
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 10px 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table th {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.table td {
+  border-bottom: 1px solid var(--surface-2);
+}
+
+.table .n {
+  text-align: right;
+}
+
+.thisRow td {
+  font-weight: 600;
+}
+
+/* --- round strip --- */
+
+.strip {
+  display: grid;
+  gap: 4px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+}
+
+.round {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 6px;
+  padding-bottom: 4px;
+}
+
+.round:hover {
+  background: var(--surface-2);
+}
+
+.round:focus-visible {
+  outline: 2px solid var(--c-jkowi);
+  outline-offset: 2px;
+}
+
+.roundNum {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.result {
+  width: 100%;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.win {
+  background: var(--c-good);
+}
+
+.loss {
+  background: var(--c-critical);
+}
+
+.kills {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.died {
+  font-size: 12px;
+  color: var(--c-critical);
+  font-weight: 700;
+  min-height: 1em;
+}
+
+/* --- death and moment cards --- */
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) auto;
+  gap: var(--space-4);
+  align-items: start;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+}
+
+.card p {
+  margin: 0 0 var(--space-1);
+}
+
+.head {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sub {
+  color: var(--ink-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.tags {
+  font-weight: 600;
+}
+
+.goto {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  border-radius: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.button,
+.primary {
+  display: inline-block;
+  font: inherit;
+  font-size: 14px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid #c2c2c2;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.primary {
+  background: var(--c-jkowi);
+  border-color: var(--c-jkowi);
+  color: #fff;
+  font-weight: 600;
+}
+
+.button:disabled,
+.primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* --- coach --- */
+
+.coach {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: var(--space-4) var(--space-6);
+}
+
+.coach h3 {
+  font-size: 15px;
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+.coach .card {
+  background: var(--surface-2);
+}
+
+.coach ol,
+.coach ul {
+  margin: 0;
+  padding-left: var(--space-6);
+}
+
+.coach li + li {
+  margin-top: var(--space-2);
+}
+
+.notice,
+.warning,
+.error,
+.confirm {
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+  margin: var(--space-2) 0;
+}
+
+.notice {
+  background: #eef5fd;
+  border-left: 4px solid var(--c-jkowi);
+}
+
+.warning,
+.confirm {
+  background: #fff7e6;
+  border-left: 4px solid var(--c-donk-faceit);
+}
+
+.warning ul {
+  margin: var(--space-2) 0 0;
+}
+
+.error {
+  background: #fdeeee;
+  border-left: 4px solid var(--c-critical);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: var(--space-2);
+}
+
+.regen {
+  margin-top: var(--space-4);
+  font-size: 14px;
+}
+
+.regen summary {
+  cursor: pointer;
+  color: var(--ink-2);
+}
+
+.regen label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}

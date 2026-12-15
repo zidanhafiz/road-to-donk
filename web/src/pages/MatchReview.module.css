@@ -1,0 +1,91 @@
+.pickers {
+  display: grid;
+  grid-template-columns: minmax(0, 560px);
+  margin-bottom: var(--space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+  min-width: 0;
+}
+
+.field select {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  padding: 6px 8px;
+  border: 1px solid #c2c2c2;
+  border-radius: 6px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
+.kpi {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+}
+
+.kpiLabel {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.kpiValue {
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin: var(--space-1) 0;
+}
+
+.kpiSub {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.win {
+  color: var(--c-good);
+  font-weight: 600;
+}
+
+.loss {
+  color: var(--c-critical);
+  font-weight: 600;
+}
+
+.draw {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.faceit {
+  margin: 0 0 var(--space-2);
+  font-size: 14px;
+}
+
+.caption {
+  color: var(--ink-2);
+  font-size: 13px;
+  margin: var(--space-2) 0 0;
+}
+
+.caption code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.page h2 {
+  font-size: 18px;
+  margin: var(--space-8) 0 var(--space-3);
+}
