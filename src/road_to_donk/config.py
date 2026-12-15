@@ -204,11 +204,12 @@ WP_CLIP = 0.01
 # --- Phase 7 G1: snapshots ---
 # State of every player at a fixed rate (see snapshots.py for the column definitions).
 # Bump when a column or how it is computed changes: snapshots.parquet is rebuilt from ticks.
-SNAPSHOT_VERSION = 1
+SNAPSHOT_VERSION = 2  # 2: RADAR_MEMORY_SECONDS 5 -> 10
 SNAPSHOT_HZ = 2  # samples per second, from freeze end to round end
-# An enemy stays "known" this long after the team's radar last spotted it (in-game radar keeps a
-# last-known marker for a few seconds; callouts keep it a bit longer).
-RADAR_MEMORY_SECONDS = 5.0
+# An enemy stays "known" this long after the team's radar last spotted it: the radar's last-known
+# marker plus teammates' callouts. 10 s (was 5): at 5 s no enemy was known in 92% of safe pro
+# snapshots, so the feature hardly told situations apart (G5 spike).
+RADAR_MEMORY_SECONDS = 10.0
 MATE_NEAR_UNITS = 800.0  # Hammer units (3D): an alive teammate this close counts in mates_near
 SNAPSHOT_KNOWN_SCALE = 1.0  # NN demo distance: difference in enemies_known / mates_near counted as 1 unit
 
