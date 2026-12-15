@@ -98,7 +98,36 @@
     "title": "Ingest demos"
   },
   "obs": {
-    "title": "OBS views"
+    "title": "OBS views",
+    "notFound": "Unknown OBS view. Use /obs/replay/<demo>/<round> or /obs/match-card/<demo>.",
+    "badRound": "The address needs a demo and a round number: /obs/replay/<demo>/<round>.",
+    "ghostMissing": "Ghost donk not found for this round; showing the round without it.",
+    "replay": {
+      "round": "Round {{round}}",
+      "roundOver": "round over",
+      "you": "you",
+      "ghost": "ghost donk",
+      "ghostEnemy": "donk's enemy",
+      "loose": "rough comparison: donk's situation is quite different"
+    },
+    "card": {
+      "match": "Match {{no}}",
+      "estimated": "estimated date",
+      "kd": "K/D",
+      "kills": "Kills {{kills}} · Deaths {{deaths}}",
+      "mechanics": "Mechanics",
+      "usual": "Your usual",
+      "vsUsual": "vs your usual",
+      "better": "better",
+      "worse": "worse",
+      "same": "same",
+      "duels": "{{n}} duels",
+      "deaths": "Top death causes",
+      "deathCount": "{{n}} of {{deaths}} deaths",
+      "deathCompare": "This match {{pct}} · usually {{usual}} · donk {{donk}}",
+      "noDeaths": "No tagged deaths in this match.",
+      "note": "Medians over duels (you shot at or damaged the enemy). Arrow and word: this match against your other matches."
+    }
   },
   "common": {
     "loading": "Loading…",

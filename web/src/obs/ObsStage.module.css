@@ -1,0 +1,53 @@
+/* OBS stage: a fixed 1920x1080 page without navigation or scrollbars. */
+
+/* Set on <html> while an OBS view is mounted */
+.page,
+.page body {
+  margin: 0;
+  overflow: hidden;
+  background: #121212;
+}
+
+/* ?transparent=1: no background anywhere, for an overlay on top of the game or camera */
+.page.transparent,
+.page.transparent body,
+.page.transparent :global(#root) {
+  background: transparent;
+}
+
+.stage {
+  --obs-ink: #f4f4f4;
+  --obs-ink-2: #b9b9b9;
+  --obs-panel: rgba(24, 24, 24, 0.9);
+  --obs-line: rgba(255, 255, 255, 0.14);
+  --obs-good: #2fd14a;
+  --obs-bad: #ff5a5b;
+  /* jkowi blue lifted a little for text on a dark panel */
+  --obs-jkowi: #4b9bf0;
+  --obs-donk: var(--c-donk-faceit);
+
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  color: var(--obs-ink);
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+.message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 160px;
+  text-align: center;
+  font-size: 32px;
+}
+
+.message > span {
+  background: var(--obs-panel);
+  border-radius: 12px;
+  padding: 20px 32px;
+}

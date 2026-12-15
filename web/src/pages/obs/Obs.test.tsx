@@ -1,0 +1,133 @@
+import i18n from "i18next";
+import { renderToString } from "react-dom/server";
+import { initReactI18next } from "react-i18next";
+import { beforeAll, describe, expect, it } from "vitest";
+import type { Schemas } from "../../api/client";
+import { resources } from "../../i18n/resources";
+import { EVIL, makeReplay } from "../../replay/fixture";
+import { MatchCard } from "./ObsMatchCard";
+import { ReplayOverlay } from "./ObsReplay";
+
+beforeAll(async () => {
+  await i18n.use(initReactI18next).init({ resources, lng: "en", interpolation: { escapeValue: false } });
+});
+
+const ghost = {
+  seen: 1500,
+  source: "pro",
+  demo_id: EVIL,
+  round: 7,
+  outcome: "win",
+  distance: 1.234,
+  frames: [],
+  step: 4,
+  donk: { team: "T", pos: [] },
+  enemy: { team: "CT", pos: [] },
+  kills: [],
+  shots: [],
+};
+
+describe("OBS replay overlay", () => {
+  it("keeps a hostile player name as text", () => {
+    const html = renderToString(<ReplayOverlay replay={makeReplay({ target_name: EVIL })} clockText="0:01" ended={false} />);
+    expect(html).not.toContain("<img");
+    expect(html).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
+    expect(html).toContain("Mirage");
+    expect(html).toContain("Round 3");
+    expect(html).toContain("0:01");
+    expect(html).not.toContain("ghost donk");
+  });
+
+  it("shows the ghost line, legend and the rough-comparison note", () => {
+    const html = renderToString(
+      <ReplayOverlay replay={makeReplay({ ghost: ghost as never })} clockText="1:05" ended ghostLoose />,
+    );
+    expect(html).not.toContain("<img");
+    expect(html).toContain("Ghost: donk (tournament) · &lt;img");
+    expect(html).toContain("round over");
+    expect(html).toContain("ghost donk");
+    expect(html).toContain("donk&#x27;s enemy");
+    expect(html).toContain("rough comparison");
+  });
+
+  it("follows the language", async () => {
+    await i18n.changeLanguage("id");
+    const html = renderToString(<ReplayOverlay replay={makeReplay()} clockText="0:01" ended />);
+    await i18n.changeLanguage("en");
+    expect(html).toContain("Ronde 3");
+    expect(html).toContain("ronde selesai");
+  });
+});
+
+const mech = (row: string, v: number) => ({
+  row,
+  engaged: 30,
+  xh_med_deg: v / 100,
+  ttd_med_ms: v * 5,
+  tts_med_ms: v * 4,
+  pct_acc_speed: v,
+  pct_edge: 3,
+  pct_duel_win: v,
+});
+
+function detail(over: Partial<Schemas["MatchRow"]> = {}): Schemas["MatchDetail"] {
+  return {
+    match: {
+      demo_id: "abc",
+      player: "jkowi",
+      source: "faceit",
+      map: "de_nuke",
+      match_no: 10,
+      date: "2026-12-15",
+      date_known: false,
+      started_at: null,
+      faceit_match_id: null,
+      faceit_url: null,
+      rounds: 21,
+      rounds_won: 13,
+      rounds_lost: 8,
+      result: "win",
+      kills: 18,
+      deaths: 14,
+      engaged: 30,
+      xh_deg: 4.7,
+      ttd_ms: 516,
+      acc_pct: 53,
+      duel_win_pct: 57,
+      top_tag: null,
+      top_tag_n: null,
+      ...over,
+    },
+    playdemo: "x",
+    tick_rate: 64,
+    mechanics: [mech("this_match", 60), mech("other_matches", 50), mech("donk_faceit", 80)] as never,
+    death_tags: [
+      { tag: "seen_from_edge", n_this: 3, deaths_this: 13, pct_this: 23, pct_other_matches: 30, pct_donk_faceit: 25 },
+      { tag: "not_traded", n_this: 10, deaths_this: 13, pct_this: 77, pct_other_matches: 66, pct_donk_faceit: 64 },
+    ],
+    deaths: [],
+    rounds: [],
+  };
+}
+
+describe("OBS match card", () => {
+  it("shows result, score, K/D, mechanics with a text verdict, and death causes", () => {
+    const html = renderToString(<MatchCard detail={detail()} />);
+    expect(html).toContain("Nuke");
+    expect(html).toContain("Win");
+    expect(html).toContain("13–8");
+    expect(html).toContain("1.29"); // 18/14
+    expect(html).toContain("(estimated date)");
+    expect(html).toContain("▲ better"); // duels won 60 vs 50
+    expect(html).toContain("▼ worse"); // time-to-damage 300 vs 250 ms, lower is better
+    expect(html).toContain("Enemy from the side / unseen");
+    expect(html).toContain("3 of 13 deaths");
+    expect(html).not.toContain("Not traded");
+  });
+
+  it("keeps text from the API as text", () => {
+    const html = renderToString(<MatchCard detail={detail({ player: EVIL as never, map: EVIL })} />);
+    expect(html).not.toContain("<img");
+    expect(html).toContain("&lt;img");
+  });
+});

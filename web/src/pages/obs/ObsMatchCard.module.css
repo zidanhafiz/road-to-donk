@@ -1,0 +1,271 @@
+/* Match card on the 1920x1080 OBS stage: large type, readable from a stream. */
+
+.card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 48px 64px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  background: var(--obs-panel);
+  border-radius: 16px;
+  padding: 24px 36px;
+}
+
+.title {
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 1.05;
+  display: flex;
+  gap: 20px;
+  align-items: baseline;
+}
+
+.toneJkowi {
+  color: var(--obs-jkowi);
+}
+
+.toneDonkFaceit {
+  color: var(--obs-donk);
+}
+
+.toneDonkPro {
+  color: var(--c-donk-pro);
+}
+
+.sep {
+  color: var(--obs-ink-2);
+  font-weight: 400;
+}
+
+.meta {
+  margin-top: 8px;
+  font-size: 30px;
+  color: var(--obs-ink-2);
+}
+
+.result {
+  display: flex;
+  align-items: baseline;
+  gap: 28px;
+  border-left: 10px solid var(--obs-ink-2);
+  padding-left: 28px;
+}
+
+.resultWord {
+  font-size: 48px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.score {
+  font-size: 104px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.win {
+  border-left-color: var(--obs-good);
+}
+
+.win .resultWord {
+  color: var(--obs-good);
+}
+
+.loss {
+  border-left-color: var(--obs-bad);
+}
+
+.loss .resultWord {
+  color: var(--obs-bad);
+}
+
+.draw .resultWord {
+  color: var(--obs-ink-2);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+  gap: 28px;
+}
+
+.panel {
+  background: var(--obs-panel);
+  border-radius: 16px;
+  padding: 24px 32px;
+}
+
+.h2 {
+  margin: 0 0 12px;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--obs-ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 12px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--obs-line);
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table thead th {
+  font-size: 26px;
+  font-weight: 700;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+.table tbody th,
+.table tbody td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.table .num {
+  text-align: right;
+}
+
+.other_matches {
+  color: var(--obs-ink);
+}
+
+.donk_faceit {
+  color: var(--obs-donk);
+}
+
+.duels {
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--obs-ink-2);
+}
+
+.metric {
+  font-size: 27px;
+  font-weight: 600;
+}
+
+.hint {
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--obs-ink-2);
+}
+
+.table td {
+  font-size: 40px;
+  font-weight: 600;
+}
+
+.thisValue {
+  font-weight: 800;
+}
+
+.verdictHead {
+  color: var(--obs-ink-2);
+}
+
+.table td.verdict {
+  font-size: 28px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.better {
+  color: var(--obs-good);
+}
+
+.worse {
+  color: var(--obs-bad);
+}
+
+.same {
+  color: var(--obs-ink-2);
+}
+
+.note {
+  margin: 12px 0 0;
+  font-size: 18px;
+  color: var(--obs-ink-2);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-height: 0;
+}
+
+.grow {
+  flex: 1;
+  min-height: 0;
+}
+
+.kd {
+  font-size: 80px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.kdSub {
+  margin-top: 10px;
+  font-size: 28px;
+  color: var(--obs-ink-2);
+}
+
+.causes {
+  margin: 0;
+  padding-left: 40px;
+  font-size: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.causes li::marker {
+  font-weight: 800;
+  color: var(--obs-ink-2);
+}
+
+.causeName {
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.causeCount {
+  font-size: 26px;
+  margin-top: 2px;
+}
+
+.causeCompare {
+  font-size: 22px;
+  color: var(--obs-ink-2);
+  margin: 0;
+}
+
+/* transparent: the panels stay (readable over any video), the stage background goes */
+.clear {
+  background: transparent;
+}
