@@ -218,6 +218,9 @@ SNAPSHOT_KNOWN_SCALE = 1.0  # NN demo distance: difference in enemies_known / ma
 # moves slower than HOLD_MAX_SPEED; if none, the snapshot at contact - DECISION_FALLBACK_SECONDS.
 DECISION_LOOKBACK_SECONDS = 4.0
 DECISION_FALLBACK_SECONDS = 2.0
+# The still snapshot must be at least this long before contact: a peek ends with a counter-strafe, so a
+# slow sample in the last second is usually the stop at the end of the peek, not the decision (spike).
+DECISION_MIN_LEAD_SECONDS = 1.0
 # Candidate filter ("safe and not committed"): speed < HOLD_MAX_SPEED and no own contact this long before.
 REF_NO_CONTACT_SECONDS = 1.5
 CHOICE_HORIZON_SECONDS = 4.0  # the choice is read from what the player does in this window

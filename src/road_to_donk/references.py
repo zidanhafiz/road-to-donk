@@ -5,7 +5,8 @@ Spike stage (Mirage, `road-to-donk references --spike mirage`). Constants: confi
 
 DECISION POINT
   For a contact of the player (a death or a lost duel) at `contact_tick`: the last G1 snapshot of the
-  player in [contact - DECISION_LOOKBACK_SECONDS, contact) with speed < HOLD_MAX_SPEED (rule "still").
+  player in [contact - DECISION_LOOKBACK_SECONDS, contact - DECISION_MIN_LEAD_SECONDS] with speed
+  < HOLD_MAX_SPEED (rule "still"). The minimum lead skips the counter-strafe at the end of a peek.
   If there is none: the last snapshot at or before contact - DECISION_FALLBACK_SECONDS ("fallback"), or
   the first snapshot of the round when the contact came sooner than that ("earliest").
   The 2 Hz snapshot grid is used, not every tick, so the situation is exactly one G1 row, the same kind
@@ -74,7 +75,8 @@ import numpy as np
 import polars as pl
 
 from road_to_donk.config import (
-    CHOICE_HORIZON_SECONDS, DECISION_FALLBACK_SECONDS, DECISION_LOOKBACK_SECONDS, FALL_BACK_UNITS,
+    CHOICE_HORIZON_SECONDS, DECISION_FALLBACK_SECONDS, DECISION_LOOKBACK_SECONDS, DECISION_MIN_LEAD_SECONDS,
+    FALL_BACK_UNITS,
     GHOST_ALIVE_SCALE, GHOST_EQUIP_SCALE, GHOST_POS_SCALE, GHOST_TIME_SCALE, GHOST_UTIL_SCALE, GHOST_Z_WEIGHT,
     HOLD_MAX_SPEED, HOLD_RADIUS, OUTCOME_HORIZON_SECONDS, PEEK_WINDOW_SECONDS, RADAR_MEMORY_SECONDS,
     REF_BOOTSTRAP, REF_CI, REF_HINDSIGHT_UNITS, REF_K, REF_L2_POS_FACTOR, REF_MATE_CONTACT_SECONDS,
@@ -99,7 +101,8 @@ def decision_point(ticks, speeds, contact_tick: int, tick_rate: float) -> tuple[
     """
     ticks, speeds = np.asarray(ticks), np.asarray(speeds)
     lo = contact_tick - DECISION_LOOKBACK_SECONDS * tick_rate
-    still = np.flatnonzero((ticks >= lo) & (ticks < contact_tick) & (speeds < HOLD_MAX_SPEED))
+    hi = contact_tick - DECISION_MIN_LEAD_SECONDS * tick_rate
+    still = np.flatnonzero((ticks >= lo) & (ticks <= hi) & (speeds < HOLD_MAX_SPEED))
     if len(still):
         return int(still[-1]), "still"
     before = np.flatnonzero(ticks <= contact_tick - DECISION_FALLBACK_SECONDS * tick_rate)

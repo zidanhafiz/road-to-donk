@@ -25,6 +25,13 @@ def test_decision_point_last_still_snapshot_before_contact():
     assert (ticks[i], rule) == (112, "still")
 
 
+def test_decision_point_skips_the_stop_at_the_end_of_a_peek():
+    ticks = np.arange(0, 200, 8)
+    speeds = np.where((ticks < 128) | (ticks == 152), 20.0, 230.0)  # still until 120, counter-strafe at 152
+    i, rule = ref.decision_point(ticks, speeds, 160, RATE)
+    assert (ticks[i], rule) == (120, "still")
+
+
 def test_decision_point_ignores_still_samples_older_than_lookback():
     ticks = np.arange(0, 200, 8)
     speeds = np.where(ticks < 40, 0.0, 230.0)  # last still sample at 32, contact at 160 (> 4 s later)
