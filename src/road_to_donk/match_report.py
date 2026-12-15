@@ -10,7 +10,7 @@ from pathlib import Path
 import polars as pl
 
 from road_to_donk import benchmark as bm
-from road_to_donk import store
+from road_to_donk import death_cost, store
 from road_to_donk.config import OUTPUT_DIR, PLAYERS
 from road_to_donk.deaths import TAGS, assign_round
 
@@ -173,14 +173,16 @@ def note_text(f: dict, kill_type: str | None) -> str:
 
 def summary_text(s: dict) -> dict:
     """match_summary with Indonesian labels and death notes: the shape the Markdown report and the
-    AI coach input use (kept identical so cached coach reviews stay valid: death_tick, added for
-    the labels API, is left out)."""
+    AI coach input use. Kept identical so cached coach reviews stay valid: deaths in `rank`
+    (priority) order, without death_tick (labels API) and the win probability keys (G9a)."""
+    drop = {"death_tick", *death_cost.COST_KEYS}
     return s | {
         "mechanics": [{"pembanding": compare_label(m["row"], s["map"]), **{k: v for k, v in m.items() if k != "row"}}
                       for m in s["mechanics"]],
         "death_tags": tag_compare_text(s["death_tags"]),
         "death_list": [{("note" if k == "facts" else k): (note_text(v, d["kill_type"]) if k == "facts" else v)
-                        for k, v in d.items() if k != "death_tick"} for d in s["death_list"]],
+                        for k, v in d.items() if k not in drop}
+                       for d in sorted(s["death_list"], key=lambda d: d["rank"])],
     }
 
 
@@ -189,6 +191,8 @@ def match_summary(demo_id: str, player: str = "jkowi") -> dict:
 
     Source of the API, the Markdown report and the AI coach (the last two via summary_text).
     Every number here is computed by code; the readers only display or translate it.
+    `death_list` is ordered by win probability lost (death_cost.py); `rank` is the priority order
+    the AI coach input uses, `cost_rank` the position in this list.
     """
     demo_id = resolve_demo(demo_id, player)
     meta = store.read_meta(demo_id)
@@ -204,6 +208,8 @@ def match_summary(demo_id: str, player: str = "jkowi") -> dict:
     kills = k.filter((pl.col("attacker_steamid") == sid) & (pl.col("victim_side") != pl.col("attacker_side"))).height
     my_d = D.filter((pl.col("demo_id") == demo_id) & (pl.col("player") == player))
 
+    wp = death_cost.player_death_wp(demo_id, sid, my_d.select("round_num", "death_tick"))
+    cost = {(c["round_num"], c["death_tick"]): c for c in wp.iter_rows(named=True)}
     deaths = []
     for i, r in enumerate(my_d.sort(["priority", "round_num"], descending=[True, False]).iter_rows(named=True), 1):
         mm, ss = divmod(int(r["time_in_round_s"]), 60)
@@ -212,7 +218,9 @@ def match_summary(demo_id: str, player: str = "jkowi") -> dict:
             "killer": r["killer"], "killer_weapon": r["killer_weapon"], "headshot": r["headshot"],
             "kill_type": r["kill_type"], "tags": list(r["tags"]), "priority": r["priority"],
             "facts": death_facts(r, tr), "goto_tick": r["goto_tick"], "death_tick": r["death_tick"],
+            **{k: cost.get((r["round_num"], r["death_tick"]), {}).get(k) for k in death_cost.WP_KEYS},
         })
+    deaths = death_cost.order_by_cost(deaths)
 
     return {
         "demo_id": demo_id,
@@ -228,18 +236,20 @@ def match_summary(demo_id: str, player: str = "jkowi") -> dict:
         "mechanics": compare(A, demo_id, player, m["map"]).to_dicts(),
         "death_tags": tag_compare(D, demo_id, player).to_dicts(),
         "death_list": deaths,
+        "death_summary": death_cost.summarize(deaths),
     }
 
 
 def build_match_report(demo_id: str, player: str = "jkowi", out: Path = OUTPUT_DIR / "match") -> Path:
-    s = summary_text(match_summary(demo_id, player))
-    rows = [
-        {"#": d["rank"], "ronde": d["round"], "waktu": d["time"],
+    raw = match_summary(demo_id, player)
+    s = summary_text(raw)
+    rows = [  # cost order (raw), not the coach's priority order (s)
+        {"#": d["cost_rank"], "ronde": d["round"], "waktu": d["time"],
          "pembunuh": (f"{d['killer']} ({d['killer_weapon']}{', HS' if d['headshot'] else ''})"
                       if d["killer"] else f"({d['killer_weapon']})"),
-         "tag": ", ".join(d["tags"]) or "-", "prioritas": d["priority"],
-         "catatan": d["note"], "tonton": f"`demo_gototick {d['goto_tick']}`"}
-        for d in s["death_list"]
+         "tag": ", ".join(d["tags"]) or "-", "peluang menang": death_cost.before_after(d),
+         "catatan": note_text(d["facts"], d["kill_type"]), "tonton": f"`demo_gototick {d['goto_tick']}`"}
+        for d in raw["death_list"]
     ]
     death_tbl = pl.DataFrame(rows) if rows else pl.DataFrame({"info": ["tidak ada kematian"]})
 
@@ -255,7 +265,8 @@ def build_match_report(demo_id: str, player: str = "jkowi", out: Path = OUTPUT_D
         "di tepi layar, duel_win = % engagement yang dimenangkan.\n\n"
         + bm.md(pl.DataFrame(s["mechanics"])) +
         "\n\n## Penyebab kematian\n\n" + bm.md(pl.DataFrame(s["death_tags"])) +
-        "\n\n## Kematian, urut prioritas\n\n"
+        "\n\n" + death_cost.death_summary_md(raw) +
+        "\n## Kematian, urut peluang menang yang hilang\n\n"
         f"Buka demo di CS2 (`playdemo {s['playdemo']}`), lalu salin perintah di kolom *tonton* "
         "ke console (mulai 5 detik sebelum mati). *waktu* = detik sejak freeze time selesai.\n\n" + bm.md(death_tbl) + "\n",
         encoding="utf-8",

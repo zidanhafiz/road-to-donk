@@ -19,9 +19,11 @@ TAG
   crossfire         >= CROSSFIRE_MIN_VIEWERS musuh berbeda melihat pemain (ray-cast + FOV milik
                     musuh) dalam CROSSFIRE_SECONDS sebelum mati.
 
-PRIORITAS
-  priority = jumlah bobot tag (DEATH_TAG_WEIGHTS). Report mengurutkan kematian dari priority
-  tertinggi: kesalahan yang paling bisa diperbaiki sendiri (lost_first_sight, moving_shot) di atas.
+PRIORITY
+  priority = sum of the tag weights (DEATH_TAG_WEIGHTS): the mistakes the player can most easily fix
+  alone (lost_first_sight, moving_shot) weigh most. It orders deaths only in the AI coach input
+  (`rank`); the match report and the Review match page order them by win probability lost
+  (death_cost.py, Phase 7 G9a).
 
 Pembunuh bot (steamid 0) tidak punya data visibility, sehingga seen_from_edge,
 lost_first_sight, dan crossfire bernilai null untuk kematian itu.
