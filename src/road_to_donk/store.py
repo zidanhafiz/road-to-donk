@@ -90,7 +90,12 @@ def _match_row(m: dict, player: str) -> dict:
     )
     r = rounds.join(team, on="round_num", how="left")
     won = r.filter(pl.col("winner") == pl.col("team")).height
+    from road_to_donk import faceit
+
+    fid = faceit.faceit_match_id(m.get("path", ""))
+    fm = faceit.matches().get(fid, {}) if fid else {}
     return {
+        "faceit_match_id": fid, "started_at": fm.get("started_at"), "faceit_url": fm.get("faceit_url"),
         "demo_id": m["demo_id"], "player": player, "source": m["source"],
         "map": m["map_name"].removeprefix("de_"), "build_num": m.get("build_num", 0),
         "file_time": m.get("file_time", ""), "rounds": r.height, "rounds_won": won,
@@ -113,8 +118,14 @@ def rebuild_combined() -> tuple[pl.DataFrame, pl.DataFrame]:
     E = pl.concat(engs, how="diagonal_relaxed") if engs else pl.DataFrame()
     M = pl.concat(mets, how="diagonal_relaxed") if mets else pl.DataFrame()
     D = pl.concat(dths, how="diagonal_relaxed") if dths else pl.DataFrame()
-    # Urutan match: demo tidak menyimpan tanggal; build game lalu waktu unduh (perkiraan)
-    X = pl.DataFrame(matches).sort("player", "build_num", "file_time") if matches else pl.DataFrame()
+    # Urutan match: tanggal FACEIT bila sudah di-sync; selain itu build game lalu waktu unduh (perkiraan)
+    X = (
+        pl.DataFrame(matches, schema_overrides={"started_at": pl.String, "faceit_url": pl.String,
+                                                "faceit_match_id": pl.String})
+        .with_columns(pl.col("started_at").is_not_null().alias("date_known"))
+        .sort("player", "started_at", "build_num", "file_time", nulls_last=True)
+        if matches else pl.DataFrame()
+    )
     if matches:
         X = X.with_columns(pl.int_range(1, pl.len() + 1).over("player").alias("match_no"))
     DATA_DIR.mkdir(exist_ok=True)
