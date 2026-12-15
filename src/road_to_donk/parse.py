@@ -6,13 +6,16 @@ Hasil (lihat store.py untuk lokasi file):
   damages  semua damage
   shots    semua tembakan
   smokes   smoke (untuk cek LOS)
+  blinds   pemain terkena flash: tick, pelempar, korban, durasi (detik)
   ticks    SEMUA pemain, hanya tick live ronde (freeze_end..end), kolom round_num
-  meta     map, tick rate, sumber (faceit/pro), slot spotted_mask per steamid, pemain target
+  meta     map, tick rate, sumber (faceit/pro), slot spotted_mask per steamid, pemain target,
+           build_num dan waktu file (perkiraan urutan match; demo tidak menyimpan tanggal)
 """
 
 from __future__ import annotations
 
 import re
+from datetime import datetime, timezone
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -68,6 +71,8 @@ class ParsedDemo:
     map_name: str
     tick_rate: float
     server_name: str
+    build_num: int
+    file_time: str  # mtime file demo asli (ISO, UTC): perkiraan waktu unduh
     slots: dict[int, int]  # steamid -> bit di spotted_mask (= index controller - 1)
     roster: dict[int, str]  # steamid -> nama in-game (bot tidak termasuk)
     targets: list[str]  # key pemain di config.PLAYERS yang ada di demo ini
@@ -81,6 +86,8 @@ class ParsedDemo:
             "map_name": self.map_name,
             "tick_rate": self.tick_rate,
             "server_name": self.server_name,
+            "build_num": self.build_num,
+            "file_time": self.file_time,
             "slots": {str(k): v for k, v in self.slots.items()},
             "roster": {str(k): v for k, v in self.roster.items()},
             "targets": self.targets,
@@ -115,9 +122,9 @@ def controller_slots(demo: Demo) -> dict[int, int]:
     return {int(s): int(e) - 1 for s, e in ctrl.select("m_steamID", "ent").iter_rows()}
 
 
-def parse_demo(path: Path, source: str | None = None) -> ParsedDemo:
+def parse_demo(path: Path, source: str | None = None, file_time: str | None = None) -> ParsedDemo:
     demo = Demo(path)
-    demo.load("rounds", "kills", "damages", "shots", "players", "smokes")
+    demo.load("rounds", "kills", "damages", "shots", "players", "smokes", "blinds")
     header = demo.header
 
     roster = {
@@ -141,6 +148,8 @@ def parse_demo(path: Path, source: str | None = None) -> ParsedDemo:
         map_name=header.get("map_name", "?"),
         tick_rate=float(demo.tick_rate),
         server_name=str(header.get("server_name", "")),
+        build_num=int(header.get("build_num") or 0),
+        file_time=file_time or datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat(timespec="seconds"),
         slots=controller_slots(demo),
         roster=roster,
         targets=targets,
@@ -150,6 +159,7 @@ def parse_demo(path: Path, source: str | None = None) -> ParsedDemo:
             "damages": demo.damages,
             "shots": demo.shots,
             "smokes": demo.smokes,
+            "blinds": demo.blinds,
             "ticks": ticks,
         },
     )

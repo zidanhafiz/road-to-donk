@@ -2,12 +2,16 @@
 
 data/parsed/<demo_id>/
   meta.json                     info demo + pipeline_version + pemain yang selesai
-  rounds|kills|damages|shots|smokes|ticks.parquet   tabel tingkat demo
+  rounds|kills|damages|shots|smokes|blinds|ticks.parquet   tabel tingkat demo
   pairs_<player>.parquet        visibility per tick (mahal: ray-cast)
   engagements_<player>.parquet
   metrics_<player>.parquet
+  seen_by_<player>.parquet      tick di mana musuh melihat pemain (untuk death review)
+  deaths_<player>.parquet       kematian pemain + tag
 data/engagements.parquet        gabungan semua demo & pemain
 data/metrics.parquet            gabungan, baris sama dengan engagements
+data/deaths.parquet             gabungan kematian
+data/matches.parquet            satu baris per (demo, pemain): map, sumber, urutan, skor
 """
 
 from __future__ import annotations
@@ -19,7 +23,7 @@ import polars as pl
 
 from road_to_donk.config import DATA_DIR, PARSED_DIR, PIPELINE_VERSION
 
-DEMO_TABLES = ("rounds", "kills", "damages", "shots", "smokes", "ticks")
+DEMO_TABLES = ("rounds", "kills", "damages", "shots", "smokes", "blinds", "ticks")
 
 
 def demo_dir(demo_id: str) -> Path:
@@ -72,9 +76,31 @@ def all_metas() -> list[dict]:
     return out
 
 
+def _match_row(m: dict, player: str) -> dict:
+    """Ringkasan match untuk satu pemain: skor tim pemain dihitung dari pemenang tiap ronde."""
+    from road_to_donk.config import PLAYERS
+
+    d = demo_dir(m["demo_id"])
+    rounds = pl.read_parquet(d / "rounds.parquet").filter(~pl.col("is_knife_round"))
+    sid = PLAYERS[player].steamid
+    team = (
+        pl.read_parquet(d / "ticks.parquet", columns=["tick", "steamid", "team_num", "round_num"])
+        .filter(pl.col("steamid") == sid)
+        .group_by("round_num").agg(pl.col("team_num").mode().first().alias("team"))
+    )
+    r = rounds.join(team, on="round_num", how="left")
+    won = r.filter(pl.col("winner") == pl.col("team")).height
+    return {
+        "demo_id": m["demo_id"], "player": player, "source": m["source"],
+        "map": m["map_name"].removeprefix("de_"), "build_num": m.get("build_num", 0),
+        "file_time": m.get("file_time", ""), "rounds": r.height, "rounds_won": won,
+        "rounds_lost": r.filter(pl.col("winner").is_not_null() & (pl.col("winner") != pl.col("team"))).height,
+    }
+
+
 def rebuild_combined() -> tuple[pl.DataFrame, pl.DataFrame]:
-    """Gabungkan engagements/metrics semua demo versi terkini ke data/*.parquet."""
-    engs, mets = [], []
+    """Gabungkan tabel semua demo versi terkini ke data/*.parquet."""
+    engs, mets, dths, matches = [], [], [], []
     for m in all_metas():
         if not is_current(m):
             continue
@@ -82,11 +108,20 @@ def rebuild_combined() -> tuple[pl.DataFrame, pl.DataFrame]:
         for player in m.get("players_done", []):
             engs.append(pl.read_parquet(d / f"engagements_{player}.parquet"))
             mets.append(pl.read_parquet(d / f"metrics_{player}.parquet"))
+            dths.append(pl.read_parquet(d / f"deaths_{player}.parquet"))
+            matches.append(_match_row(m, player))
     E = pl.concat(engs, how="diagonal_relaxed") if engs else pl.DataFrame()
     M = pl.concat(mets, how="diagonal_relaxed") if mets else pl.DataFrame()
+    D = pl.concat(dths, how="diagonal_relaxed") if dths else pl.DataFrame()
+    # Urutan match: demo tidak menyimpan tanggal; build game lalu waktu unduh (perkiraan)
+    X = pl.DataFrame(matches).sort("player", "build_num", "file_time") if matches else pl.DataFrame()
+    if matches:
+        X = X.with_columns(pl.int_range(1, pl.len() + 1).over("player").alias("match_no"))
     DATA_DIR.mkdir(exist_ok=True)
     E.write_parquet(DATA_DIR / "engagements.parquet")
     M.write_parquet(DATA_DIR / "metrics.parquet")
+    D.write_parquet(DATA_DIR / "deaths.parquet")
+    X.write_parquet(DATA_DIR / "matches.parquet")
     return E, M
 
 
@@ -96,3 +131,11 @@ def load_combined() -> pl.DataFrame:
     M = pl.read_parquet(DATA_DIR / "metrics.parquet")
     assert E.height == M.height, f"n engagements {E.height} != n metrics {M.height}"
     return E.join(M, on="engagement_id", how="left")
+
+
+def load_deaths() -> pl.DataFrame:
+    return pl.read_parquet(DATA_DIR / "deaths.parquet")
+
+
+def load_matches() -> pl.DataFrame:
+    return pl.read_parquet(DATA_DIR / "matches.parquet")

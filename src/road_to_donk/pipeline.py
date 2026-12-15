@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import polars as pl
@@ -11,10 +12,11 @@ from awpy import VisibilityChecker
 
 from road_to_donk import store
 from road_to_donk.config import DEMOS_DIR, PIPELINE_VERSION, PLAYERS
+from road_to_donk import deaths as deaths_mod
 from road_to_donk.engagement import build_engagements, label
 from road_to_donk.metrics import engagement_metrics
 from road_to_donk.parse import demo_id_from_path, parse_demo
-from road_to_donk.visibility import build_pairs
+from road_to_donk.visibility import build_pairs, build_seen_by
 
 _checkers: dict[str, VisibilityChecker] = {}
 
@@ -63,11 +65,15 @@ def ingest(path: Path, players: list[str] | None = None, source: str | None = No
         tables = store.read_demo_tables(demo_id)
     else:
         t0 = time.time()
+        # Demo tidak menyimpan tanggal; mtime .zst asli = waktu unduh (perkiraan urutan match)
+        zst = path if path.suffix == ".zst" else path.with_name(path.name + ".zst")
+        src = zst if zst.exists() else path
+        file_time = datetime.fromtimestamp(src.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
         if path.suffix == ".zst":
             log(f"{demo_id}: dekompresi {path.name}")
             path = decompress(path)
         log(f"{demo_id}: parse {path.name}")
-        pd = parse_demo(path, source=source)
+        pd = parse_demo(path, source=source, file_time=file_time)
         store.write_demo_tables(demo_id, pd.tables)
         meta = {**pd.meta(), "pipeline_version": PIPELINE_VERSION, "players_done": []}
         store.write_meta(demo_id, meta)
@@ -94,11 +100,19 @@ def ingest(path: Path, players: list[str] | None = None, source: str | None = No
         eng = label(eng, demo_id=demo_id, source=meta["source"], map_name=meta["map_name"],
                     player=key, player_steamid=sid, roster=roster)
         met = engagement_metrics(eng, meta["tick_rate"])
+        seen_by = build_seen_by(tables["ticks"], sid, _checker(meta["map_name"]), tables["smokes"])
+        dth = deaths_mod.build_deaths(
+            player_steamid=sid, kills=tables["kills"], ticks=tables["ticks"], shots=tables["shots"],
+            blinds=tables["blinds"], rounds=tables["rounds"], eng=eng, seen_by=seen_by, tick_rate=meta["tick_rate"],
+        )
+        dth = deaths_mod.label(dth, demo_id=demo_id, source=meta["source"], map_name=meta["map_name"], player=key)
         store.write_player_table(demo_id, "pairs", key, pairs)
         store.write_player_table(demo_id, "engagements", key, eng)
         store.write_player_table(demo_id, "metrics", key, met)
+        store.write_player_table(demo_id, "seen_by", key, seen_by)
+        store.write_player_table(demo_id, "deaths", key, dth)
         meta["players_done"] = sorted(set(meta.get("players_done", [])) | {key})
         store.write_meta(demo_id, meta)
         log(f"{demo_id}: {key} -> {eng.height} engagement, "
-            f"{eng.filter(pl.col('engaged')).height} engaged ({time.time() - t0:.0f}s)")
+            f"{eng.filter(pl.col('engaged')).height} engaged, {dth.height} kematian ({time.time() - t0:.0f}s)")
     return f"{demo_id}: selesai ({', '.join(missing)})"

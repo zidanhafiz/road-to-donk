@@ -14,6 +14,8 @@ ENGAGEMENT
 KOLOM PENTING
   appear_type   "crosshair" bila |d_yaw| crosshair ke kepala E saat first-seen <= APPEAR_EDGE_DEG,
                 selain itu "edge" (E muncul di tepi layar).
+  weapon        senjata tembakan pertama ke E; bila tidak ada, senjata damage pertama
+  weapon_class  rifle / sniper / pistol / smg / heavy / other (config.WEAPON_CLASS)
   engaged       T menembak ke E (tembakan teratribusi) atau memberi damage ke E. Ini set
                 analisis utama untuk metrik mekanik.
   outcome       "win"  T membunuh E di jendela (sebelum E membunuh T)
@@ -31,7 +33,7 @@ from __future__ import annotations
 import numpy as np
 import polars as pl
 
-from road_to_donk.config import APPEAR_EDGE_DEG, GAP_SECONDS, NON_GUN, UTILITY_WEAPONS
+from road_to_donk.config import APPEAR_EDGE_DEG, GAP_SECONDS, NON_GUN, UTILITY_WEAPONS, WEAPON_CLASS
 from road_to_donk.geometry import angular_error
 
 KEY = ["round_num", "enemy", "seg"]
@@ -117,9 +119,16 @@ def build_engagements(
 
     # Damage senjata (tanpa utility)
     dmg = damages.filter(~pl.col("weapon").is_in(UTILITY_WEAPONS))
-    given = dmg.filter(pl.col("attacker_steamid") == target_steamid).select("tick", pl.col("victim_steamid").alias("enemy"))
+    given_w = dmg.filter(pl.col("attacker_steamid") == target_steamid).select(
+        "tick", pl.col("victim_steamid").alias("enemy"), pl.col("weapon").str.replace("weapon_", "").alias("dmg_weapon")
+    )
+    given = given_w.select("tick", "enemy")
     taken = dmg.filter(pl.col("victim_steamid") == target_steamid).select("tick", pl.col("attacker_steamid").alias("enemy"))
     eng = eng.join(_first_in_window(eng, given, "first_dmg_given_tick", gap), on=KEY, how="left")
+    eng = eng.join(
+        given_w.rename({"tick": "first_dmg_given_tick"}).unique(["first_dmg_given_tick", "enemy"], keep="first"),
+        on=["first_dmg_given_tick", "enemy"], how="left",
+    )
     eng = eng.join(_first_in_window(eng, taken, "first_dmg_taken_tick", gap), on=KEY, how="left")
 
     # Kill di jendela
@@ -143,7 +152,11 @@ def build_engagements(
         pl.col("xh_err").first().alias("xh_err_at_shot"),
         pl.len().alias("shots"),
     )
-    eng = eng.join(first_shot, on=KEY, how="left").with_columns(pl.col("shots").fill_null(0))
+    eng = eng.join(first_shot, on=KEY, how="left").with_columns(
+        pl.col("shots").fill_null(0),
+        # tanpa tembakan teratribusi: senjata diambil dari damage pertama
+        pl.coalesce("weapon", "dmg_weapon").alias("weapon"),
+    ).drop("dmg_weapon")
 
     return eng.with_columns(
         pl.when(pl.col("t_team") == 3).then(pl.lit("CT")).otherwise(pl.lit("T")).alias("side"),
@@ -151,6 +164,7 @@ def build_engagements(
         .then(pl.lit("crosshair"))
         .otherwise(pl.lit("edge"))
         .alias("appear_type"),
+        pl.col("weapon").replace_strict(WEAPON_CLASS, default="other").alias("weapon_class"),
         (pl.col("first_shot_tick").is_not_null() | pl.col("first_dmg_given_tick").is_not_null()).alias("engaged"),
         pl.when(pl.col("kill_tick").is_not_null() & (pl.col("death_tick").is_null() | (pl.col("kill_tick") < pl.col("death_tick"))))
         .then(pl.lit("win"))

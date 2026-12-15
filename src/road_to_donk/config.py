@@ -12,7 +12,7 @@ from pathlib import Path
 
 # Naikkan setiap kali definisi parse/engagement/metrik berubah.
 # Demo dengan versi lebih lama di data/ diproses ulang oleh `ingest`.
-PIPELINE_VERSION = 3
+PIPELINE_VERSION = 4
 
 DEMOS_DIR = Path("demos")
 DATA_DIR = Path("data")
@@ -70,6 +70,31 @@ MAX_SPEED = {
     "sawedoff": 210, "m249": 195, "negev": 150, "g3sg1": 215, "scar20": 215,
 }
 
+
+WEAPON_CLASS = {
+    **dict.fromkeys(["ak47", "m4a1", "m4a1_silencer", "galilar", "famas", "aug", "sg556"], "rifle"),
+    **dict.fromkeys(["awp", "ssg08", "g3sg1", "scar20"], "sniper"),
+    **dict.fromkeys(["glock", "hkp2000", "usp_silencer", "p250", "fiveseven", "tec9", "cz75a", "elite",
+                     "deagle", "revolver"], "pistol"),
+    **dict.fromkeys(["mp9", "mac10", "mp7", "mp5sd", "ump45", "p90", "bizon"], "smg"),
+    **dict.fromkeys(["nova", "xm1014", "mag7", "sawedoff", "m249", "negev"], "heavy"),
+}
+
+# --- Death review (lihat deaths.py untuk definisi tiap tag) ---
+LAST_SHOT_SECONDS = 2.0  # moving_shot: tembakan terakhir dalam rentang ini sebelum mati
+TRADE_SECONDS = 5.0  # not_traded: rekan membunuh pembunuh dalam rentang ini setelah mati
+CROSSFIRE_SECONDS = 1.0  # crossfire: jendela sebelum mati untuk menghitung musuh yang melihat
+CROSSFIRE_MIN_VIEWERS = 2
+REWIND_SECONDS = 5.0  # demo_gototick = tick mati - ini (tidak sebelum freeze end)
+# Bobot prioritas: kesalahan yang paling bisa diperbaiki sendiri di atas.
+DEATH_TAG_WEIGHTS = {
+    "lost_first_sight": 3,
+    "moving_shot": 3,
+    "seen_from_edge": 2,
+    "crossfire": 1,
+    "flashed": 1,
+    "not_traded": 1,
+}
 
 def player_by_steamid(steamid: int) -> Player | None:
     return next((p for p in PLAYERS.values() if p.steamid == steamid), None)
