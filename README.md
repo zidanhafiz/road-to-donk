@@ -16,6 +16,26 @@ cd web && npm ci && npm run build && cd ..   # tampilan React -> src/road_to_don
 Ulangi `npm run build` setelah mengubah kode di `web/`. RAM: memproses satu demo memakai ±7–8 GB
 (demo FACEIT) sampai ±13 GB (demo turnamen besar) sesaat; disarankan 16 GB, lebih aman 32 GB.
 
+## Aplikasi tanpa terminal (Windows)
+
+Sekali saja, dari terminal biasa (bukan dari dalam aplikasi Claude: AppData di sana divirtualisasi):
+
+```sh
+uv run road-to-donk install-shortcut   # ikon "Road to Donk" di Desktop dan Start Menu
+```
+
+Klik ikonnya: server jalan tersembunyi di latar belakang (tanpa jendela terminal) dan aplikasi terbuka di
+jendela sendiri (Edge atau Chrome mode app, cadangan: browser default). Klik lagi saat server sudah jalan
+hanya membuka jendela baru. Server berhenti sendiri ±5 menit setelah semua jendela ditutup, tapi tidak
+selama ada job yang berjalan (ingest yang sedang jalan tetap selesai). Bila kode Python berubah, klik
+berikutnya mengganti server lama dengan yang baru (kecuali ada job yang berjalan). Masalah muncul di kotak
+pesan Windows; log di `data/logs/launcher.log` dan `data/logs/server.log`.
+
+Alur setelah main FACEIT: klik ikon → halaman **Ingest demo** → seret `.dem.zst` dari match room ke
+kotak unggah → tunggu ±1–2 menit → buka review. File demo dihapus otomatis setelah dianalisis (lihat
+"Penyimpanan" di bawah). Demo donk sama: demo FACEIT donk, `.dem` turnamen (centang "pro"), atau arsip
+`.rar` HLTV.
+
 ## Dashboard
 
 ```sh
@@ -36,8 +56,10 @@ Inggris (default) dan Indonesia, pilih di kanan atas atau dengan `?lang=id`.
 - **Radar replay**: replay 2D per ronde (posisi, arah pandang, FOV kamu, tembakan, smoke, kill).
   Pilih salah satu engagement kamu di ronde itu untuk memutar **ghost donk** (lihat di bawah).
   Semua pilihan ada di URL, jadi tautannya bisa disimpan atau dibagikan.
-- **Ingest demo**: proses demo baru di `demos/`, unggah demo, import arsip `.rar`, dan Sync FACEIT,
-  dengan progres job langsung, tanpa terminal.
+- **Ingest demo**: unggah demo (`.dem`, `.dem.zst`, `.rar` HLTV), proses demo baru di `demos/` dan match
+  yang perlu dianalisis ulang, import arsip `.rar`, Sync FACEIT, dengan progres job langsung, tanpa
+  terminal. Kartu **Penyimpanan** menampilkan ruang disk demo mentah, tombol untuk menghapus demo yang
+  sudah dianalisis, dan pengaturan hapus otomatis.
 
 API-nya terdokumentasi di http://127.0.0.1:8502/api/docs.
 
@@ -100,6 +122,27 @@ jarak ada di docstring `src/road_to_donk/ghost.py` (konstanta `GHOST_*` di `conf
 
 Inferno belum punya pembanding (donk tidak memainkannya di data saat ini).
 
+## Penyimpanan: demo dihapus setelah dianalisis
+
+Demo mentah makan 170–450 MB per match; hasil analisisnya ±24 MB. Setelah ingest berhasil, semua file
+mentah demo itu dihapus permanen (`.dem`, `.dem.zst`, dan arsip `.rar` setelah semua map-nya dianalisis).
+Yang tersisa di `data/parsed/<demo_id>/` cukup untuk semua fitur: review, replay, ghost, rujukan, momen, dan
+review AI yang sudah dibuat. Syaratnya ketat: parse dan analisis versi terkini, semua pemain target selesai,
+snapshot ada; ingest yang gagal tidak menghapus apa pun. Sebelum menghapus, `meta.json` mencatat asal demo
+(`origin`: match FACEIT, arsip HLTV, atau nama file).
+
+- Hapus otomatis bisa dimatikan di kartu Penyimpanan (`data/settings.json`, bagian `storage`), atau per
+  run dengan `ingest --keep-raw`.
+- `road-to-donk ingest` hanya menghapus demo yang diproses di run itu. Demo lama yang sudah dianalisis
+  dihapus lewat tombol di kartu Penyimpanan (ditolak selama ada job ingest/analisis/import).
+- Demo yang sudah dianalisis tidak diproses dua kali: unggahan ulangnya ditolak (`already_analyzed`), dan
+  import `.rar` melewati map yang sudah dianalisis.
+- Perubahan definisi analisis (`ANALYSIS_VERSION`) dibuat ulang dari data tersimpan tanpa file demo
+  (`road-to-donk analyze`, atau "Proses semua" di halaman Ingest). Hanya perubahan parse (`PARSE_VERSION`,
+  jarang, wajib aditif) yang butuh file demo; match tanpa file tetap dipakai dengan data yang ada dan
+  muncul di kartu Penyimpanan beserta asalnya. Demo FACEIT hanya bisa diunduh ulang ±60 hari, demo HLTV
+  selamanya.
+
 ## Pemakaian (CLI)
 
 Taruh demo di `demos/`. Demo FACEIT boleh tetap `.dem.zst`. Arsip HLTV (`.rar`) taruh langsung
@@ -113,6 +156,7 @@ uv run road-to-donk ingest                 # proses semua demo baru di demos/ (r
 uv run road-to-donk ingest demos/x.dem.zst # satu demo
 uv run road-to-donk ingest --player jkowi  # hanya satu pemain
 uv run road-to-donk ingest --force         # proses ulang
+uv run road-to-donk ingest --keep-raw      # jangan hapus file demo run ini
 uv run road-to-donk analyze                # analisis ulang dari data tersimpan, tanpa file demo
 uv run road-to-donk list                   # demo yang sudah diproses
 uv run road-to-donk report                 # buat ulang output/ (summary.md, CSV, PNG, konten/)
@@ -126,9 +170,12 @@ uv run road-to-donk coach --match 364b     # match tertentu; --force untuk buat 
 uv run road-to-donk coach --show-input     # lihat JSON yang dikirim ke model, tanpa memanggil API
 uv run road-to-donk ghost                  # ghost donk match terbaru -> output/ghost/<demo_id>.md
 uv run road-to-donk ghost --match all      # ringkasan ghost donk per map
+uv run road-to-donk dashboard              # aplikasi web di terminal (Ctrl+C untuk berhenti)
+uv run road-to-donk install-shortcut       # ikon aplikasi di Desktop dan Start Menu (Windows)
 ```
 
-Alur setelah main: unduh demo dari match room FACEIT (atau arsip HLTV) ke `demos/`, lalu
+Alur setelah main lewat CLI (tanpa aplikasi): unduh demo dari match room FACEIT (atau arsip HLTV) ke
+`demos/`, lalu
 
 ```sh
 uv run road-to-donk import && uv run road-to-donk report --match latest
@@ -166,9 +213,13 @@ data/metrics.parquet       metrik, baris yang sama dengan engagements (join: eng
 data/deaths.parquet        satu baris per kematian, dengan tag death review
 data/matches.parquet       satu baris per (demo, pemain): skor, urutan match
 data/faceit/               cache FACEIT API: tanggal/skor match, snapshot Elo, riwayat
+data/settings.json         pengaturan lokal: AI (mode, model), penyimpanan (delete_raw)
+data/logs/                 launcher.log, server.log (server yang dijalankan ikon)
+demos/pro/archives/index.json  isi tiap arsip .rar (map -> nama file), untuk `origin` setelah arsip dihapus
 ```
 
-`demos/` dan `data/` tidak masuk git; `data/` bisa dibuat ulang dari demo.
+`demos/` dan `data/` tidak masuk git. Karena demo dihapus setelah dianalisis, `data/` adalah satu-satunya
+salinan hasil analisis dan review AI yang sudah dibayar: cadangkan folder itu.
 
 ## Definisi
 
