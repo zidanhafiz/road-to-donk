@@ -1,9 +1,11 @@
 """Local app settings: one small JSON file (config.SETTINGS_PATH, under data/, not committed).
 
-The file holds one object per section; only `ai` exists so far (Phase 7 G8, review_ai.py):
-  {"ai": {"mode": "off", "model": "claude-sonnet-5-5"}}
+The file holds one object per section:
+  {"ai": {"mode": "off", "model": "claude-sonnet-5-5"},   Phase 7 G8, review_ai.py
+   "storage": {"delete_raw": true}}                         Phase 8 8.2, rawfiles.py
 A missing file, a missing section or an unreadable value gives the defaults, so a fresh clone
-starts with the AI off ($0). Writing a section keeps the other sections of the file as they are.
+starts with the AI off ($0) and raw demos deleted after analysis. Writing a section keeps the
+other sections of the file as they are.
 """
 
 from __future__ import annotations
@@ -24,6 +26,10 @@ AiModel = Literal[AI_MODELS]  # type: ignore[valid-type]
 class AiSettings(BaseModel):
     mode: AiMode = AI_DEFAULT_MODE  # type: ignore[assignment]
     model: AiModel = AI_DEFAULT_MODEL  # type: ignore[assignment]
+
+
+class StorageSettings(BaseModel):
+    delete_raw: bool = True  # delete a demo's raw files (.dem, .dem.zst, .rar) once it is analyzed
 
 
 def _path() -> Path:
@@ -50,13 +56,30 @@ def load_ai() -> AiSettings:
 
 
 def save_ai(s: AiSettings) -> AiSettings:
-    data = _read() | {"ai": s.model_dump()}
+    _write_section("ai", s)
+    return s
+
+
+def load_storage() -> StorageSettings:
+    """The storage settings; the defaults (delete_raw on) when nothing valid is stored."""
+    try:
+        return StorageSettings.model_validate(_read().get("storage") or {})
+    except ValidationError:
+        return StorageSettings()
+
+
+def save_storage(s: StorageSettings) -> StorageSettings:
+    _write_section("storage", s)
+    return s
+
+
+def _write_section(name: str, value: BaseModel) -> None:
+    data = _read() | {name: value.model_dump()}
     p = _path()
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
     tmp.replace(p)  # never a half-written settings file
-    return s
 
 
 def level(mode: str) -> int:

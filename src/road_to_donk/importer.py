@@ -19,9 +19,10 @@ import subprocess
 from pathlib import Path
 
 from road_to_donk.config import DEMOS_DIR
+from road_to_donk.parse import demo_id_from_path
 
 PRO_DIR = DEMOS_DIR / "pro"
-ARCHIVE_DIR = PRO_DIR / "archives"  # arsip yang sudah diekstrak dipindah ke sini (tidak dihapus)
+ARCHIVE_DIR = PRO_DIR / "archives"  # extracted archives move here; deleted once every map is analyzed (rawfiles.py)
 
 _MAP_SUFFIX = re.compile(r"^(?P<matchup>.+)-m\d+-[a-z0-9_]+$")
 
@@ -62,20 +63,29 @@ def list_archive(archive: Path) -> list[str]:
 
 
 def extract_archive(archive: Path, dest: Path = PRO_DIR, log=print) -> list[Path]:
-    """Ekstrak semua .dem di arsip ke dest dengan nama unik. Map yang sudah ada dilewati.
+    """Extract every .dem in the archive to dest under a unique name. A map is skipped when its file
+    exists, or when its demo is already analyzed (its file may be deleted, see rawfiles.py).
 
-    Dikerjakan di folder sementara lalu di-rename, supaya file setengah jadi tidak
-    pernah terlihat sebagai demo. Mengembalikan path demo yang baru dibuat.
+    Extracted into a temporary folder and then renamed, so a half-written file is never seen as a
+    demo. Returns the paths of the demos created. The member list is kept in
+    demos/pro/archives/index.json (rawfiles.remember_archive).
     """
+    from road_to_donk import rawfiles
+
     members = list_archive(archive)
     if not members:
         raise ValueError(f"{archive.name}: tidak ada file .dem di dalamnya")
+    rawfiles.remember_archive(archive.name, members)
     dest.mkdir(parents=True, exist_ok=True)
     targets = {m: dest / pro_demo_name(archive.name, m) for m in members}
-    todo = [m for m, t in targets.items() if not t.exists()]
-    for m in members:
-        if m not in todo:
-            log(f"  {targets[m].name}: sudah ada, dilewati")
+    todo = []
+    for m, t in targets.items():
+        if t.exists():
+            log(f"  {t.name}: sudah ada, dilewati")
+        elif rawfiles.already_analyzed(demo_id_from_path(t)):
+            log(f"  {t.name}: sudah dianalisis, dilewati")
+        else:
+            todo.append(m)
     created: list[Path] = []
     if todo:
         tmp = dest / f".extract-{archive.stem[:40]}"

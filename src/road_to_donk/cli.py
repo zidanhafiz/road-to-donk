@@ -21,14 +21,19 @@ def _import(args) -> int:
 
 
 def _ingest(args) -> int:
-    from road_to_donk import pipeline
+    from road_to_donk import pipeline, rawfiles
+    from road_to_donk.parse import demo_id_from_path
 
     paths = [Path(p) for p in args.demos] or pipeline.discover(DEMOS_DIR)
     players = [args.player] if args.player else None
     failed = 0
     for p in paths:
         try:
+            demo_id = demo_id_from_path(p)
+            was_done = rawfiles.already_analyzed(demo_id)
             print(pipeline.ingest(p, players=players, source=args.source, force=args.force), flush=True)
+            if not was_done:  # only demos this run processed; older ones: the Storage section's release
+                rawfiles.after_ingest(demo_id, keep_raw=getattr(args, "keep_raw", False))
         except Exception as e:  # lanjut ke demo lain, laporkan di akhir
             failed += 1
             print(f"GAGAL {p}: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
@@ -318,6 +323,8 @@ def main(argv: list[str] | None = None) -> int:
     pi.add_argument("--player", choices=sorted(PLAYERS), help="default: semua pemain target di demo")
     pi.add_argument("--source", choices=SOURCES, help="default: dari header demo (server FACEIT atau bukan)")
     pi.add_argument("--force", action="store_true", help="proses ulang meski sudah ada")
+    pi.add_argument("--keep-raw", action="store_true",
+                    help="keep the demo files this run, even with storage.delete_raw on (rawfiles.py)")
     pi.set_defaults(fn=_ingest)
 
     pz = sub.add_parser("analyze", help="redo the analysis from the stored parse tables, no demo file needed "

@@ -70,6 +70,13 @@ Modul baru `rawfiles.py`, dipanggil dari job ingest (API) dan dari CLI `ingest`.
 - **Demo yang sudah dianalisis tidak diproses lagi:**
   - upload file yang demo_id-nya sudah terkini → ditolak dengan alasan `already_analyzed`, file tidak disimpan;
   - `importer.extract_archive` sekarang melewati map yang file `.dem`-nya ada. Setelah file dihapus, arsip yang sama akan diekstrak ulang; jadi map yang demo_id-nya sudah terkini juga dilewati.
+- **Catatan implementasi 8.2 (16 Des 2026):**
+  - API modul: `rawfiles.raw_index()`, `raw_files(id)`, `can_release(meta)`, `already_analyzed(id)`, `release(demo_ids=None)`, `archive_members()`, `origin_of()`, `after_ingest()`; pengaturan `settings.load_storage()/save_storage()` (bagian `storage` di `data/settings.json`).
+  - Hook `ingest` hanya melepas demo yang **diproses di run itu**. `road-to-donk ingest` tanpa argumen menelusuri semua demo; tanpa aturan ini ia diam-diam menghapus ±29,6 GB demo lama. Demo yang sudah dianalisis sebelumnya dilepas lewat tombol Penyimpanan (8.3), sesuai rencana "pembersihan pertama".
+  - `release(demo_ids)` hanya menghapus arsip yang memuat salah satu demo itu; `release()` tanpa argumen memeriksa semua arsip.
+  - Anggota tiap arsip dicatat di `demos/pro/archives/index.json` (ditulis saat ekstraksi; arsip lama dibaca sekali lewat `list_archive`). Dari situ `origin` demo pro diketahui, juga setelah `.rar`-nya dihapus.
+  - `origin` dan `raw_bytes` ditulis sebelum menghapus, `raw_deleted_at` baru setelah semua file terhapus. File yang gagal dihapus (mis. sedang dibuka CS2) dibiarkan dan dicoba lagi di pelepasan berikutnya.
+  - Penolakan upload `already_analyzed` dikerjakan sesi 8.3 (menyentuh `api/routes/ingest.py`, `schemas.py`, dan OpenAPI), memakai `rawfiles.already_analyzed`.
 
 ### 4.3 Bagian Penyimpanan di halaman Ingest, upload `.rar`
 
