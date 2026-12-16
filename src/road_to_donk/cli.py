@@ -1,4 +1,4 @@
-"""Entry point: `road-to-donk import|ingest|report|list|coach|ai|ghost|winprob|snapshots|moments|references|dashboard`."""
+"""Entry point: `road-to-donk import|ingest|analyze|report|list|coach|ai|ghost|winprob|snapshots|moments|references|dashboard`."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def _import(args) -> int:
 
 
 def _ingest(args) -> int:
-    from road_to_donk import pipeline, store
+    from road_to_donk import pipeline
 
     paths = [Path(p) for p in args.demos] or pipeline.discover(DEMOS_DIR)
     players = [args.player] if args.player else None
@@ -32,6 +32,43 @@ def _ingest(args) -> int:
         except Exception as e:  # lanjut ke demo lain, laporkan di akhir
             failed += 1
             print(f"GAGAL {p}: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+    if not args.demos:  # everything: also the parsed demos whose file is gone and whose analysis is old
+        failed += _analyze_all(_stale_analyses(), players, force=False)
+    return _finish(failed)
+
+
+def _stale_analyses() -> list[str]:
+    from road_to_donk import store
+
+    return [m["demo_id"] for m in store.all_metas() if store.needs_analysis(m) and store.can_analyze(m)]
+
+
+def _analyze_all(demo_ids: list[str], players: list[str] | None, force: bool) -> int:
+    from road_to_donk import pipeline
+
+    failed = 0
+    for demo_id in demo_ids:
+        try:
+            print(pipeline.analyze(demo_id, players=players, force=force), flush=True)
+        except Exception as e:  # go on with the next demo, report at the end
+            failed += 1
+            print(f"GAGAL {demo_id}: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+    return failed
+
+
+def _analyze(args) -> int:
+    """Phase 8: redo the analysis from the stored parse tables (no demo file needed)."""
+    ids = args.demo or _stale_analyses()
+    if not ids:
+        print("every analysis is current (ANALYSIS_VERSION); nothing to do")
+        return 0
+    failed = _analyze_all(ids, [args.player] if args.player else None, force=args.force)
+    return _finish(failed)
+
+
+def _finish(failed: int) -> int:
+    from road_to_donk import store
+
     E, _ = store.rebuild_combined()
     print(f"data/engagements.parquet: {E.height} engagement dari "
           f"{E['demo_id'].n_unique() if E.height else 0} demo")
@@ -67,12 +104,11 @@ def _report(args) -> int:
 
 def _list(args) -> int:
     from road_to_donk import store
-    from road_to_donk.config import PIPELINE_VERSION
 
     rows = [
         {"demo_id": m["demo_id"], "source": m["source"], "map": m["map_name"].removeprefix("de_"),
          "targets": ",".join(m["targets"]), "done": ",".join(m.get("players_done", [])),
-         "version": m.get("pipeline_version"), "current": m.get("pipeline_version") == PIPELINE_VERSION}
+         "parse": store.parse_version(m), "analysis": store.analysis_version(m), "current": store.is_current(m)}
         for m in store.all_metas()
     ]
     pl.Config.set_tbl_rows(100)
@@ -283,6 +319,13 @@ def main(argv: list[str] | None = None) -> int:
     pi.add_argument("--source", choices=SOURCES, help="default: dari header demo (server FACEIT atau bukan)")
     pi.add_argument("--force", action="store_true", help="proses ulang meski sudah ada")
     pi.set_defaults(fn=_ingest)
+
+    pz = sub.add_parser("analyze", help="redo the analysis from the stored parse tables, no demo file needed "
+                                        "(default: every demo whose analysis is older than ANALYSIS_VERSION)")
+    pz.add_argument("--demo", action="append", help="demo_id; repeat for several")
+    pz.add_argument("--player", choices=sorted(PLAYERS), help="default: every target player in the demo")
+    pz.add_argument("--force", action="store_true", help="redo even a current analysis")
+    pz.set_defaults(fn=_analyze)
 
     pr = sub.add_parser("report", help="buat ulang output/ dari data/, atau review satu match")
     pr.add_argument("--match", help="demo_id (boleh awalannya), 'latest', atau 'all': tulis output/match/<demo_id>.md")

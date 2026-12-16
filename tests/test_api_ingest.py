@@ -44,8 +44,8 @@ def wait_done(client, job_id, timeout=20):
 def test_pending_and_ingest(client, demos):
     (demos / FACEIT_DEMO).write_bytes(b"x" * 10)
     p = client.get("/api/demos/pending").json()
-    assert p == [{"demo_id": "abcdef12", "name": FACEIT_DEMO, "path": f"demos/{FACEIT_DEMO}",
-                  "size_bytes": 10, "queued": False}]
+    assert p == [{"demo_id": "abcdef12", "step": "parse", "name": FACEIT_DEMO, "path": f"demos/{FACEIT_DEMO}",
+                  "size_bytes": 10, "source": "faceit", "map": None, "queued": False}]
     jobs = client.post("/api/ingest", json={"demo_ids": ["abcdef12"]}).json()
     assert len(jobs) == 1 and jobs[0]["kind"] == "ingest" and jobs[0]["label"] == FACEIT_DEMO
     assert jobs[0]["demo_id"] == "abcdef12"
@@ -55,6 +55,28 @@ def test_pending_and_ingest(client, demos):
     assert client.post("/api/ingest", json={"demo_ids": ["nope"]}).status_code == 400
     assert client.post("/api/ingest", json={}).status_code == 200  # null = all pending
     assert client.get("/api/jobs/999").status_code == 404
+
+
+def test_pending_analysis_without_a_file(tmp_path, demos, monkeypatch):
+    """A parsed demo with an old analysis is listed (no file needed) and queued as an analyze job."""
+    (demos / "pro").mkdir()
+    (demos / "pro" / "x-vs-y-m1-nuke.dem").write_bytes(b"x" * 3)
+    monkeypatch.setattr(store, "all_metas", lambda: [{
+        "demo_id": "abcdef12", "parse_version": config.PARSE_VERSION, "analysis_version": config.ANALYSIS_VERSION - 1,
+        "players_done": ["jkowi"], "targets": ["jkowi"], "source": "faceit", "map_name": "de_mirage",
+        "path": f"demos\\{FACEIT_DEMO}.zst"}])
+    jobs = JobQueue(command=lambda path: [sys.executable, "-c", f"print('ingested {path.name}')"],
+                    analyze=lambda demo_id: [sys.executable, "-c", f"print('{demo_id}: selesai (jkowi)')"])
+    with TestClient(create_app(static_dir=tmp_path / "no-build", jobs=jobs), base_url="http://127.0.0.1:8502") as c:
+        p = c.get("/api/demos/pending").json()
+        assert p == [
+            {"demo_id": "x-vs-y-m1-nuke", "step": "parse", "name": "x-vs-y-m1-nuke.dem",
+             "path": "demos/pro/x-vs-y-m1-nuke.dem", "size_bytes": 3, "source": "pro", "map": None, "queued": False},
+            {"demo_id": "abcdef12", "step": "analyze", "name": f"{FACEIT_DEMO}.zst", "path": None,
+             "size_bytes": None, "source": "faceit", "map": "mirage", "queued": False}]
+        queued = c.post("/api/ingest", json={"demo_ids": ["abcdef12"]}).json()
+        assert [(j["kind"], j["label"], j["demo_id"]) for j in queued] == [("analyze", "abcdef12", "abcdef12")]
+        assert wait_done(c, queued[0]["id"])["message"] == "abcdef12: selesai (jkowi)"
 
 
 def test_upload_saves_safely_and_queues(client, demos):

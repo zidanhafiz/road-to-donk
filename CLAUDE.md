@@ -11,7 +11,7 @@ Tool analisis demo CS2 pribadi untuk Zidan (FACEIT `jkowi`): membandingkan perma
 - `docs/plans/daily-app-plan.md`: rencana Phase 8, aplikasi harian: demo mentah dihapus setelah dianalisis (versi dipecah parse/analisis), bagian Penyimpanan, launcher tanpa terminal.
 
 ## Stack
-- Python 3.12 + uv, pytest. Entry point CLI: `road-to-donk import|ingest|list|report|coach|ai|ghost|winprob|snapshots|moments|references|preaim|dashboard` (`cli.py`); `dashboard` menjalankan aplikasi web.
+- Python 3.12 + uv, pytest. Entry point CLI: `road-to-donk import|ingest|analyze|list|report|coach|ai|ghost|winprob|snapshots|moments|references|preaim|dashboard` (`cli.py`); `dashboard` menjalankan aplikasi web.
 - awpy 3.7 (parser demo, ray-cast visibility), zstandard (demo `.dem.zst`), Polars + NumPy.
 - Penyimpanan: Parquet + `meta.json` per demo di `data/` (tanpa database).
 - Output: matplotlib (grafik 16:9) dan aplikasi web lokal: API FastAPI (`api/`, 127.0.0.1:8502) yang juga menyajikan frontend React (`web/`: Vite, React, TypeScript strict, TanStack Query, react-i18next, Recharts, lucide-react, font Inter + Rajdhani self-hosted, radar replay canvas sendiri, tampilan OBS `/obs/*`). Halaman memakai komponen dan token bersama (`web/src/ui/`, `web/src/styles/tokens.css`). Build frontend ke `src/road_to_donk/api/static/` (tidak di-commit).
@@ -23,11 +23,12 @@ Pipeline batch, semua pembaca memakai file hasilnya:
 Pembaca: `report`/`match_report`/`benchmark`/`charts` (→ `output/`), `views`/`replay` → `api/` → `web/`, `coach`, `winprob` (tabel peluang menang, `data/models/`), `moments` (momen berlabel per ronde, cache per demo), `death_cost` (kematian urut peluang menang hilang), `references`/`references_match` (rujukan pro G5, cache per match), `preaim` (peta pre-aim donk G6), `review_text` (teks review G7: kunci + parameter, kata-kata di `web/src/locales/review/`), `review_ai` (AI opsional G8, default mati; pengaturan di `data/settings.json`). Label manual (G0) di `labels/` (di-commit, `labels.py`).
 Job berat (ingest, import, sync FACEIT) lewat antrean `jobs.py`; ingest satu proses anak per demo.
 Tipe TypeScript dibuat dari spec OpenAPI (`web/src/api/openapi.json`); test gagal bila spec atau tipe tertinggal.
-Konstanta definisi ada di `config.py`. Bila definisi berubah, naikkan `PIPELINE_VERSION` supaya demo lama diproses ulang.
+Konstanta definisi ada di `config.py`. Dua versi: `ANALYSIS_VERSION` (pairs, engagement, metrik, kematian; dibuat ulang dari Parquet oleh `analyze`, tanpa file demo) dan `PARSE_VERSION` (tabel hasil parse; butuh file demo). Bila definisi berubah, naikkan versi yang sesuai supaya demo lama diproses ulang.
 
 ## Aturan
 - Jangan commit demo (`demos/`, `*.dem*`) atau `data/`. Keduanya sudah di `.gitignore`.
 - "Musuh terlihat" = ray-cast + FOV, bukan flag spotted.
+- Perubahan parse wajib aditif: kolom/tabel baru saja, jangan hapus atau ubah arti kolom yang ada (file demo dihapus setelah ingest; `tests/fixtures/parse_schema_v7.json` menjaga ini). Kode analisis memperlakukan kolom/tabel yang tidak ada sebagai "tidak diketahui".
 - Fitur konteks hanya boleh memakai info yang diketahui pemain saat itu.
 - Kerjakan bertahap, tunjukkan hasil tiap langkah, commit kecil per tugas.
 - Perubahan definisi metrik atau engagement dicatat di log keputusan `docs/roadmap.md`.

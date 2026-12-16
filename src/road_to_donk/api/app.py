@@ -27,7 +27,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from road_to_donk import views
 from road_to_donk.api.routes import ai, ingest, labels, matches, preaim, references, replay, review, stats
 from road_to_donk.api.schemas import Health
-from road_to_donk.config import PIPELINE_VERSION
+from road_to_donk import config
 from road_to_donk.jobs import JobQueue, prebuild_command
 
 LOCAL_HOSTS = ("127.0.0.1", "localhost")
@@ -78,7 +78,8 @@ def create_app(static_dir: Path = STATIC_DIR, jobs: JobQueue | None = None) -> F
 
     @app.get("/api/health", response_model=Health)
     def health() -> Health:
-        return Health(status="ok", version=app.version, pipeline_version=PIPELINE_VERSION, has_data=views.has_data())
+        return Health(status="ok", version=app.version, parse_version=config.PARSE_VERSION,
+                      analysis_version=config.ANALYSIS_VERSION, has_data=views.has_data())
 
     for module in (matches, labels, replay, review, references, ai, stats, ingest, preaim):
         app.include_router(module.router)

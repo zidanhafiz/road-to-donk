@@ -5,6 +5,9 @@ export type JobStatus = Job["status"];
 
 export const isActive = (status: JobStatus) => status === "queued" || status === "running";
 
+/** Jobs that process one demo: ingest (parse + analysis) or analyze (analysis only, from the saved data). */
+export const isDemoJob = (job: Job) => job.kind === "ingest" || job.kind === "analyze";
+
 /** Ids sort numerically: the API counts them up from 1 in submit order. */
 const byId = (a: Job, b: Job) => Number(a.id) - Number(b.id);
 

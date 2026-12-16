@@ -12,17 +12,17 @@ from road_to_donk import references_match as rm
 from road_to_donk import review_text as rt
 from road_to_donk import store
 from road_to_donk.api.schemas import MatchReferences
-from road_to_donk.config import PIPELINE_VERSION, REF_PLAYER, REFERENCES_VERSION
+from road_to_donk.config import ANALYSIS_VERSION, REF_PLAYER, REFERENCES_VERSION
 
 
-def _meta(demo_id, source, players, map_name="de_mirage", version=PIPELINE_VERSION):
+def _meta(demo_id, source, players, map_name="de_mirage", version=ANALYSIS_VERSION):
     return {"demo_id": demo_id, "source": source, "players_done": players, "map_name": map_name,
-            "pipeline_version": version, "tick_rate": 64.0}
+            "parse_version": 7, "analysis_version": version, "tick_rate": 64.0}
 
 
 def test_reference_demos_and_target_players():
     metas = [_meta("p1", "pro", [REF_PLAYER]), _meta("f1", "faceit", [REF_PLAYER]), _meta("j1", "faceit", ["jkowi"]),
-             _meta("old", "pro", [REF_PLAYER], version=PIPELINE_VERSION - 1)]
+             _meta("old", "pro", [REF_PLAYER], version=ANALYSIS_VERSION - 1)]
     assert [m["demo_id"] for m in rm.reference_metas(metas)] == ["p1", "f1"]
     assert rm.target_players(metas[2]) == ["jkowi"]
     assert rm.target_players(metas[0]) == []  # the reference player gets no cases

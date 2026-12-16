@@ -1,4 +1,5 @@
-"""Ingest satu demo: dekompresi -> parse -> visibility -> engagement -> metrik -> simpan."""
+"""Ingest one demo: decompress -> parse (needs the .dem) -> analyze: visibility -> engagement -> metrics -> store
+(from the stored parse tables only, see config.ANALYSIS_VERSION)."""
 
 from __future__ import annotations
 
@@ -10,8 +11,8 @@ import polars as pl
 import zstandard as zstd
 from awpy import VisibilityChecker
 
-from road_to_donk import store
-from road_to_donk.config import DEMOS_DIR, PIPELINE_VERSION, PLAYERS
+from road_to_donk import config, store
+from road_to_donk.config import DEMOS_DIR, PLAYERS
 from road_to_donk import deaths as deaths_mod
 from road_to_donk import snapshots
 from road_to_donk.engagement import build_engagements, label
@@ -50,46 +51,70 @@ def _checker(map_name: str) -> VisibilityChecker:
 
 def ingest(path: Path, players: list[str] | None = None, source: str | None = None,
            force: bool = False, log=print) -> str:
-    """Proses satu demo. Idempoten: pemain yang sudah selesai di versi pipeline ini dilewati.
+    """Process one demo file: parse it unless its parse tables are current, then `analyze`.
 
-    players: key di config.PLAYERS; default = semua pemain target yang ada di demo.
-    Mengembalikan status singkat untuk dicetak.
+    Idempotent: a demo whose parse and analysis are current for the wanted players is skipped.
+    players: keys of config.PLAYERS; default = every target player in the demo.
+    Returns a short status line to print (starting with "<demo_id>: ", read by jobs.py).
     """
     demo_id = demo_id_from_path(path)
     meta = None if force else store.read_meta(demo_id)
+    tables = None
+    if not (store.parse_current(meta) and (source is None or meta["source"] == source)):
+        meta, tables = _parse(path, demo_id, source, log)
+    return analyze(demo_id, players=players, meta=meta, tables=tables, force=force, log=log)
 
-    if meta and store.is_current(meta) and (source is None or meta["source"] == source):
-        wanted = players or meta["targets"]
-        missing = [p for p in wanted if p not in meta.get("players_done", [])]
-        if not missing:
-            return f"{demo_id}: dilewati (sudah diproses: {', '.join(wanted) or '-'})"
-        tables = store.read_demo_tables(demo_id)
-    else:
-        t0 = time.time()
-        # Demo tidak menyimpan tanggal; mtime .zst asli = waktu unduh (perkiraan urutan match)
-        zst = path if path.suffix == ".zst" else path.with_name(path.name + ".zst")
-        src = zst if zst.exists() else path
-        file_time = datetime.fromtimestamp(src.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
-        if path.suffix == ".zst":
-            log(f"{demo_id}: dekompresi {path.name}")
-            path = decompress(path)
-        log(f"{demo_id}: parse {path.name}")
-        pd = parse_demo(path, source=source, file_time=file_time)
-        store.write_demo_tables(demo_id, pd.tables)
-        meta = {**pd.meta(), "pipeline_version": PIPELINE_VERSION, "players_done": []}
-        store.write_meta(demo_id, meta)
-        tables = pd.tables
-        snapshots.build_for_demo(demo_id, meta=meta, tables=tables)  # Phase 7 G1, ~0.5 s per demo
-        log(f"{demo_id}: parse selesai ({time.time() - t0:.0f}s), {meta['map_name']}, "
-            f"sumber={meta['source']}, target={meta['targets']}")
-        wanted = players or meta["targets"]
-        missing = wanted
 
+def _parse(path: Path, demo_id: str, source: str | None, log) -> tuple[dict, dict[str, pl.DataFrame]]:
+    """Parse the .dem (or .dem.zst) and write the demo tables, meta.json (no analysis yet) and snapshots."""
+    t0 = time.time()
+    # A demo holds no date; the original .zst's mtime = download time (approximate match order)
+    zst = path if path.suffix == ".zst" else path.with_name(path.name + ".zst")
+    src = zst if zst.exists() else path
+    file_time = datetime.fromtimestamp(src.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
+    if path.suffix == ".zst":
+        log(f"{demo_id}: dekompresi {path.name}")
+        path = decompress(path)
+    log(f"{demo_id}: parse {path.name}")
+    pd = parse_demo(path, source=source, file_time=file_time)
+    store.write_demo_tables(demo_id, pd.tables)
+    meta = {**pd.meta(), "parse_version": config.PARSE_VERSION, "analysis_version": None, "players_done": []}
+    store.write_meta(demo_id, meta)
+    snapshots.build_for_demo(demo_id, meta=meta, tables=pd.tables)  # Phase 7 G1, ~0.5 s per demo
+    log(f"{demo_id}: parse selesai ({time.time() - t0:.0f}s), {meta['map_name']}, "
+        f"sumber={meta['source']}, target={meta['targets']}")
+    return meta, pd.tables
+
+
+def analyze(demo_id: str, players: list[str] | None = None, meta: dict | None = None,
+            tables: dict[str, pl.DataFrame] | None = None, force: bool = False, log=print) -> str:
+    """Per player visibility, engagements, metrics and deaths, from the stored parse tables only
+    (no .dem needed; config.ANALYSIS_VERSION).
+
+    An analysis from an older version is redone for every wanted player; a current one only for the
+    players it misses (all of them with force). Raises ValueError when the demo is not parsed or its
+    parse tables are older than config.MIN_PARSE_VERSION.
+    """
+    meta = meta or store.read_meta(demo_id)
+    if not meta:
+        raise ValueError(f"{demo_id}: belum di-parse (tidak ada meta.json)")
+    if not store.can_analyze(meta):
+        raise ValueError(f"{demo_id}: tabel parse versi {store.parse_version(meta)} lebih tua dari "
+                         f"MIN_PARSE_VERSION {config.MIN_PARSE_VERSION}; perlu file demo untuk di-parse ulang")
+    wanted = players or meta["targets"]
     if not wanted:
         return f"{demo_id}: tidak ada pemain target di demo ini"
-    for key in missing:
+    for key in wanted:
         if key not in meta["targets"]:
             raise ValueError(f"{key} tidak ada di demo {demo_id} (target: {meta['targets']})")
+    if not store.is_current(meta):
+        # older analysis: its players count as not done; meta is written after the first one is redone
+        meta = {**meta, "analysis_version": config.ANALYSIS_VERSION, "players_done": []}
+    done = [] if force else meta.get("players_done", [])
+    missing = [p for p in wanted if p not in done]
+    if not missing:
+        return f"{demo_id}: dilewati (sudah diproses: {', '.join(wanted)})"
+    tables = tables or store.read_demo_tables(demo_id)
 
     slots = {int(k): v for k, v in meta["slots"].items()}
     roster = {int(k): v for k, v in meta["roster"].items()}

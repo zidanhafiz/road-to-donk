@@ -113,6 +113,7 @@ uv run road-to-donk ingest                 # proses semua demo baru di demos/ (r
 uv run road-to-donk ingest demos/x.dem.zst # satu demo
 uv run road-to-donk ingest --player jkowi  # hanya satu pemain
 uv run road-to-donk ingest --force         # proses ulang
+uv run road-to-donk analyze                # analisis ulang dari data tersimpan, tanpa file demo
 uv run road-to-donk list                   # demo yang sudah diproses
 uv run road-to-donk report                 # buat ulang output/ (summary.md, CSV, PNG, konten/)
 uv run road-to-donk report --map mirage --weapon rifle --appear crosshair
@@ -148,7 +149,9 @@ output/match/<demo_id>.md  review per match (tidak masuk git)
 output/ghost/<demo_id>.md  ghost donk per match (tidak masuk git)
 ```
 
-`ingest` idempoten: demo yang sudah diproses dengan versi pipeline yang sama dilewati.
+`ingest` idempoten: demo yang sudah di-parse dan dianalisis dengan versi yang sama dilewati. Ada dua versi
+(`config.py`): `PARSE_VERSION` (butuh file demo) dan `ANALYSIS_VERSION` (dibuat ulang dari Parquet oleh
+`analyze`, jadi tetap jalan setelah file demo dihapus).
 Pemain dikenali lewat steamid (`src/road_to_donk/config.py`), jadi `donk666` di FACEIT dan
 `donk` di turnamen dihitung sebagai pemain yang sama, dengan `source` berbeda.
 
@@ -173,7 +176,8 @@ Engagement, `appear_type`, dan set `engaged` didefinisikan di docstring
 `src/road_to_donk/engagement.py`; metrik di `src/road_to_donk/metrics.py`; tag kematian di
 `src/road_to_donk/deaths.py` (ambang di `config.py`); konteks dan jarak ghost donk di
 `src/road_to_donk/ghost.py`. Perubahan
-definisi dicatat di log keputusan `docs/roadmap.md` dan menaikkan `PIPELINE_VERSION`.
+definisi dicatat di log keputusan `docs/roadmap.md` dan menaikkan `ANALYSIS_VERSION`. Perubahan parse
+menaikkan `PARSE_VERSION` dan wajib aditif (kolom/tabel baru saja).
 
 ## Test
 

@@ -1,7 +1,8 @@
 """Configuration: paths, target players, and definition constants (FOV, gap, thresholds).
 
 Changing a constant here changes the data definitions. Record the change in the decision
-log in `docs/roadmap.md` and bump PIPELINE_VERSION so older demos are ingested again.
+log in `docs/roadmap.md` and bump ANALYSIS_VERSION (or PARSE_VERSION, see below) so older
+demos are processed again.
 """
 
 from __future__ import annotations
@@ -11,9 +12,24 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-# Naikkan setiap kali definisi parse/engagement/metrik berubah.
-# Demo dengan versi lebih lama di data/ diproses ulang oleh `ingest`.
-PIPELINE_VERSION = 7  # 5: tabel economy dan bomb; 6: granat yang dibawa di ticks (konteks ghost); 7: duel facts (peek_type, saw_first, prefire)
+# Two versions, by what remaking the data needs (Phase 8, docs/plans/daily-app-plan.md 4.1).
+# Both were one PIPELINE_VERSION up to 7; meta.json files written then still say `pipeline_version`
+# and are read as both (store.read_meta).
+#
+# PARSE_VERSION: what parse_demo writes (store.DEMO_TABLES + meta.json). Remaking it needs the .dem,
+# which is deleted after ingest, so a parse change must be ADDITIVE: new columns or tables only, never
+# a removed column or a changed meaning. Analysis code and readers treat a missing column or table
+# as unknown, not as an error (a demo whose .dem is gone keeps its older parse tables).
+# History: 5 economy and bomb tables; 6 carried grenades in ticks (ghost context); 7 = the split.
+PARSE_VERSION = 7
+# The oldest parse tables the analysis code still reads. Raise it only with a non-additive parse
+# change (a decision of its own, see the plan): demos below it can only be refreshed from their .dem.
+MIN_PARSE_VERSION = 7
+# ANALYSIS_VERSION: per player pairs, seen_by, engagements, metrics, deaths (pipeline.analyze),
+# remade from the parse tables alone. Bump on every engagement/metric/death definition change;
+# `analyze` then redoes every demo, with or without its .dem.
+# History: 7 duel facts (peek_type, saw_first, prefire), enemy speed in pairs.
+ANALYSIS_VERSION = 7
 
 
 def _project_root() -> Path:
@@ -227,7 +243,7 @@ MOMENT_GREAT_WP_ADDED = 0.20  # great: kill/plant adds >= this with clean execut
 MOMENT_MISTAKE_WP_LOST = 0.10  # mistake: a death costs >= this with an avoidable cause
 MOMENT_BLUNDER_WP_LOST = 0.25  # blunder: a death costs >= this with an avoidable cause
 # slow_first_shot: first shot this long after first-seen, for an enemy that appeared near the crosshair
-# (appear_type crosshair). ~donk's 90th percentile (crosshair appearances, PIPELINE_VERSION 7 data).
+# (appear_type crosshair). ~donk's 90th percentile (crosshair appearances, ANALYSIS_VERSION 7 data).
 MOMENT_SLOW_FIRST_SHOT_MS = 600.0
 # saw_first / lost_first_sight count only with a lead of at least this many ticks: ~83% of duels start
 # on the same tick and +-1 tick is mostly head-vs-chest sampling noise (G4 data).

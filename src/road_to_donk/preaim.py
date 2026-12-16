@@ -3,7 +3,7 @@
 Where donk points his crosshair from each spot of a map while he is not in a fight, and, per
 engagement of a target player, whether the enemy came from an angle donk commonly holds from there.
 Built from stored tables only (ticks, pairs_donk, seen_by_donk, engagements, metrics, meta.json):
-a derived cache with its own PREAIM_VERSION, no PIPELINE_VERSION change. Constants in config.py.
+a derived cache with its own PREAIM_VERSION, no ANALYSIS_VERSION change. Constants in config.py.
 
 DONK SAMPLES (every demo with donk, FACEIT and pro; `source` is kept on every count)
   donk's ticks with tick % step == 0, step = round(tick_rate / PREAIM_SAMPLE_HZ), kept when donk

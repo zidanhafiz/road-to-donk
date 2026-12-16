@@ -18,7 +18,7 @@ def test_health(client):
     r = client.get("/api/health")
     assert r.status_code == 200
     body = r.json()
-    assert body["status"] == "ok" and isinstance(body["pipeline_version"], int) and "has_data" in body
+    assert body["status"] == "ok" and isinstance(body["parse_version"], int) and isinstance(body["analysis_version"], int) and "has_data" in body
 
 
 @pytest.mark.parametrize("host", ["127.0.0.1:8502", "localhost:8502", "localhost"])

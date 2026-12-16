@@ -8,13 +8,13 @@ import type { Schemas } from "../api/client";
 import { keys, useIngestMutation, usePending } from "../api/queries";
 import { useFormat } from "../i18n/useFormat";
 import styles from "../pages/Ingest.module.css";
-import { sourceOfPath } from "./files";
 import { fileSize } from "./format";
 import type { Job } from "./jobs";
 
 type Pending = Schemas["PendingDemo"];
 
-/** New demos in demos/ (not yet processed with this pipeline version), with process buttons. */
+/** New demos in demos/ (not parsed with this PARSE_VERSION) and matches to analyse again (analysis older than
+ * ANALYSIS_VERSION, redone from the saved data without a demo file), with process buttons. */
 export function PendingDemos({ onQueued }: { onQueued: (jobs: Job[]) => void }) {
   const { t } = useTranslation();
   const fmt = useFormat();
@@ -24,6 +24,7 @@ export function PendingDemos({ onQueued }: { onQueued: (jobs: Job[]) => void }) 
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
 
   const rows: Pending[] = q.data ?? [];
+  const files = rows.filter((r) => r.step === "parse").length;
   const selectable = rows.filter((r) => !r.queued);
   // a demo that left the list (processed) or got queued is no longer selected
   const selected = selectable.filter((r) => picked.has(r.demo_id)).map((r) => r.demo_id);
@@ -59,7 +60,10 @@ export function PendingDemos({ onQueued }: { onQueued: (jobs: Job[]) => void }) 
       ) : (
         <>
           <p className={styles.caption}>
-            {t("ingest.pending.count", { count: rows.length })} {t("ingest.pending.hint")}
+            {files > 0 && `${t("ingest.pending.count", { count: files })} `}
+            {rows.length > files && `${t("ingest.pending.reanalyzeCount", { count: rows.length - files })} `}
+            {t("ingest.pending.hint")}
+            {rows.length > files && ` ${t("ingest.pending.reanalyzeHint")}`}
           </p>
           <div className={styles.tableWrap}>
             <table className={styles.table}>
@@ -83,7 +87,7 @@ export function PendingDemos({ onQueued }: { onQueued: (jobs: Job[]) => void }) 
               </thead>
               <tbody>
                 {rows.map((r) => {
-                  const folder = r.path.slice(0, r.path.length - r.name.length) || "demos/";
+                  const folder = r.path ? r.path.slice(0, r.path.length - r.name.length) || "demos/" : null;
                   return (
                     <tr key={r.demo_id}>
                       <td className={styles.check}>
@@ -95,13 +99,17 @@ export function PendingDemos({ onQueued }: { onQueued: (jobs: Job[]) => void }) 
                           onChange={() => toggle(r.demo_id)}
                         />
                       </td>
-                      <td className={styles.file}>{r.name}</td>
-                      <td>{t(`ingest.source.${sourceOfPath(r.path)}`)}</td>
+                      <td className={styles.file}>{r.map ? `${r.name} · ${r.map}` : r.name}</td>
+                      <td>{t(`ingest.source.${r.source}`)}</td>
+                      <td>{folder ? <code>{folder}</code> : "—"}</td>
+                      <td className={styles.n}>{r.size_bytes != null ? fileSize(fmt, r.size_bytes) : "—"}</td>
                       <td>
-                        <code>{folder}</code>
+                        {r.queued ? (
+                          <span className={styles.pillActive}>{t("ingest.pending.queued")}</span>
+                        ) : r.step === "analyze" ? (
+                          <span className={styles.pill}>{t("ingest.pending.reanalyze")}</span>
+                        ) : null}
                       </td>
-                      <td className={styles.n}>{fileSize(fmt, r.size_bytes)}</td>
-                      <td>{r.queued ? <span className={styles.pillActive}>{t("ingest.pending.queued")}</span> : null}</td>
                     </tr>
                   );
                 })}

@@ -111,13 +111,24 @@ klik ikon (shortcut → .venv\Scripts\pythonw.exe -m road_to_donk.launcher, tanp
 | Tahap | Isi | Selesai bila |
 |---|---|---|
 | 8.0 | Rencana ini | ✅ 16 Des 2026 |
-| 8.1 | Pisah versi (4.1): `config`, baca meta lama, `store.is_current`, `pipeline.analyze`, dua daftar tunggu, job `analyze`, API pending, CLI `analyze`, test skema parse dasar | 61 demo tetap terkini tanpa diproses ulang. Test: `ANALYSIS_VERSION` dinaikkan di folder sementara → demo tanpa file mentah dianalisis ulang dari Parquet dan tetap ikut gabungan |
+| 8.1 | Pisah versi (4.1): `config`, baca meta lama, `store.is_current`, `pipeline.analyze`, dua daftar tunggu, job `analyze`, API pending, CLI `analyze`, test skema parse dasar | ✅ 16 Des 2026 (lihat "Hasil 8.1"). 61 demo tetap terkini tanpa diproses ulang. Test: `ANALYSIS_VERSION` dinaikkan di folder sementara → demo tanpa file mentah dianalisis ulang dari Parquet dan tetap ikut gabungan |
 | 8.2 | `rawfiles.py` (4.2): syarat hapus, `origin`, pengaturan `delete_raw`, hook job ingest, `ingest --keep-raw`, tolak upload `already_analyzed`, importer melewati map terkini | Test di folder sementara: ingest sukses → file mentah (dan `.rar` setelah semua map-nya) hilang, meta punya `origin`; ingest gagal → semua file tetap |
 | 8.3 | Bagian Penyimpanan + API (4.3), upload `.rar`, teks en/id, tipe OpenAPI | Zidan menghapus ±29,6 GB lewat tombol; semua halaman (match, review, replay, ghost, rujukan, review AI) tetap jalan tanpa file mentah |
 | 8.4 | Launcher (4.4): `launcher.py`, `--idle-exit`, `POST /api/ping`, `install-shortcut`, ikon, manifest PWA | Klik ikon → jendela app terbuka tanpa terminal; tutup jendela → server berhenti ±5 menit kemudian (tidak saat ingest berjalan) |
 | 8.5 | Dokumen: status di `roadmap.md`, `CLAUDE.md` (aturan versi, demo mentah, launcher), README cara pakai | |
 
 Setiap tahap: commit kecil, semua test jalan, perubahan definisi dicatat di log keputusan.
+
+## Hasil 8.1 (16 Des 2026)
+
+- `config.py`: `PARSE_VERSION = 7`, `MIN_PARSE_VERSION = 7`, `ANALYSIS_VERSION = 7`; `PIPELINE_VERSION` dihapus. Komentar di sana menjelaskan aturan aditif dan riwayat versi.
+- `store.py`: `read_meta` mengubah `pipeline_version` lama menjadi `parse_version` + `analysis_version` (file di disk ikut berubah saat meta ditulis lagi). Fungsi baru `parse_version`, `analysis_version`, `parse_current`, `can_analyze`, `needs_analysis`; `is_current` = versi analisis saja. `read_demo_tables` melewati tabel yang tidak ada.
+- `pipeline.py`: `ingest` = `_parse` (bila parse tidak terkini atau `source` beda) + `analyze`. `analyze(demo_id)` hanya membaca Parquet; analisis versi lama dikerjakan ulang untuk semua pemain, meta ditulis setelah pemain pertama selesai.
+- `jobs.py`: `pending_demos()` mengembalikan `Pending(demo_id, step, path, meta)`: `parse` untuk file demo yang belum di-parse versi ini, `analyze` untuk demo ter-parse yang analisisnya lama atau kurang pemain target (termasuk yang file demonya sudah tidak ada). Job baru `analyze` (proses anak `road-to-donk analyze --demo`), satu job aktif per demo (`demo_key`) untuk ingest dan analyze, prebuild rujukan juga setelah analyze.
+- API: `PendingDemo` punya `step`, `source`, `map`; `path` dan `size_bytes` null untuk `analyze`. `JobInfo.kind` + `analyze`. `/api/health` mengirim `parse_version` dan `analysis_version` (bukan `pipeline_version`).
+- CLI: `road-to-donk analyze [--demo ID] [--player] [--force]`; `ingest` tanpa argumen juga menganalisis ulang demo yang file-nya sudah tidak ada; `list` menampilkan kedua versi.
+- Halaman Ingest: kartu "To process"/"Perlu diproses" menampilkan baris analisis ulang (tanpa folder dan ukuran, label "re-analysis"), daftar job menampilkan job `analyze` dengan tautan review.
+- Test: `tests/test_versions.py` (meta lama, arti "terkini", `analyze` dengan langkah berat dipalsukan, skema parse v7 di semua demo `data/`, analisis ulang demo asli dari tabel v7 tanpa file demo: engagement dan kematian sama persis). Python 360 test lulus, frontend 220.
 
 ## 6. Risiko
 

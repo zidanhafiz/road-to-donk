@@ -1,7 +1,7 @@
 """Baca/tulis Parquet dan indeks demo yang sudah diproses.
 
 data/parsed/<demo_id>/
-  meta.json                     info demo + pipeline_version + pemain yang selesai
+  meta.json                     info demo + parse_version + analysis_version + pemain yang selesai
   rounds|kills|damages|shots|smokes|blinds|ticks|economy|bomb.parquet   tabel tingkat demo
   pairs_<player>.parquet        visibility per tick (mahal: ray-cast)
   engagements_<player>.parquet
@@ -21,7 +21,8 @@ from pathlib import Path
 
 import polars as pl
 
-from road_to_donk.config import DATA_DIR, PARSED_DIR, PIPELINE_VERSION
+from road_to_donk import config
+from road_to_donk.config import DATA_DIR, PARSED_DIR
 
 DEMO_TABLES = ("rounds", "kills", "damages", "shots", "smokes", "blinds", "ticks", "economy", "bomb")
 
@@ -32,7 +33,17 @@ def demo_dir(demo_id: str) -> Path:
 
 def read_meta(demo_id: str) -> dict | None:
     f = demo_dir(demo_id) / "meta.json"
-    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+    return normalize_meta(json.loads(f.read_text(encoding="utf-8"))) if f.exists() else None
+
+
+def normalize_meta(meta: dict) -> dict:
+    """A meta.json from before the version split: its `pipeline_version` covered parse and analysis
+    (config.py), so it becomes both. The next write_meta stores the new keys."""
+    if "pipeline_version" in meta:
+        v = meta.pop("pipeline_version")
+        meta.setdefault("parse_version", v)
+        meta.setdefault("analysis_version", v)
+    return meta
 
 
 def write_meta(demo_id: str, meta: dict) -> None:
@@ -41,8 +52,35 @@ def write_meta(demo_id: str, meta: dict) -> None:
     f.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
+def parse_version(meta: dict | None) -> int | None:
+    return None if not meta else meta.get("parse_version", meta.get("pipeline_version"))
+
+
+def analysis_version(meta: dict | None) -> int | None:
+    return None if not meta else meta.get("analysis_version", meta.get("pipeline_version"))
+
+
 def is_current(meta: dict | None) -> bool:
-    return bool(meta) and meta.get("pipeline_version") == PIPELINE_VERSION
+    """The demo's analysis is from this code, so it counts everywhere (combined tables, ghost, references,
+    moments). Its parse version does not matter: a demo whose .dem is gone keeps older parse tables."""
+    return bool(meta) and analysis_version(meta) == config.ANALYSIS_VERSION
+
+
+def parse_current(meta: dict | None) -> bool:
+    return bool(meta) and parse_version(meta) == config.PARSE_VERSION
+
+
+def can_analyze(meta: dict | None) -> bool:
+    """Its parse tables are new enough for pipeline.analyze, without the .dem."""
+    v = parse_version(meta)
+    return v is not None and v >= config.MIN_PARSE_VERSION
+
+
+def needs_analysis(meta: dict | None) -> bool:
+    """Parsed, but the analysis is from an older version or misses a target player."""
+    if not meta:
+        return False
+    return not is_current(meta) or bool(set(meta.get("targets", [])) - set(meta.get("players_done", [])))
 
 
 def player_done(meta: dict | None, player: str) -> bool:
@@ -57,8 +95,10 @@ def write_demo_tables(demo_id: str, tables: dict[str, pl.DataFrame]) -> None:
 
 
 def read_demo_tables(demo_id: str, names=DEMO_TABLES) -> dict[str, pl.DataFrame]:
+    """The demo's parse tables. A table added by a later PARSE_VERSION is absent from a demo parsed
+    before it (its .dem may be gone): it is left out of the dict, never an error."""
     d = demo_dir(demo_id)
-    return {n: pl.read_parquet(d / f"{n}.parquet") for n in names}
+    return {n: pl.read_parquet(d / f"{n}.parquet") for n in names if (d / f"{n}.parquet").exists()}
 
 
 def write_player_table(demo_id: str, name: str, player: str, df: pl.DataFrame) -> None:

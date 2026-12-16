@@ -11,8 +11,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from road_to_donk import config, faceit
 from road_to_donk.api.deps import not_found
 from road_to_donk.api.schemas import IngestRequest, JobInfo, PendingDemo, UploadResult
-from road_to_donk.jobs import JobQueue, pending_demos
-from road_to_donk.parse import demo_id_from_path
+from road_to_donk.jobs import JobQueue, Pending, demo_key, pending_demos
 
 router = APIRouter(prefix="/api", tags=["ingest"])
 
@@ -26,13 +25,23 @@ def jobs(request: Request) -> JobQueue:
 
 @router.get("/demos/pending", response_model=list[PendingDemo])
 def pending(request: Request):
+    """Demo files to parse, then parsed demos to analyze again (no file needed): see jobs.pending_demos."""
     queued = jobs(request).active_keys()
-    out = []
-    for p in pending_demos():
-        demo_id = demo_id_from_path(p)
-        out.append({"demo_id": demo_id, "name": p.name, "path": _shown(p),
-                    "size_bytes": p.stat().st_size, "queued": f"ingest:{demo_id}" in queued})
-    return out
+    return [_pending_row(x) | {"queued": demo_key(x.demo_id) in queued} for x in pending_demos()]
+
+
+def _pending_row(x: Pending) -> dict:
+    if x.step == "parse":
+        return {"demo_id": x.demo_id, "step": x.step, "name": x.path.name, "path": _shown(x.path),
+                "size_bytes": x.path.stat().st_size, "source": _source_of(x.path)}
+    m = x.meta or {}
+    return {"demo_id": x.demo_id, "step": x.step, "name": Path(m.get("path", x.demo_id)).name, "path": None,
+            "size_bytes": None, "source": m.get("source", "faceit"), "map": m.get("map_name", "").removeprefix("de_")}
+
+
+def _source_of(p: Path) -> str:
+    """Before parsing: tournament demos live in demos/pro/ (the upload and import put them there)."""
+    return "pro" if p.is_relative_to(config.DEMOS_DIR / "pro") else "faceit"
 
 
 def _shown(p: Path) -> str:
@@ -41,12 +50,12 @@ def _shown(p: Path) -> str:
 
 @router.post("/ingest", response_model=list[JobInfo])
 def ingest(body: IngestRequest, request: Request):
-    """Queue pending demos for ingest, one child process per demo, one at a time."""
-    by_id = {demo_id_from_path(p): p for p in pending_demos()}
+    """Queue pending demos (parse + analyze, or analyze only), one child process per demo, one at a time."""
+    by_id = {x.demo_id: x for x in pending_demos()}
     ids = list(by_id) if body.demo_ids is None else body.demo_ids
     if unknown := [i for i in ids if i not in by_id]:
         raise HTTPException(status_code=400, detail=f"not pending: {unknown}")
-    return [jobs(request).ingest(by_id[i]).public() for i in ids]
+    return [jobs(request).process(by_id[i]).public() for i in ids]
 
 
 @router.post("/demos/upload", response_model=UploadResult)

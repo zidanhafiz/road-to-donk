@@ -117,15 +117,51 @@ def test_stop_ends_running_child():
     assert job.status == "failed" and job.message == "server stopped" and time.monotonic() - t < 10
 
 
-def test_pending_demos_skips_current_ones(tmp_path, monkeypatch):
+def _meta(demo_id, parse=None, analysis=None, done=("jkowi",), targets=("jkowi",)):
+    return {"demo_id": demo_id, "parse_version": config.PARSE_VERSION if parse is None else parse,
+            "analysis_version": config.ANALYSIS_VERSION if analysis is None else analysis,
+            "players_done": list(done), "targets": list(targets)}
+
+
+def test_pending_demos_parse_then_analyze(tmp_path, monkeypatch):
     (tmp_path / "pro").mkdir()
     for name in ["1-aaaaaaaa-0000-0000-0000-000000000000-1-1.dem", "1-bbbbbbbb-0000-0000-0000-000000000000-1-1.dem",
-                 "pro/team-a-vs-team-b-m1-mirage.dem.zst"]:
+                 "1-cccccccc-0000-0000-0000-000000000000-1-1.dem.zst", "pro/team-a-vs-team-b-m1-mirage.dem.zst"]:
         (tmp_path / name).write_bytes(b"x")
     monkeypatch.setattr(config, "DEMOS_DIR", tmp_path)
     monkeypatch.setattr(store, "all_metas", lambda: [
-        {"demo_id": "aaaaaaaa", "pipeline_version": config.PIPELINE_VERSION},
-        {"demo_id": "bbbbbbbb", "pipeline_version": config.PIPELINE_VERSION - 1},  # old: process again
+        _meta("aaaaaaaa"),  # current: nothing to do
+        _meta("bbbbbbbb", parse=config.PARSE_VERSION - 1),  # old parse, file here: parse again
+        _meta("cccccccc", analysis=config.ANALYSIS_VERSION - 1),  # file here, but parse is current: analyze only
+        _meta("dddddddd", analysis=config.ANALYSIS_VERSION - 1),  # file gone: analyze from the stored tables
+        _meta("eeeeeeee", done=()),  # current version, target player missing
+        _meta("ffffffff", done=("jkowi",), targets=("jkowi", "donk")),
+        _meta("gggggggg", parse=config.MIN_PARSE_VERSION - 1, analysis=config.ANALYSIS_VERSION - 1),  # too old, no file
+        # meta.json files from before the split: `pipeline_version` is both versions
+        {"demo_id": "hhhhhhhh", "pipeline_version": config.MIN_PARSE_VERSION,
+         "players_done": ["jkowi"], "targets": ["jkowi", "donk"]},
+        {"demo_id": "iiiiiiii", "pipeline_version": config.MIN_PARSE_VERSION - 1,  # parse too old, no file
+         "players_done": ["jkowi"], "targets": ["jkowi"]},
     ])
-    assert sorted(p.name for p in jobs.pending_demos()) == [
-        "1-bbbbbbbb-0000-0000-0000-000000000000-1-1.dem", "team-a-vs-team-b-m1-mirage.dem.zst"]
+    got = {(p.demo_id, p.step, p.path.name if p.path else None) for p in jobs.pending_demos()}
+    assert got == {
+        ("bbbbbbbb", "parse", "1-bbbbbbbb-0000-0000-0000-000000000000-1-1.dem"),
+        ("team-a-vs-team-b-m1-mirage", "parse", "team-a-vs-team-b-m1-mirage.dem.zst"),  # never parsed
+        ("cccccccc", "analyze", None), ("dddddddd", "analyze", None), ("eeeeeeee", "analyze", None),
+        ("ffffffff", "analyze", None), ("hhhhhhhh", "analyze", None),
+    }
+
+
+def test_analyze_job_runs_child_and_shares_the_demo_key(stopper):
+    seen = []
+    q = JobQueue(command=py("import time; time.sleep(0.5)"),
+                 analyze=lambda demo_id: seen.append(demo_id) or [sys.executable, "-c", f"print('{demo_id}: selesai (jkowi)')"])
+    stopper(q)
+    a = q.analyze("abcdef12")
+    assert q.analyze("abcdef12") is a  # one active job per demo
+    job = wait(a)
+    assert job.status == "done" and job.message == "abcdef12: selesai (jkowi)" and seen == ["abcdef12"]
+    assert job.public()["kind"] == "analyze" and job.label == "abcdef12" and job.demo_id == "abcdef12"
+    b = q.ingest(Path("demos/1-bbbbbbbb-0000-0000-0000-000000000000-1-1.dem"))
+    assert q.analyze("bbbbbbbb") is b  # an ingest of the same demo is already queued or running
+    wait(b)

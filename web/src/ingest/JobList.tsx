@@ -7,7 +7,7 @@ import { useMatches } from "../api/queries";
 import { useFormat } from "../i18n/useFormat";
 import styles from "../pages/Ingest.module.css";
 import { clockTime } from "./format";
-import { type Job, elapsedSeconds, groupJobs } from "./jobs";
+import { type Job, elapsedSeconds, groupJobs, isDemoJob } from "./jobs";
 import { useNow } from "./useJobWatch";
 
 const PILL: Record<Job["status"], string> = {
@@ -20,10 +20,10 @@ const PILL: Record<Job["status"], string> = {
 /** Status icon next to the status word (the word carries the meaning). */
 const PILL_ICON: Record<Job["status"], LucideIcon> = { queued: Clock, running: LoaderCircle, done: CircleCheck, failed: CircleX };
 
-/** After a successful ingest: a link to the match review, or why there is none. */
+/** After a successful ingest or re-analysis: a link to the match review, or why there is none. */
 function IngestResult({ job, matchIds }: { job: Job; matchIds: ReadonlySet<string> | undefined }) {
   const { t } = useTranslation();
-  if (job.kind !== "ingest" || job.status !== "done" || !job.demo_id || !matchIds) return null;
+  if (!isDemoJob(job) || job.status !== "done" || !job.demo_id || !matchIds) return null;
   return matchIds.has(job.demo_id) ? (
     <Link className={styles.reviewLink} to={`/match/${encodeURIComponent(job.demo_id)}`}>
       {t("ingest.jobs.openReview")}
@@ -52,8 +52,8 @@ function JobRow({ job, now, matchIds }: { job: Job; now: number; matchIds: Reado
           {t(`ingest.status.${job.status}`)}
         </span>
         <span className={styles.kind}>{t(`ingest.kind.${job.kind}`)}</span>
-        {/* import and FACEIT sync labels only repeat the kind, in English: the file name is what matters */}
-        {job.kind === "ingest" && <span className={styles.file}>{job.label}</span>}
+        {/* import and FACEIT sync labels only repeat the kind, in English: the file name (ingest) or demo id (analyze) is what matters */}
+        {isDemoJob(job) && <span className={styles.file}>{job.label}</span>}
         <span className={styles.muted}>
           {when}
           {seconds != null && ` · ${t("ingest.jobs.seconds", { seconds: fmt.number(seconds) })}`}
@@ -66,7 +66,9 @@ function JobRow({ job, now, matchIds }: { job: Job; now: number; matchIds: Reado
           <code>{job.message}</code>
         </p>
       )}
-      {failed && job.kind === "ingest" && <p className={styles.muted}>{t("ingest.jobs.failedHint")}</p>}
+      {failed && isDemoJob(job) && (
+        <p className={styles.muted}>{t(job.kind === "analyze" ? "ingest.jobs.failedHintAnalyze" : "ingest.jobs.failedHint")}</p>
+      )}
       {job.log.length > 0 && (
         <details className={styles.log} open={job.status === "running" || failed}>
           <summary>{t("ingest.jobs.log", { count: job.log.length })}</summary>

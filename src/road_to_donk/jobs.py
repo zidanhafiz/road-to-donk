@@ -1,4 +1,4 @@
-"""Background jobs for the API: ingest (one child process per demo), .rar import, FACEIT sync.
+"""Background jobs for the API: ingest and analyze (one child process per demo), .rar import, FACEIT sync.
 
 One worker thread runs the jobs one at a time, in the order they were submitted:
 - ingests never overlap: a parse peaks at 3-6 GB RAM, inside the child process, and that memory
@@ -6,8 +6,14 @@ One worker thread runs the jobs one at a time, in the order they were submitted:
 - nothing else rewrites the combined tables (data/*.parquet) while an ingest does.
 State lives in memory only; a server restart forgets finished jobs (the data itself is on disk).
 
+PENDING DEMOS (pending_demos, Phase 8 8.1)
+  parse:   a demo file under demos/ whose demo is not parsed with config.PARSE_VERSION -> `ingest` job;
+  analyze: a parsed demo whose analysis is older than config.ANALYSIS_VERSION or misses a target
+           player -> `analyze` job, from the stored tables: works without the demo file.
+  A parsed demo older than config.MIN_PARSE_VERSION whose file is gone is in neither list.
+
 REFERENCES PREBUILD (Phase 7 G9b/G10c, optional: `prebuild`)
-  After an ingest job succeeds and no other ingest is queued, the references cache of EVERY match of a
+  After an ingest or analyze job succeeds and no other one is queued, the references cache of EVERY match of a
   target player (other than donk) whose cache is stale is built in one child process (`road-to-donk
   references`, prebuild_command), so no review or replay page has to wait for it. Every match, not only
   the new demos: every ingest rebuilds the win probability table, which makes every references cache
@@ -29,6 +35,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Literal
 
 from road_to_donk import config, faceit, importer, pipeline, store
 from road_to_donk.parse import demo_id_from_path
@@ -36,6 +43,7 @@ from road_to_donk.parse import demo_id_from_path
 LOG_LINES = 200  # kept per job
 INGEST_TIMEOUT_S = 30 * 60
 ACTIVE = ("queued", "running")
+DEMO_KINDS = ("ingest", "analyze")  # jobs that process one demo, one child process each
 
 
 def now() -> str:
@@ -49,11 +57,11 @@ class JobFailed(Exception):
 @dataclass
 class Job:
     id: str
-    kind: str  # ingest | import | faceit_sync
+    kind: str  # ingest | analyze | import | faceit_sync
     label: str  # demo file name, or what the job does
     run: Callable[[Job], str | None] = field(repr=False)
     key: str | None = None  # an active job with the same key is not submitted twice
-    demo_id: str | None = None  # ingest jobs: the demo being processed
+    demo_id: str | None = None  # ingest and analyze jobs: the demo being processed
     status: str = "queued"  # queued | running | done | failed
     created_at: str = field(default_factory=now)
     started_at: str | None = None
@@ -71,6 +79,15 @@ def ingest_command(path: Path) -> list[str]:
     return [sys.executable, "-m", "road_to_donk.cli", "ingest", str(path)]
 
 
+def analyze_command(demo_id: str) -> list[str]:
+    return [sys.executable, "-m", "road_to_donk.cli", "analyze", "--demo", demo_id]
+
+
+def demo_key(demo_id: str) -> str:
+    """One active ingest or analyze job per demo."""
+    return f"demo:{demo_id}"
+
+
 def references_command(demo_ids: list[str] | None = None) -> list[str]:
     """Child process that builds the references cache of these demos, or (None) of every target-player
     match whose cache is stale."""
@@ -82,17 +99,36 @@ def prebuild_command(new_demo_ids: list[str]) -> list[str]:
     return references_command(None)
 
 
-def pending_demos() -> list[Path]:
-    """Demos under demos/ not yet processed with the current PIPELINE_VERSION."""
-    done = {m["demo_id"] for m in store.all_metas() if m.get("pipeline_version") == config.PIPELINE_VERSION}
-    return [p for p in pipeline.discover(config.DEMOS_DIR) if demo_id_from_path(p) not in done]
+@dataclass(frozen=True)
+class Pending:
+    demo_id: str
+    step: Literal["parse", "analyze"]
+    path: Path | None = None  # parse: the demo file
+    meta: dict | None = field(default=None, compare=False)  # analyze: the demo's meta.json
+
+
+def pending_demos() -> list[Pending]:
+    """What `ingest`/`analyze` would do now (module docstring): files to parse first, then analyses."""
+    metas = {m["demo_id"]: m for m in store.all_metas()}
+    out, files = [], set()
+    for p in pipeline.discover(config.DEMOS_DIR):
+        demo_id = demo_id_from_path(p)
+        files.add(demo_id)
+        if not store.parse_current(metas.get(demo_id)):
+            out.append(Pending(demo_id, "parse", path=p))
+    parsed = {x.demo_id for x in out}
+    out += [Pending(i, "analyze", meta=m) for i, m in metas.items()
+            if i not in parsed and store.needs_analysis(m) and store.can_analyze(m)]
+    return out
 
 
 class JobQueue:
     def __init__(self, command: Callable[[Path], list[str]] = ingest_command, timeout_s: float = INGEST_TIMEOUT_S,
                  prebuild: Callable[[list[str]], list[str]] | None = None,
-                 prebuild_timeout_s: float = config.REF_PREBUILD_TIMEOUT_S):
+                 prebuild_timeout_s: float = config.REF_PREBUILD_TIMEOUT_S,
+                 analyze: Callable[[str], list[str]] = analyze_command):
         self._command = command
+        self._analyze_command = analyze
         self._timeout_s = timeout_s
         self._prebuild = prebuild  # None: no references prebuild (tests); the app passes prebuild_command
         self._prebuild_timeout_s = prebuild_timeout_s
@@ -133,12 +169,24 @@ class JobQueue:
             self._after_ingest(job, demo_id)
             return result
 
-        return self.submit("ingest", path.name, run, key=f"ingest:{demo_id}", demo_id=demo_id)
+        return self.submit("ingest", path.name, run, key=demo_key(demo_id), demo_id=demo_id)
+
+    def analyze(self, demo_id: str) -> Job:
+        def run(job: Job) -> str | None:
+            last = self._run_process(job, self._analyze_command(demo_id))
+            result = next((ln for ln in reversed(job.log) if ln.startswith(f"{demo_id}: ")), last)
+            self._after_ingest(job, demo_id)
+            return result
+
+        return self.submit("analyze", demo_id, run, key=demo_key(demo_id), demo_id=demo_id)
+
+    def process(self, item: Pending) -> Job:
+        return self.ingest(item.path) if item.step == "parse" else self.analyze(item.demo_id)
 
     def import_archives(self) -> Job:
         def run(job: Job) -> str:
             created = importer.import_new(config.DEMOS_DIR, log=job.log.append)
-            queued = [self.ingest(p) for p in pending_demos()]
+            queued = [self.process(p) for p in pending_demos()]
             return f"{len(created)} demos extracted, {len(queued)} ingest jobs queued"
         return self.submit("import", "import .rar archives", run, key="import")
 
@@ -151,13 +199,13 @@ class JobQueue:
         return self.submit("faceit_sync", "FACEIT sync", run, key="faceit_sync")
 
     def _after_ingest(self, job: Job, demo_id: str) -> None:
-        """References prebuild (module docstring): once the queue holds no other ingest."""
+        """References prebuild (module docstring): once the queue holds no other ingest or analyze job."""
         if self._prebuild is None:
             return
         if demo_id not in self._prebuild_ids:
             self._prebuild_ids.append(demo_id)
         with self._lock:
-            more = any(j.kind == "ingest" and j.status == "queued" for j in self._jobs.values())
+            more = any(j.kind in DEMO_KINDS and j.status == "queued" for j in self._jobs.values())
         if more or self._stopping:
             return
         ids, self._prebuild_ids = self._prebuild_ids, []

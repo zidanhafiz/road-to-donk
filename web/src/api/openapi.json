@@ -2372,12 +2372,18 @@
       },
       "Health": {
         "properties": {
+          "analysis_version": {
+            "description": "config.ANALYSIS_VERSION",
+            "title": "Analysis Version",
+            "type": "integer"
+          },
           "has_data": {
             "title": "Has Data",
             "type": "boolean"
           },
-          "pipeline_version": {
-            "title": "Pipeline Version",
+          "parse_version": {
+            "description": "config.PARSE_VERSION",
+            "title": "Parse Version",
             "type": "integer"
           },
           "status": {
@@ -2392,7 +2398,8 @@
         "required": [
           "status",
           "version",
-          "pipeline_version",
+          "parse_version",
+          "analysis_version",
           "has_data"
         ],
         "title": "Health",
@@ -2434,7 +2441,7 @@
                 "type": "null"
               }
             ],
-            "description": "ingest jobs: the demo's id (its review is /match/<demo_id>)",
+            "description": "ingest and analyze jobs: the demo's id (its review is /match/<demo_id>)",
             "title": "Demo Id"
           },
           "finished_at": {
@@ -2455,6 +2462,7 @@
           "kind": {
             "enum": [
               "ingest",
+              "analyze",
               "import",
               "faceit_sync"
             ],
@@ -2462,6 +2470,7 @@
             "type": "string"
           },
           "label": {
+            "description": "ingest: the demo file name; analyze: the demo id",
             "title": "Label",
             "type": "string"
           },
@@ -3255,30 +3264,77 @@
             "title": "Demo Id",
             "type": "string"
           },
+          "map": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "analyze: the map without de_; parse: null (known after parsing)",
+            "title": "Map"
+          },
           "name": {
+            "description": "the demo file name (analyze: as it was when parsed)",
             "title": "Name",
             "type": "string"
           },
           "path": {
-            "description": "relative to the project folder, e.g. demos/pro/x.dem",
-            "title": "Path",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "parse: relative to the project folder, e.g. demos/pro/x.dem; analyze: null",
+            "title": "Path"
           },
           "queued": {
-            "description": "an ingest job for it is queued or running",
+            "description": "an ingest or analyze job for it is queued or running",
             "title": "Queued",
             "type": "boolean"
           },
           "size_bytes": {
-            "title": "Size Bytes",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "parse: the file size; analyze: null",
+            "title": "Size Bytes"
+          },
+          "source": {
+            "enum": [
+              "faceit",
+              "pro"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "step": {
+            "description": "parse: a demo file to ingest; analyze: a parsed demo whose analysis is out of date, redone from the stored tables (no demo file needed)",
+            "enum": [
+              "parse",
+              "analyze"
+            ],
+            "title": "Step",
+            "type": "string"
           }
         },
         "required": [
           "demo_id",
+          "step",
           "name",
           "path",
           "size_bytes",
+          "source",
           "queued"
         ],
         "title": "PendingDemo",
@@ -6314,6 +6370,7 @@
     },
     "/api/demos/pending": {
       "get": {
+        "description": "Demo files to parse, then parsed demos to analyze again (no file needed): see jobs.pending_demos.",
         "operationId": "pending_api_demos_pending_get",
         "responses": {
           "200": {
@@ -6463,7 +6520,7 @@
     },
     "/api/ingest": {
       "post": {
-        "description": "Queue pending demos for ingest, one child process per demo, one at a time.",
+        "description": "Queue pending demos (parse + analyze, or analyze only), one child process per demo, one at a time.",
         "operationId": "ingest_api_ingest_post",
         "requestBody": {
           "content": {

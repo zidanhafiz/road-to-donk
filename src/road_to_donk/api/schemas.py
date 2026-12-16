@@ -26,7 +26,8 @@ TagPct = dict[str, float | None]  # death tag -> % of deaths by enemies
 class Health(BaseModel):
     status: str
     version: str
-    pipeline_version: int
+    parse_version: int = Field(description="config.PARSE_VERSION")
+    analysis_version: int = Field(description="config.ANALYSIS_VERSION")
     has_data: bool
 
 
@@ -600,9 +601,9 @@ JobStatus = Literal["queued", "running", "done", "failed"]
 
 class JobInfo(BaseModel):
     id: str
-    kind: Literal["ingest", "import", "faceit_sync"]
-    label: str
-    demo_id: str | None = Field(None, description="ingest jobs: the demo's id (its review is /match/<demo_id>)")
+    kind: Literal["ingest", "analyze", "import", "faceit_sync"]
+    label: str = Field(description="ingest: the demo file name; analyze: the demo id")
+    demo_id: str | None = Field(None, description="ingest and analyze jobs: the demo's id (its review is /match/<demo_id>)")
     status: JobStatus
     created_at: str
     started_at: str | None
@@ -613,10 +614,15 @@ class JobInfo(BaseModel):
 
 class PendingDemo(BaseModel):
     demo_id: str
-    name: str
-    path: str = Field(description="relative to the project folder, e.g. demos/pro/x.dem")
-    size_bytes: int
-    queued: bool = Field(description="an ingest job for it is queued or running")
+    step: Literal["parse", "analyze"] = Field(
+        description="parse: a demo file to ingest; analyze: a parsed demo whose analysis is out of date, "
+                    "redone from the stored tables (no demo file needed)")
+    name: str = Field(description="the demo file name (analyze: as it was when parsed)")
+    path: str | None = Field(description="parse: relative to the project folder, e.g. demos/pro/x.dem; analyze: null")
+    size_bytes: int | None = Field(description="parse: the file size; analyze: null")
+    source: Literal["faceit", "pro"]
+    map: str | None = Field(None, description="analyze: the map without de_; parse: null (known after parsing)")
+    queued: bool = Field(description="an ingest or analyze job for it is queued or running")
 
 
 class IngestRequest(BaseModel):
