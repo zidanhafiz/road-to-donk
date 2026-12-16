@@ -29,7 +29,8 @@ function SkippedList({ items }: { items: Refused[] }) {
   );
 }
 
-/** Upload .dem / .dem.zst files into demos/ (or demos/pro/); the API saves them and queues their ingest. */
+/** Upload .dem / .dem.zst files into demos/ (or demos/pro/) and HLTV .rar archives (imported into demos/pro/);
+ * the API saves them and queues their ingest or import. */
 export function UploadDemos({ onQueued }: { onQueued: (jobs: Job[]) => void }) {
   const { t } = useTranslation();
   const fmt = useFormat();
@@ -67,7 +68,7 @@ export function UploadDemos({ onQueued }: { onQueued: (jobs: Job[]) => void }) {
       <div className={files.length ? `${styles.dropzone} ${styles.dropzoneFull}` : styles.dropzone}>
         <CloudUpload size={28} aria-hidden />
         <span className={styles.dropText}>{files.length ? t("ingest.upload.picked", { count: files.length }) : t("ingest.upload.drop")}</span>
-        <span className={styles.muted}>.dem · .dem.zst</span>
+        <span className={styles.muted}>.dem · .dem.zst · .rar</span>
         <input
           ref={input}
           type="file"

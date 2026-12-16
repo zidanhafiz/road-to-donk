@@ -281,7 +281,7 @@
     "kind": { "ingest": "Ingest", "analyze": "Analisis ulang", "import": "Import arsip", "faceit_sync": "Sync FACEIT" },
     "upload": {
       "title": "Unggah demo",
-      "hint": "File .dem atau .dem.zst, maks. 2 GB per file. File yang sudah ada tidak pernah ditimpa; demo yang tersimpan langsung diproses.",
+      "hint": "File .dem, .dem.zst, atau .rar HLTV, maks. 2 GB per file. File yang sudah ada tidak pernah ditimpa dan demo yang sudah dianalisis dilewati; demo yang tersimpan langsung diproses, arsip di-import dulu.",
       "pick": "File demo",
       "drop": "Letakkan file demo di sini, atau klik untuk memilih",
       "picked": "File dipilih: {{count}}",
@@ -293,14 +293,39 @@
       "skipped": "Dilewati: {{count}}"
     },
     "skip": {
-      "bad_name": "bukan file .dem atau .dem.zst",
+      "bad_name": "bukan file .dem, .dem.zst, atau .rar",
       "exists": "file dengan nama ini sudah ada",
-      "too_large": "lebih dari 2 GB"
+      "too_large": "lebih dari 2 GB",
+      "already_analyzed": "sudah dianalisis (filenya dihapus setelah analisis)"
     },
     "archive": {
       "title": "Arsip turnamen (.rar)",
-      "hint": "Taruh arsip .rar dari HLTV di demos/. Import mengekstraknya ke demos/pro/, memindahkan tiap arsip ke demos/pro/archives/, lalu memproses demo barunya.",
+      "hint": "Taruh arsip .rar dari HLTV di demos/ (atau unggah di atas). Import mengekstraknya ke demos/pro/, memindahkan tiap arsip ke demos/pro/archives/, lalu memproses demo barunya.",
       "run": "Import arsip"
+    },
+    "storage": {
+      "title": "Penyimpanan",
+      "hint": "Setelah demo dianalisis, yang dibutuhkan hanya hasilnya (sekitar 24 MB per match); file demonya sendiri (170–450 MB) boleh dihapus.",
+      "releasable": "File demo yang sudah dianalisis",
+      "kept": "File demo yang belum dianalisis",
+      "archives": "Arsip turnamen (.rar)",
+      "parsed": "Data analisis (data/parsed/)",
+      "group": "{{count}} demo · {{size}}",
+      "archiveGroup": "{{count}} · {{size}} ({{releasable}} sudah dianalisis semua)",
+      "deleteRaw": "Hapus file demo otomatis setelah analisis berhasil",
+      "deleteRawOn": "File demo baru dihapus begitu analisisnya berhasil. Ingest yang gagal atau dihentikan tidak menghapus apa pun.",
+      "deleteRawOff": "File demo disimpan; hapus di sini bila butuh ruang.",
+      "release": "Hapus file demo yang sudah dianalisis ({{size}})",
+      "confirm": "Hapus permanen file {{demos}} demo yang sudah dianalisis dan {{archives}} arsip ({{size}})? File tidak masuk Recycle Bin.",
+      "confirmKeep": "Match, review, replay, ghost donk, dan rujukan tetap jalan dari data analisis. Demo FACEIT bisa diunduh lagi dari match room selama sekitar 60 hari; arsip HLTV tetap tersedia.",
+      "confirmYes": "Ya, hapus",
+      "cancel": "Batal",
+      "busy": "Bisa dipakai setelah job yang berjalan selesai.",
+      "freed": "{{size}} dibebaskan ({{count}} demo dan arsip).",
+      "needsDemo": "Perlu demo lagi untuk detail baru: {{count}}",
+      "needsDemoHint": "Demo ini di-parse oleh versi lama dan filenya sudah tidak ada. Demo tetap dihitung di semua fitur; unggah lagi hanya untuk menambah detail baru.",
+      "unusable": "tidak ikut statistik sampai diunggah lagi",
+      "origin": { "faceit": "Match room FACEIT", "archive": "Arsip HLTV {{name}}", "file": "file {{name}}", "unknown": "asalnya tidak tercatat" }
     },
     "faceit": {
       "title": "FACEIT",

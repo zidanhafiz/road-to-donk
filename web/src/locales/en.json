@@ -281,7 +281,7 @@
     "kind": { "ingest": "Ingest", "analyze": "Re-analysis", "import": "Archive import", "faceit_sync": "FACEIT sync" },
     "upload": {
       "title": "Upload demos",
-      "hint": ".dem or .dem.zst files, up to 2 GB each. Existing files are never overwritten; saved demos are processed right away.",
+      "hint": ".dem, .dem.zst or HLTV .rar files, up to 2 GB each. Existing files are never overwritten and demos already analyzed are skipped; saved demos are processed right away, archives are imported first.",
       "pick": "Demo files",
       "drop": "Drop demo files here, or click to choose",
       "picked": "Files chosen: {{count}}",
@@ -293,14 +293,39 @@
       "skipped": "Skipped: {{count}}"
     },
     "skip": {
-      "bad_name": "not a .dem or .dem.zst file",
+      "bad_name": "not a .dem, .dem.zst or .rar file",
       "exists": "a file with this name is already there",
-      "too_large": "larger than 2 GB"
+      "too_large": "larger than 2 GB",
+      "already_analyzed": "already analyzed (its file was deleted after the analysis)"
     },
     "archive": {
       "title": "Tournament archives (.rar)",
-      "hint": "Put HLTV .rar archives in demos/. Import extracts them into demos/pro/, moves each archive to demos/pro/archives/, then processes the new demos.",
+      "hint": "Put HLTV .rar archives in demos/ (or upload them above). Import extracts them into demos/pro/, moves each archive to demos/pro/archives/, then processes the new demos.",
       "run": "Import archives"
+    },
+    "storage": {
+      "title": "Storage",
+      "hint": "Once a demo is analyzed only its results are needed (about 24 MB per match); the demo file itself (170–450 MB) can go.",
+      "releasable": "Demo files already analyzed",
+      "kept": "Demo files not analyzed yet",
+      "archives": "Tournament archives (.rar)",
+      "parsed": "Analysis data (data/parsed/)",
+      "group": "{{count}} demos · {{size}}",
+      "archiveGroup": "{{count}} · {{size}} ({{releasable}} fully analyzed)",
+      "deleteRaw": "Delete demo files automatically after a successful analysis",
+      "deleteRawOn": "A new demo's file is deleted right after its analysis succeeds. A failed or stopped ingest deletes nothing.",
+      "deleteRawOff": "Demo files are kept; delete them here when you need the space.",
+      "release": "Delete analyzed demo files ({{size}})",
+      "confirm": "Permanently delete the files of {{demos}} analyzed demos and {{archives}} archives ({{size}})? They do not go to the Recycle Bin.",
+      "confirmKeep": "Matches, reviews, replays, ghost donk and references keep working from the analysis data. FACEIT demos can be downloaded again from the match room for about 60 days; HLTV archives stay available.",
+      "confirmYes": "Yes, delete them",
+      "cancel": "Cancel",
+      "busy": "Available once the running jobs finish.",
+      "freed": "Freed {{size}} ({{count}} demos and archives).",
+      "needsDemo": "Need the demo again for newer details: {{count}}",
+      "needsDemoHint": "These were parsed by an older version and their file is gone. They still count everywhere; upload the demo again only to add the newer details.",
+      "unusable": "left out of the stats until uploaded again",
+      "origin": { "faceit": "FACEIT match room", "archive": "HLTV archive {{name}}", "file": "file {{name}}", "unknown": "where it came from is not recorded" }
     },
     "faceit": {
       "title": "FACEIT",

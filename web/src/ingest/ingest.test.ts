@@ -23,10 +23,11 @@ describe("checkDemoFile", () => {
     expect(checkDemoFile("1-abcdef12-0000-0000-0000-000000000000-1-1.dem.zst", 10)).toBeNull();
     expect(checkDemoFile("team-a-vs-b-m1-mirage.dem", 10)).toBeNull();
     expect(checkDemoFile("vitality vs spirit (m2) + extra.dem", 10)).toBeNull();
+    expect(checkDemoFile("pgl-masters-2026-spirit-vs-furia-bo3-abc123.rar", 10)).toBeNull(); // HLTV archive
   });
 
   it("refuses other names like the API does", () => {
-    for (const name of ["notes.txt", "x.zst", "x.dem.part", ".hidden.dem", "a/b.dem", "a\\b.dem", "x.dem.zst.rar", ""]) {
+    for (const name of ["notes.txt", "x.zst", "x.dem.part", ".hidden.dem", "a/b.dem", "a\\b.dem", "x.rar.part", "x.zip", ""]) {
       expect(checkDemoFile(name, 10), name).toBe("bad_name");
     }
   });

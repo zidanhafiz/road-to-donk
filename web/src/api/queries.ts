@@ -23,6 +23,7 @@ export const keys = {
   benchmark: (f: BenchmarkFilters) => [...keys.all, "benchmark", f] as const,
   faceit: () => [...keys.all, "faceit"] as const,
   pending: () => [...keys.all, "pending"] as const,
+  storage: () => [...keys.all, "storage"] as const,
   jobs: () => [...keys.all, "jobs"] as const,
   job: (id: string) => [...keys.all, "job", id] as const,
 };
@@ -168,6 +169,10 @@ export const useBenchmark = (f: BenchmarkFilters = {}) =>
 export const useFaceit = () =>
   useQuery({ queryKey: keys.faceit(), queryFn: async () => unwrap(await api.GET("/api/faceit")) });
 
+/** Disk use of raw demos, archives and analysis data, the delete_raw setting, and demos that need their file again. */
+export const useStorage = () =>
+  useQuery({ queryKey: keys.storage(), queryFn: async () => unwrap(await api.GET("/api/storage")) });
+
 export const usePending = () =>
   useQuery({ queryKey: keys.pending(), queryFn: async () => unwrap(await api.GET("/api/demos/pending")) });
 
@@ -307,7 +312,10 @@ export function useUploadMutation() {
           },
         }),
       ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.pending() }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.pending() });
+      void qc.invalidateQueries({ queryKey: keys.storage() });
+    },
   });
 }
 
@@ -326,6 +334,30 @@ export function useFaceitSyncMutation() {
   return useMutation({
     mutationFn: async () => unwrap(await api.POST("/api/faceit/sync")),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.jobs() }),
+  });
+}
+
+/** Delete the raw files of analyzed demos (all, or demoIds) and the archives whose maps all are. Permanent:
+ * call mutate only after the user confirmed. The API refuses (409) while an ingest, analyze or import job runs. */
+export function useReleaseMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (demoIds?: string[]) =>
+      unwrap(await api.POST("/api/storage/release", { body: { confirm: true, demo_ids: demoIds ?? null } })),
+    onSuccess: (r) => {
+      qc.setQueryData(keys.storage(), r.storage);
+      void qc.invalidateQueries({ queryKey: keys.pending() });
+    },
+  });
+}
+
+/** Turn deleting raw demos after analysis on or off; returns the new storage state. */
+export function useStorageSettingsMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (deleteRaw: boolean) =>
+      unwrap(await api.PUT("/api/settings/storage", { body: { delete_raw: deleteRaw } })),
+    onSuccess: (s) => qc.setQueryData(keys.storage(), s),
   });
 }
 

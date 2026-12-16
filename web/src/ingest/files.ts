@@ -3,13 +3,14 @@
 /** The API refuses bigger files (MAX_UPLOAD_BYTES). */
 export const MAX_UPLOAD_BYTES = 2 * 1024 ** 3;
 
-/** Same as the API's DEMO_NAME: letters, digits, _ space . ( ) + -, ending in .dem or .dem.zst. */
-const DEMO_NAME = /^[\p{L}\p{N}_ .()+-]+\.dem(\.zst)?$/u;
+/** Same as the API's DEMO_NAME: letters, digits, _ space . ( ) + -, ending in .dem, .dem.zst or .rar (HLTV archive). */
+const DEMO_NAME = /^[\p{L}\p{N}_ .()+-]+\.(dem(\.zst)?|rar)$/u;
 
 /** What the file picker offers; the name check below is the real filter. */
-export const ACCEPT = ".dem,.zst";
+export const ACCEPT = ".dem,.zst,.rar";
 
-export type RefusalReason = "bad_name" | "exists" | "too_large";
+/** already_analyzed comes from the API only: the demo (or every map of the archive) is analyzed and its file deleted. */
+export type RefusalReason = "bad_name" | "exists" | "too_large" | "already_analyzed";
 
 export interface Refused {
   name: string;

@@ -288,3 +288,43 @@
   background: rgba(255, 93, 93, 0.14);
   color: var(--c-critical);
 }
+
+/* --- storage (Phase 8 8.3) --- */
+
+.storageList {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-3);
+  font-size: 13px;
+}
+
+.storageList dt {
+  color: var(--ink-2);
+}
+
+.storageList dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.confirm p {
+  margin: 0;
+}
+
+.needsDemo {
+  margin-top: var(--space-3);
+  font-size: 13px;
+}
+
+.needsDemo summary {
+  cursor: pointer;
+  color: var(--ink-2);
+}
