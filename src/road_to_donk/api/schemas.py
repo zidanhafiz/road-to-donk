@@ -25,10 +25,16 @@ TagPct = dict[str, float | None]  # death tag -> % of deaths by enemies
 
 class Health(BaseModel):
     status: str
+    app: Literal["road-to-donk"] = Field(description="lets the launcher tell this server from another program on the port")
     version: str
+    code: str = Field(description="fingerprint of the Python code this server started with (appinfo.code_fingerprint)")
     parse_version: int = Field(description="config.PARSE_VERSION")
     analysis_version: int = Field(description="config.ANALYSIS_VERSION")
     has_data: bool
+
+
+class ServerStop(BaseModel):
+    stopping: bool
 
 
 class PlayerInfo(BaseModel):

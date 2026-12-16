@@ -1,4 +1,4 @@
-"""Entry point: `road-to-donk import|ingest|analyze|report|list|coach|ai|ghost|winprob|snapshots|moments|references|dashboard`."""
+"""Entry point: `road-to-donk import|ingest|analyze|report|list|coach|ai|ghost|winprob|snapshots|moments|references|dashboard|install-shortcut`."""
 
 from __future__ import annotations
 
@@ -297,12 +297,43 @@ def _dashboard(args) -> int:
 
     from road_to_donk.api.app import create_app
 
+    from road_to_donk.api.activity import watch_idle
+    from road_to_donk.api.app import jobs_busy
+
     url = f"http://127.0.0.1:{args.port}"
     print(f"road-to-donk: {url}  (API docs: /api/docs, Ctrl+C to stop)", flush=True)
     if not args.no_browser:
         threading.Timer(1.5, webbrowser.open, args=[url]).start()  # once the server is listening
+    server: uvicorn.Server | None = None
+
+    def request_exit() -> None:
+        if server is not None:
+            server.should_exit = True
+
+    app = create_app(request_exit=request_exit)
     # Always 127.0.0.1: reachable from this computer only, never from the local network
-    uvicorn.run(create_app(), host="127.0.0.1", port=args.port, log_level="warning")
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=args.port, log_level="warning"))
+    stop = threading.Event()
+    if args.idle_exit:
+        def exit_idle() -> None:
+            print(f"no page open and no job for {args.idle_exit} s: stopping", flush=True)
+            request_exit()
+
+        threading.Thread(target=watch_idle, name="idle-exit", daemon=True,
+                         args=(app.state.activity, args.idle_exit, lambda: jobs_busy(app.state.jobs), exit_idle, stop)
+                         ).start()
+    try:
+        server.run()
+    finally:
+        stop.set()
+    return 0
+
+
+def _install_shortcut(args) -> int:
+    from road_to_donk import launcher
+
+    for lnk in launcher.install_shortcuts([Path(d) for d in args.dir] if args.dir else None):
+        print(f"written: {lnk}")
     return 0
 
 
@@ -403,7 +434,14 @@ def main(argv: list[str] | None = None) -> int:
     pd = sub.add_parser("dashboard", help="buka aplikasi web lokal (FastAPI + React) di http://127.0.0.1:8502")
     pd.add_argument("--port", type=int, default=8502)
     pd.add_argument("--no-browser", action="store_true", help="jangan buka browser otomatis")
+    pd.add_argument("--idle-exit", type=int, metavar="SECONDS", default=0,
+                    help="stop once no page has pinged and no job has run for this long (used by the launcher; "
+                         "default 0: run until Ctrl+C)")
     pd.set_defaults(fn=_dashboard)
+    psc = sub.add_parser("install-shortcut", help="create the Road to Donk shortcut on the Desktop and in the "
+                         "Start Menu (starts the app without a terminal)")
+    psc.add_argument("--dir", action="append", help="create it in this folder instead (repeatable)")
+    psc.set_defaults(fn=_install_shortcut)
 
     args = ap.parse_args(argv)
     return args.fn(args)

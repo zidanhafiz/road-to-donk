@@ -11,29 +11,37 @@ section 2):
 - unsafe requests whose Origin is not on localhost are refused.
 There is no CORS middleware: in development the Vite dev server proxies /api, so the browser
 sees a single origin.
+
+Launcher support (Phase 8.4, docs/plans/daily-app-plan.md section 4.4): /api/health names the app
+and its code fingerprint; every /api request counts as activity for `dashboard --idle-exit`
+(api/activity.py); POST /api/ping is the open pages' heartbeat; POST /api/server/stop lets the
+launcher replace a server running older code, refused while a job is queued or running.
 """
 
 from __future__ import annotations
 
+import mimetypes
+from collections.abc import Callable
 from contextlib import asynccontextmanager
 from importlib.metadata import version
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from road_to_donk import views
+from road_to_donk import appinfo, config, views
+from road_to_donk.api.activity import Activity
 from road_to_donk.api.routes import ai, ingest, labels, matches, preaim, references, replay, review, stats, storage
-from road_to_donk.api.schemas import Health
-from road_to_donk import config
-from road_to_donk.jobs import JobQueue, prebuild_command
+from road_to_donk.api.schemas import Health, ServerStop
+from road_to_donk.jobs import ACTIVE, JobQueue, prebuild_command
 
 LOCAL_HOSTS = ("127.0.0.1", "localhost")
-DEFAULT_PORT = 8502  # next to Streamlit's 8501 while both run (until Phase 6.7)
+DEFAULT_PORT = appinfo.DEFAULT_PORT
 STATIC_DIR = Path(__file__).with_name("static")
 UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+mimetypes.add_type("application/manifest+json", ".webmanifest")  # PWA manifest (web/public/)
 
 NO_FRONTEND = """<!doctype html><meta charset="utf-8"><title>road-to-donk</title>
 <p>The road-to-donk API is running. The frontend is not built yet (<code>web/</code>, Phase 6.2).
@@ -51,7 +59,15 @@ def local_origin(origin: str | None) -> bool:
     return origin is None or urlsplit(origin).hostname in LOCAL_HOSTS
 
 
-def create_app(static_dir: Path = STATIC_DIR, jobs: JobQueue | None = None) -> FastAPI:
+def jobs_busy(jobs: JobQueue) -> bool:
+    """A job is queued or running (the idle exit and server/stop wait for it)."""
+    return any(j.status in ACTIVE for j in jobs.list(limit=10**9))
+
+
+def create_app(static_dir: Path = STATIC_DIR, jobs: JobQueue | None = None,
+               request_exit: Callable[[], None] | None = None) -> FastAPI:
+    """request_exit: asks the running server to stop (`dashboard` passes uvicorn's should_exit);
+    None (tests, other hosts): POST /api/server/stop answers 501."""
     jobs = jobs or JobQueue(prebuild=prebuild_command)  # stale references caches built after ingests
 
     @asynccontextmanager
@@ -62,6 +78,19 @@ def create_app(static_dir: Path = STATIC_DIR, jobs: JobQueue | None = None) -> F
     app = FastAPI(title="road-to-donk", version=version("road-to-donk"), lifespan=lifespan,
                   docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
     app.state.jobs = jobs
+    app.state.activity = activity = Activity()
+    app.state.request_exit = request_exit
+    code = appinfo.code_fingerprint()  # the code this server runs, read once at start
+
+    @app.middleware("http")
+    async def track_activity(request: Request, call_next):
+        if not request.url.path.startswith("/api/"):
+            return await call_next(request)
+        activity.begin()
+        try:
+            return await call_next(request)
+        finally:
+            activity.end()
 
     @app.middleware("http")
     async def guard_unsafe_methods(request: Request, call_next):
@@ -78,8 +107,24 @@ def create_app(static_dir: Path = STATIC_DIR, jobs: JobQueue | None = None) -> F
 
     @app.get("/api/health", response_model=Health)
     def health() -> Health:
-        return Health(status="ok", version=app.version, parse_version=config.PARSE_VERSION,
+        return Health(status="ok", app=appinfo.APP_NAME, version=app.version, code=code,
+                      parse_version=config.PARSE_VERSION,
                       analysis_version=config.ANALYSIS_VERSION, has_data=views.has_data())
+
+    @app.post("/api/ping", status_code=204, response_class=Response)
+    def ping() -> Response:
+        """Heartbeat of an open page (every 30 s): keeps a launcher-started server alive."""
+        return Response(status_code=204)
+
+    @app.post("/api/server/stop", response_model=ServerStop, status_code=202)
+    def server_stop() -> ServerStop:
+        """Stop this server (the launcher replaces one running older code). Refused while a job is active."""
+        if app.state.request_exit is None:
+            raise HTTPException(status_code=501, detail="this server cannot be stopped over HTTP")
+        if jobs_busy(jobs):
+            raise HTTPException(status_code=409, detail="a job is queued or running")
+        app.state.request_exit()
+        return ServerStop(stopping=True)
 
     for module in (matches, labels, replay, review, references, ai, stats, ingest, preaim, storage):
         app.include_router(module.router)

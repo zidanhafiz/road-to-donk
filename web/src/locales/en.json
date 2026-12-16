@@ -689,5 +689,11 @@
     "avoidableSub": "{{n}} deaths labelled mistake or blunder",
     "labelCount": "{{label}} {{n}}",
     "matchError": "Pro references could not be built for this match: {{message}}"
+  },
+  "server": {
+    "down": {
+      "title": "The app server has stopped.",
+      "body": "It stops by itself when no page was open for 5 minutes. Click the Road to Donk icon to start it again; this page reconnects on its own."
+    }
   }
 }

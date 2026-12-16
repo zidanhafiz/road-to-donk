@@ -121,7 +121,7 @@ klik ikon (shortcut → .venv\Scripts\pythonw.exe -m road_to_donk.launcher, tanp
 | 8.1 | Pisah versi (4.1): `config`, baca meta lama, `store.is_current`, `pipeline.analyze`, dua daftar tunggu, job `analyze`, API pending, CLI `analyze`, test skema parse dasar | ✅ 16 Des 2026 (lihat "Hasil 8.1"). 61 demo tetap terkini tanpa diproses ulang. Test: `ANALYSIS_VERSION` dinaikkan di folder sementara → demo tanpa file mentah dianalisis ulang dari Parquet dan tetap ikut gabungan |
 | 8.2 | `rawfiles.py` (4.2): syarat hapus, `origin`, pengaturan `delete_raw`, hook job ingest, `ingest --keep-raw`, tolak upload `already_analyzed`, importer melewati map terkini | Test di folder sementara: ingest sukses → file mentah (dan `.rar` setelah semua map-nya) hilang, meta punya `origin`; ingest gagal → semua file tetap |
 | 8.3 | Bagian Penyimpanan + API (4.3), upload `.rar`, teks en/id, tipe OpenAPI | Zidan menghapus ±29,6 GB lewat tombol; semua halaman (match, review, replay, ghost, rujukan, review AI) tetap jalan tanpa file mentah |
-| 8.4 | Launcher (4.4): `launcher.py`, `--idle-exit`, `POST /api/ping`, `install-shortcut`, ikon, manifest PWA | Klik ikon → jendela app terbuka tanpa terminal; tutup jendela → server berhenti ±5 menit kemudian (tidak saat ingest berjalan) |
+| 8.4 | Launcher (4.4): `launcher.py`, `--idle-exit`, `POST /api/ping`, `install-shortcut`, ikon, manifest PWA | Klik ikon → jendela app terbuka tanpa terminal; tutup jendela → server berhenti ±5 menit kemudian (tidak saat ingest berjalan)✅ kode 16 Des 2026, lihat 5.1; uji klik ikon oleh Zidan |
 | 8.5 | Dokumen: status di `roadmap.md`, `CLAUDE.md` (aturan versi, demo mentah, launcher), README cara pakai | |
 
 Setiap tahap: commit kecil, semua test jalan, perubahan definisi dicatat di log keputusan.
@@ -136,6 +136,21 @@ Setiap tahap: commit kecil, semua test jalan, perubahan definisi dicatat di log 
 - CLI: `road-to-donk analyze [--demo ID] [--player] [--force]`; `ingest` tanpa argumen juga menganalisis ulang demo yang file-nya sudah tidak ada; `list` menampilkan kedua versi.
 - Halaman Ingest: kartu "To process"/"Perlu diproses" menampilkan baris analisis ulang (tanpa folder dan ukuran, label "re-analysis"), daftar job menampilkan job `analyze` dengan tautan review.
 - Test: `tests/test_versions.py` (meta lama, arti "terkini", `analyze` dengan langkah berat dipalsukan, skema parse v7 di semua demo `data/`, analisis ulang demo asli dari tabel v7 tanpa file demo: engagement dan kematian sama persis). Python 360 test lulus, frontend 220.
+
+### 5.1 Hasil 8.4 (16 Des 2026)
+
+Dikerjakan di worktree terpisah (branch `phase8-launcher`) sementara 8.1–8.3 berjalan. Yang berbeda dari desain 4.4, dengan alasannya (sebagian dari review rencana):
+
+- **Server dijalankan dengan `python.exe` + `CREATE_NO_WINDOW`, bukan `pythonw`.** Launcher sendiri tetap `pythonw` (dari shortcut). Konsol server tersembunyi dan diwarisi program konsol yang dijalankannya (proses anak ingest, `bsdtar` untuk `.rar`), jadi tidak ada jendela konsol yang berkedip. Dengan `pythonw`, `bsdtar` akan membuka jendela konsol baru. Karena itu `importer.py` tidak perlu diubah.
+- **Server lama diganti.** `/api/health` sekarang berisi `app: "road-to-donk"` (membedakan dari program lain di port itu) dan `code`, sidik jari kode Python (`appinfo.code_fingerprint`: path, ukuran, mtime semua `.py`). Bila berbeda dari kode di disk, launcher memanggil `POST /api/server/stop` (baru; ditolak 409 selama ada job antre/berjalan, lalu server lama dipakai saja) dan menjalankan server baru. Tanpa ini, tampilan OBS yang terbuka membuat kode baru tidak pernah berlaku.
+- **Semua request `/api` dihitung aktivitas**, bukan hanya ping, dan request yang sedang berjalan (review AI panjang) menahan server. Ping dikirim dari akar aplikasi, jadi tampilan OBS juga ikut ping.
+- **Cek port dua langkah.** Windows butuh ±2 dtk untuk menolak koneksi ke port lokal yang tertutup, jadi `probe` cek TCP dulu (timeout 5 dtk), lalu `/api/health` (3 dtk). Port yang menerima koneksi tapi tidak menjawab = program lain → pesan error.
+- **Banner "server berhenti"** di halaman aplikasi (bukan OBS) bila ping gagal; ping ulang saat halaman terlihat lagi; saat server kembali, semua query dimuat ulang.
+- Ikon digambar dari logo sidebar (`scripts/make_icons.py` → `assets/road-to-donk.ico`, `web/public/icons/`).
+
+Diuji: 25 test baru (`tests/test_launcher.py`), test frontend `serverPing.test.ts`, dan uji ujung ke ujung di bawah `pythonw` pada port 8599: launch → server jalan dengan sidik jari sama → stop lewat HTTP → start → berhenti sendiri ±20 dtk setelah idle 15 dtk. Belum diuji: klik ikon sungguhan (shortcut belum dipasang di Desktop Zidan).
+
+Cara pakai: sekali `cd web && npm run build`, lalu `uv run road-to-donk install-shortcut` dari terminal biasa (jangan dari dalam aplikasi Claude: AppData di sana divirtualisasi, shortcut Start Menu bisa tidak muncul). Log: `data/logs/launcher.log`, `data/logs/server.log`.
 
 ## 6. Risiko
 
