@@ -2372,6 +2372,17 @@
       },
       "Health": {
         "properties": {
+          "app": {
+            "const": "road-to-donk",
+            "description": "lets the launcher tell this server from another program on the port",
+            "title": "App",
+            "type": "string"
+          },
+          "code": {
+            "description": "fingerprint of the Python code this server started with (appinfo.code_fingerprint)",
+            "title": "Code",
+            "type": "string"
+          },
           "has_data": {
             "title": "Has Data",
             "type": "boolean"
@@ -2391,7 +2402,9 @@
         },
         "required": [
           "status",
+          "app",
           "version",
+          "code",
           "pipeline_version",
           "has_data"
         ],
@@ -5698,6 +5711,19 @@
         "title": "RoundSummary",
         "type": "object"
       },
+      "ServerStop": {
+        "properties": {
+          "stopping": {
+            "title": "Stopping",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "stopping"
+        ],
+        "title": "ServerStop",
+        "type": "object"
+      },
       "TagCompare": {
         "properties": {
           "deaths_this": {
@@ -7103,6 +7129,18 @@
         ]
       }
     },
+    "/api/ping": {
+      "post": {
+        "description": "Heartbeat of an open page (every 30 s): keeps a launcher-started server alive.",
+        "operationId": "ping_api_ping_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ping"
+      }
+    },
     "/api/players": {
       "get": {
         "operationId": "players_api_players_get",
@@ -7578,6 +7616,25 @@
         "tags": [
           "review"
         ]
+      }
+    },
+    "/api/server/stop": {
+      "post": {
+        "description": "Stop this server (the launcher replaces one running older code). Refused while a job is active.",
+        "operationId": "server_stop_api_server_stop_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerStop"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Server Stop"
       }
     },
     "/api/settings/ai": {

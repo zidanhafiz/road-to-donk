@@ -19,6 +19,7 @@ def test_health(client):
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "ok" and isinstance(body["pipeline_version"], int) and "has_data" in body
+    assert body["app"] == "road-to-donk" and len(body["code"]) == 16  # the launcher's checks (Phase 8.4)
 
 
 @pytest.mark.parametrize("host", ["127.0.0.1:8502", "localhost:8502", "localhost"])
