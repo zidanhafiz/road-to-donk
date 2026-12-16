@@ -1,0 +1,11 @@
+.wrap {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 50;
+  width: min(560px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  border-radius: 10px;
+  background: var(--surface);
+}

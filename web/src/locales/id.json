@@ -660,5 +660,11 @@
     "avoidableSub": "{{n}} kematian berlabel mistake atau blunder",
     "labelCount": "{{label}} {{n}}",
     "matchError": "Rujukan pro tidak bisa dibuat untuk match ini: {{message}}"
+  },
+  "server": {
+    "down": {
+      "title": "Server aplikasi berhenti.",
+      "body": "Server berhenti sendiri bila tidak ada halaman terbuka selama 5 menit. Klik ikon Road to Donk untuk menyalakannya lagi; halaman ini tersambung kembali dengan sendirinya."
+    }
   }
 }

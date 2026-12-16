@@ -2,6 +2,7 @@ import { Suspense, lazy } from "react";
 import { useTranslation } from "react-i18next";
 import { Route, Routes } from "react-router";
 import { Layout } from "./components/Layout";
+import { ServerStatus } from "./components/ServerStatus";
 import { Placeholder } from "./pages/Placeholder";
 
 // Every page is its own chunk, loaded on first visit: the initial bundle holds only the shell (router,
@@ -18,7 +19,10 @@ const ObsRoutes = lazy(() => import("./pages/obs/ObsRoutes").then((m) => ({ defa
 export function App() {
   const { t } = useTranslation();
   return (
-    <Routes>
+    <>
+      {/* heartbeat on every page (OBS views too) and the "server stopped" banner */}
+      <ServerStatus />
+      <Routes>
       <Route
         path="obs/*"
         element={
@@ -37,6 +41,7 @@ export function App() {
         <Route path="ingest" element={<Ingest />} />
         <Route path="*" element={<Placeholder title={t("page.notFound")} stage="-" />} />
       </Route>
-    </Routes>
+      </Routes>
+    </>
   );
 }

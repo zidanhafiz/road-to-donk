@@ -1,0 +1,15 @@
+{
+  "name": "Road to donk",
+  "short_name": "Road to donk",
+  "description": "CS2 demo review: jkowi vs donk",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#131218",
+  "theme_color": "#131218",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
