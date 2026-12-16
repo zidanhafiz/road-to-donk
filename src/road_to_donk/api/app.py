@@ -25,7 +25,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from road_to_donk import views
-from road_to_donk.api.routes import ai, ingest, labels, matches, preaim, references, replay, review, stats
+from road_to_donk.api.routes import ai, ingest, labels, matches, preaim, references, replay, review, stats, storage
 from road_to_donk.api.schemas import Health
 from road_to_donk import config
 from road_to_donk.jobs import JobQueue, prebuild_command
@@ -81,7 +81,7 @@ def create_app(static_dir: Path = STATIC_DIR, jobs: JobQueue | None = None) -> F
         return Health(status="ok", version=app.version, parse_version=config.PARSE_VERSION,
                       analysis_version=config.ANALYSIS_VERSION, has_data=views.has_data())
 
-    for module in (matches, labels, replay, review, references, ai, stats, ingest, preaim):
+    for module in (matches, labels, replay, review, references, ai, stats, ingest, preaim, storage):
         app.include_router(module.router)
 
     # The frontend catch-all must stay the last route

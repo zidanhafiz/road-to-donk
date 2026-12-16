@@ -1,4 +1,5 @@
-"""Ingest page: pending demos, upload, .rar import, FACEIT sync, and the job queue that runs them."""
+"""Ingest page: pending demos, upload (demos and .rar archives), .rar import, FACEIT sync, and the job queue
+that runs them."""
 
 from __future__ import annotations
 
@@ -8,15 +9,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
-from road_to_donk import config, faceit
+from road_to_donk import config, faceit, rawfiles
 from road_to_donk.api.deps import not_found
 from road_to_donk.api.schemas import IngestRequest, JobInfo, PendingDemo, UploadResult
 from road_to_donk.jobs import JobQueue, Pending, demo_key, pending_demos
+from road_to_donk.parse import demo_id_from_path
 
 router = APIRouter(prefix="/api", tags=["ingest"])
 
 MAX_UPLOAD_BYTES = 2 * 1024**3
-DEMO_NAME = re.compile(r"^[\w .()+\-]+\.dem(\.zst)?$")  # no separators, no "..": stays inside demos/
+DEMO_NAME = re.compile(r"^[\w .()+\-]+\.(dem(\.zst)?|rar)$")  # no separators, no "..": stays inside demos/
 
 
 def jobs(request: Request) -> JobQueue:
@@ -60,29 +62,48 @@ def ingest(body: IngestRequest, request: Request):
 
 @router.post("/demos/upload", response_model=UploadResult)
 def upload(request: Request, files: Annotated[list[UploadFile], File()], pro: Annotated[bool, Form()] = False):
-    """Save .dem / .dem.zst files to demos/ (tournament demos: demos/pro/) and queue their ingest.
+    """Save .dem / .dem.zst files to demos/ (tournament demos: demos/pro/) and queue their ingest; save HLTV
+    .rar archives to demos/ and queue one import job for them (it extracts them into demos/pro/).
 
     Multipart, so the request needs the X-Requested-With header (see app.py). Existing files are
-    never overwritten.
+    never overwritten. A demo that is already analyzed (rawfiles.already_analyzed), or an archive whose
+    maps all are, is not saved: its raw files were deleted on purpose (Phase 8 8.2).
     """
     target = config.DEMOS_DIR / "pro" if pro else config.DEMOS_DIR
     target.mkdir(parents=True, exist_ok=True)
-    saved, skipped, queued = [], [], []
+    saved, skipped, queued, archives = [], [], [], 0
     for f in files:
         name = PureWindowsPath(f.filename or "").name  # drops any folder part, / or \
         if not DEMO_NAME.match(name) or name.startswith("."):
             skipped.append({"name": name or "?", "reason": "bad_name"})
             continue
-        dst = target / name
-        if dst.exists():
+        is_archive = name.lower().endswith(".rar")
+        if _already_analyzed(name, is_archive):
+            skipped.append({"name": name, "reason": "already_analyzed"})
+            continue
+        # archives go to the import inbox (demos/, not recursive) whatever `pro` says
+        dst = config.DEMOS_DIR / name if is_archive else target / name
+        if dst.exists() or (is_archive and (config.DEMOS_DIR / "pro" / "archives" / name).exists()):
             skipped.append({"name": name, "reason": "exists"})
             continue
         if not _save(f, dst):
             skipped.append({"name": name, "reason": "too_large"})
             continue
         saved.append(name)
-        queued.append(jobs(request).ingest(dst).public())
+        if is_archive:
+            archives += 1
+        else:
+            queued.append(jobs(request).ingest(dst).public())
+    if archives:  # one import for all of them; it queues the new maps' ingests itself
+        queued.append(jobs(request).import_archives().public())
     return {"saved": saved, "skipped": skipped, "jobs": queued}
+
+
+def _already_analyzed(name: str, is_archive: bool) -> bool:
+    if not is_archive:
+        return rawfiles.already_analyzed(demo_id_from_path(Path(name)))
+    members = rawfiles.archive_members().get(name, [])  # unknown archive: not analyzed
+    return bool(members) and all(rawfiles.already_analyzed(i) for i in members)
 
 
 def _save(f: UploadFile, dst: Path) -> bool:

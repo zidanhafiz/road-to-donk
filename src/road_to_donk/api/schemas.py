@@ -631,7 +631,8 @@ class IngestRequest(BaseModel):
 
 class UploadSkipped(BaseModel):
     name: str
-    reason: Literal["bad_name", "exists", "too_large"]
+    reason: Literal["bad_name", "exists", "too_large", "already_analyzed"] = Field(
+        description="already_analyzed: the demo (or every map of the archive) is analyzed; its file was deleted on purpose")
 
 
 class UploadResult(BaseModel):
@@ -879,3 +880,76 @@ class AiRoundState(_AiStateBase):
 class AiRequest(BaseModel):
     confirm: bool = Field(description="must be true: the user confirmed the estimated cost (paid Claude API call)")
     force: bool = Field(False, description="replace an existing result (paid again)")
+
+
+# --- Phase 8 8.3: storage (rawfiles.py, settings.py storage section) --------------------------
+
+class RawGroup(BaseModel):
+    count: int = Field(description="demos (one demo may have a .dem and a .dem.zst)")
+    bytes: int
+
+
+class RawDemo(BaseModel):
+    demo_id: str
+    name: str = Field(description="the largest raw file of the demo")
+    source: Literal["faceit", "pro"]
+    bytes: int = Field(description="every raw file of the demo: .dem, .dem.zst, leftover .part")
+
+
+class ArchiveInfo(BaseModel):
+    name: str
+    bytes: int
+    members: int = Field(description="demos in the archive (demos/pro/archives/index.json)")
+    releasable: bool = Field(description="every member is analyzed: the archive goes with the next release")
+
+
+class Origin(BaseModel):
+    kind: Literal["faceit", "hltv_archive", "file"]
+    match_id: str | None = Field(None, description="faceit: the FACEIT match id (its match room has the demo for ~60 days)")
+    archive: str | None = Field(None, description="hltv_archive: the HLTV .rar the demo came from")
+    name: str | None = Field(None, description="file: the demo file name")
+
+
+class NeedsDemo(BaseModel):
+    demo_id: str
+    name: str = Field(description="the demo file name when it was parsed")
+    source: Literal["faceit", "pro"]
+    map: str = Field(description="without de_")
+    parse_version: int | None
+    usable: bool = Field(description="false: parse tables older than MIN_PARSE_VERSION, left out until parsed again")
+    origin: Origin | None = Field(description="where to get the demo again; null for demos deleted before 8.2")
+    raw_deleted_at: str | None
+
+
+class StorageState(BaseModel):
+    delete_raw: bool = Field(description="raw demo files are deleted after a successful analysis (setting)")
+    releasable: RawGroup = Field(description="raw files of analyzed demos: safe to delete")
+    releasable_demos: list[RawDemo] = Field(description="the demos in `releasable`, largest first")
+    kept: RawGroup = Field(description="raw files of demos not (fully) analyzed yet: never deleted")
+    archives: list[ArchiveInfo] = Field(description="HLTV .rar archives in demos/pro/archives/")
+    release_bytes: int = Field(description="what a release frees now: releasable demos + releasable archives")
+    parsed_bytes: int = Field(description="data/parsed/: the analysis results that are kept")
+    needs_demo: list[NeedsDemo] = Field(
+        description="parsed with an older PARSE_VERSION and no raw file left: newer parse details need the demo again")
+
+
+class ReleaseRequest(BaseModel):
+    confirm: bool = Field(description="must be true: the user confirmed (deleting cannot be undone)")
+    demo_ids: list[str] | None = Field(None, description="null = every analyzed demo with raw files")
+
+
+class ReleasedItem(BaseModel):
+    demo_id: str | None = Field(description="null for an archive")
+    archive: str | None = Field(description="the .rar name, for an archive")
+    files: list[str]
+    bytes: int
+
+
+class ReleaseResult(BaseModel):
+    released: list[ReleasedItem]
+    bytes: int = Field(description="freed in total")
+    storage: StorageState
+
+
+class StorageSettingsBody(BaseModel):
+    delete_raw: bool

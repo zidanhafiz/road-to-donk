@@ -407,6 +407,36 @@
         "title": "AiSummaryState",
         "type": "object"
       },
+      "ArchiveInfo": {
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "members": {
+            "description": "demos in the archive (demos/pro/archives/index.json)",
+            "title": "Members",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "releasable": {
+            "description": "every member is analyzed: the archive goes with the next release",
+            "title": "Releasable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "bytes",
+          "members",
+          "releasable"
+        ],
+        "title": "ArchiveInfo",
+        "type": "object"
+      },
       "Benchmark": {
         "properties": {
           "death_rates": {
@@ -3230,6 +3260,136 @@
         "title": "MomentNote",
         "type": "object"
       },
+      "NeedsDemo": {
+        "properties": {
+          "demo_id": {
+            "title": "Demo Id",
+            "type": "string"
+          },
+          "map": {
+            "description": "without de_",
+            "title": "Map",
+            "type": "string"
+          },
+          "name": {
+            "description": "the demo file name when it was parsed",
+            "title": "Name",
+            "type": "string"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Origin"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "where to get the demo again; null for demos deleted before 8.2"
+          },
+          "parse_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parse Version"
+          },
+          "raw_deleted_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Deleted At"
+          },
+          "source": {
+            "enum": [
+              "faceit",
+              "pro"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "usable": {
+            "description": "false: parse tables older than MIN_PARSE_VERSION, left out until parsed again",
+            "title": "Usable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "demo_id",
+          "name",
+          "source",
+          "map",
+          "parse_version",
+          "usable",
+          "origin",
+          "raw_deleted_at"
+        ],
+        "title": "NeedsDemo",
+        "type": "object"
+      },
+      "Origin": {
+        "properties": {
+          "archive": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "hltv_archive: the HLTV .rar the demo came from",
+            "title": "Archive"
+          },
+          "kind": {
+            "enum": [
+              "faceit",
+              "hltv_archive",
+              "file"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "match_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "faceit: the FACEIT match id (its match room has the demo for ~60 days)",
+            "title": "Match Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "file: the demo file name",
+            "title": "Name"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "Origin",
+        "type": "object"
+      },
       "Pattern": {
         "properties": {
           "explanation": {
@@ -3676,6 +3836,59 @@
           "death_tag_pct"
         ],
         "title": "ProgressRow",
+        "type": "object"
+      },
+      "RawDemo": {
+        "properties": {
+          "bytes": {
+            "description": "every raw file of the demo: .dem, .dem.zst, leftover .part",
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "demo_id": {
+            "title": "Demo Id",
+            "type": "string"
+          },
+          "name": {
+            "description": "the largest raw file of the demo",
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "faceit",
+              "pro"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "demo_id",
+          "name",
+          "source",
+          "bytes"
+        ],
+        "title": "RawDemo",
+        "type": "object"
+      },
+      "RawGroup": {
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "count": {
+            "description": "demos (one demo may have a .dem and a .dem.zst)",
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count",
+          "bytes"
+        ],
+        "title": "RawGroup",
         "type": "object"
       },
       "RecentForm": {
@@ -4667,6 +4880,108 @@
           "hindsight"
         ],
         "title": "ReferenceTextItem",
+        "type": "object"
+      },
+      "ReleaseRequest": {
+        "properties": {
+          "confirm": {
+            "description": "must be true: the user confirmed (deleting cannot be undone)",
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "demo_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null = every analyzed demo with raw files",
+            "title": "Demo Ids"
+          }
+        },
+        "required": [
+          "confirm"
+        ],
+        "title": "ReleaseRequest",
+        "type": "object"
+      },
+      "ReleaseResult": {
+        "properties": {
+          "bytes": {
+            "description": "freed in total",
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "released": {
+            "items": {
+              "$ref": "#/components/schemas/ReleasedItem"
+            },
+            "title": "Released",
+            "type": "array"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/StorageState"
+          }
+        },
+        "required": [
+          "released",
+          "bytes",
+          "storage"
+        ],
+        "title": "ReleaseResult",
+        "type": "object"
+      },
+      "ReleasedItem": {
+        "properties": {
+          "archive": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the .rar name, for an archive",
+            "title": "Archive"
+          },
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "demo_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null for an archive",
+            "title": "Demo Id"
+          },
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": [
+          "demo_id",
+          "archive",
+          "files",
+          "bytes"
+        ],
+        "title": "ReleasedItem",
         "type": "object"
       },
       "Replay": {
@@ -5754,6 +6069,82 @@
         "title": "RoundSummary",
         "type": "object"
       },
+      "StorageSettingsBody": {
+        "properties": {
+          "delete_raw": {
+            "title": "Delete Raw",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "delete_raw"
+        ],
+        "title": "StorageSettingsBody",
+        "type": "object"
+      },
+      "StorageState": {
+        "properties": {
+          "archives": {
+            "description": "HLTV .rar archives in demos/pro/archives/",
+            "items": {
+              "$ref": "#/components/schemas/ArchiveInfo"
+            },
+            "title": "Archives",
+            "type": "array"
+          },
+          "delete_raw": {
+            "description": "raw demo files are deleted after a successful analysis (setting)",
+            "title": "Delete Raw",
+            "type": "boolean"
+          },
+          "kept": {
+            "$ref": "#/components/schemas/RawGroup",
+            "description": "raw files of demos not (fully) analyzed yet: never deleted"
+          },
+          "needs_demo": {
+            "description": "parsed with an older PARSE_VERSION and no raw file left: newer parse details need the demo again",
+            "items": {
+              "$ref": "#/components/schemas/NeedsDemo"
+            },
+            "title": "Needs Demo",
+            "type": "array"
+          },
+          "parsed_bytes": {
+            "description": "data/parsed/: the analysis results that are kept",
+            "title": "Parsed Bytes",
+            "type": "integer"
+          },
+          "releasable": {
+            "$ref": "#/components/schemas/RawGroup",
+            "description": "raw files of analyzed demos: safe to delete"
+          },
+          "releasable_demos": {
+            "description": "the demos in `releasable`, largest first",
+            "items": {
+              "$ref": "#/components/schemas/RawDemo"
+            },
+            "title": "Releasable Demos",
+            "type": "array"
+          },
+          "release_bytes": {
+            "description": "what a release frees now: releasable demos + releasable archives",
+            "title": "Release Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "delete_raw",
+          "releasable",
+          "releasable_demos",
+          "kept",
+          "archives",
+          "release_bytes",
+          "parsed_bytes",
+          "needs_demo"
+        ],
+        "title": "StorageState",
+        "type": "object"
+      },
       "TagCompare": {
         "properties": {
           "deaths_this": {
@@ -5873,10 +6264,12 @@
             "type": "string"
           },
           "reason": {
+            "description": "already_analyzed: the demo (or every map of the archive) is analyzed; its file was deleted on purpose",
             "enum": [
               "bad_name",
               "exists",
-              "too_large"
+              "too_large",
+              "already_analyzed"
             ],
             "title": "Reason",
             "type": "string"
@@ -6396,7 +6789,7 @@
     },
     "/api/demos/upload": {
       "post": {
-        "description": "Save .dem / .dem.zst files to demos/ (tournament demos: demos/pro/) and queue their ingest.\n\nMultipart, so the request needs the X-Requested-With header (see app.py). Existing files are\nnever overwritten.",
+        "description": "Save .dem / .dem.zst files to demos/ (tournament demos: demos/pro/) and queue their ingest; save HLTV\n.rar archives to demos/ and queue one import job for them (it extracts them into demos/pro/).\n\nMultipart, so the request needs the X-Requested-With header (see app.py). Existing files are\nnever overwritten. A demo that is already analyzed (rawfiles.already_analyzed), or an archive whose\nmaps all are, is not saved: its raw files were deleted on purpose (Phase 8 8.2).",
         "operationId": "upload_api_demos_upload_post",
         "requestBody": {
           "content": {
@@ -7695,6 +8088,112 @@
         "summary": "Put Ai Settings",
         "tags": [
           "ai"
+        ]
+      }
+    },
+    "/api/settings/storage": {
+      "put": {
+        "description": "Turn deleting raw demos after analysis on or off (data/settings.json). Deletes nothing by itself.",
+        "operationId": "put_storage_settings_api_settings_storage_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageSettingsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Storage Settings",
+        "tags": [
+          "storage"
+        ]
+      }
+    },
+    "/api/storage": {
+      "get": {
+        "description": "Disk use of raw demos (releasable vs kept), archives and data/parsed/, and the demos that would\nneed their demo file again for newer parse details.",
+        "operationId": "storage_api_storage_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Storage",
+        "tags": [
+          "storage"
+        ]
+      }
+    },
+    "/api/storage/release": {
+      "post": {
+        "description": "Delete the raw files of analyzed demos (all, or demo_ids), and every archive whose maps are all\nanalyzed. Permanent (not the Recycle Bin). Refused while an ingest, analyze or import job is queued\nor running.",
+        "operationId": "release_api_storage_release_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Release",
+        "tags": [
+          "storage"
         ]
       }
     }
