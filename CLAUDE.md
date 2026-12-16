@@ -8,6 +8,7 @@ Tool analisis demo CS2 pribadi untuk Zidan (FACEIT `jkowi`): membandingkan perma
 - `docs/plans/migration-plan.md`: rencana dan hasil Phase 6, migrasi dashboard Streamlit ke aplikasi web lokal FastAPI + React.
 - `docs/plans/ui-polish-plan.md`: keputusan desain UI aplikasi web (tema gelap, token, komponen bersama `web/src/ui/`), dari analisis Leetify.
 - `docs/plans/improvement-plan.md`: rencana Phase 7, Game Review di replay 2D (eval bar, momen berlabel, teks coaching per ronde, saran dari situasi serupa donk/pro) dan death summary.
+- `docs/plans/daily-app-plan.md`: rencana Phase 8, aplikasi harian: demo mentah dihapus setelah dianalisis (versi dipecah parse/analisis), bagian Penyimpanan, launcher tanpa terminal.
 
 ## Stack
 - Python 3.12 + uv, pytest. Entry point CLI: `road-to-donk import|ingest|list|report|coach|ai|ghost|winprob|snapshots|moments|references|preaim|dashboard` (`cli.py`); `dashboard` menjalankan aplikasi web.
