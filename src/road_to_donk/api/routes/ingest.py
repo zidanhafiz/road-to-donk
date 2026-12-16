@@ -9,7 +9,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
-from road_to_donk import config, faceit, rawfiles
+from road_to_donk import config, faceit, importer, rawfiles
 from road_to_donk.api.deps import not_found
 from road_to_donk.api.schemas import IngestRequest, JobInfo, PendingDemo, UploadResult
 from road_to_donk.jobs import JobQueue, Pending, demo_key, pending_demos
@@ -66,8 +66,8 @@ def upload(request: Request, files: Annotated[list[UploadFile], File()], pro: An
     .rar archives to demos/ and queue one import job for them (it extracts them into demos/pro/).
 
     Multipart, so the request needs the X-Requested-With header (see app.py). Existing files are
-    never overwritten. A demo that is already analyzed (rawfiles.already_analyzed), or an archive whose
-    maps all are, is not saved: its raw files were deleted on purpose (Phase 8 8.2).
+    never overwritten. A demo that is already analyzed (rawfiles.already_analyzed) is not saved; an archive
+    whose maps all are is saved only to be read, then removed. Their raw files were deleted on purpose (Phase 8 8.2).
     """
     target = config.DEMOS_DIR / "pro" if pro else config.DEMOS_DIR
     target.mkdir(parents=True, exist_ok=True)
@@ -78,16 +78,20 @@ def upload(request: Request, files: Annotated[list[UploadFile], File()], pro: An
             skipped.append({"name": name or "?", "reason": "bad_name"})
             continue
         is_archive = name.lower().endswith(".rar")
-        if _already_analyzed(name, is_archive):
+        if not is_archive and rawfiles.already_analyzed(demo_id_from_path(Path(name))):
             skipped.append({"name": name, "reason": "already_analyzed"})
             continue
         # archives go to the import inbox (demos/, not recursive) whatever `pro` says
         dst = config.DEMOS_DIR / name if is_archive else target / name
-        if dst.exists() or (is_archive and (config.DEMOS_DIR / "pro" / "archives" / name).exists()):
+        if dst.exists() or (is_archive and (importer.ARCHIVE_DIR / name).exists()):
             skipped.append({"name": name, "reason": "exists"})
             continue
         if not _save(f, dst):
             skipped.append({"name": name, "reason": "too_large"})
+            continue
+        if is_archive and _archive_analyzed(dst):
+            dst.unlink()
+            skipped.append({"name": name, "reason": "already_analyzed"})
             continue
         saved.append(name)
         if is_archive:
@@ -99,11 +103,16 @@ def upload(request: Request, files: Annotated[list[UploadFile], File()], pro: An
     return {"saved": saved, "skipped": skipped, "jobs": queued}
 
 
-def _already_analyzed(name: str, is_archive: bool) -> bool:
-    if not is_archive:
-        return rawfiles.already_analyzed(demo_id_from_path(Path(name)))
-    members = rawfiles.archive_members().get(name, [])  # unknown archive: not analyzed
-    return bool(members) and all(rawfiles.already_analyzed(i) for i in members)
+def _archive_analyzed(archive: Path) -> bool:
+    """Every map of this .rar is analyzed. Read from the saved archive itself, not index.json: an archive
+    deleted after its analysis (the usual case of a second upload) is no longer listed there. An archive
+    that cannot be listed counts as new; the import reports the error."""
+    try:
+        members = importer.list_archive(archive)
+    except Exception:
+        return False
+    ids = [demo_id_from_path(Path(importer.pro_demo_name(archive.name, m))) for m in members]
+    return bool(ids) and all(rawfiles.already_analyzed(i) for i in ids)
 
 
 def _save(f: UploadFile, dst: Path) -> bool:

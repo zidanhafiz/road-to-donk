@@ -12,7 +12,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
 
-from road_to_donk import config, faceit, rawfiles, settings, store
+from road_to_donk import config, faceit, importer, rawfiles, settings, store
 from road_to_donk.api.schemas import ReleaseRequest, ReleaseResult, StorageSettingsBody, StorageState
 from road_to_donk.jobs import ACTIVE
 
@@ -67,8 +67,8 @@ def storage_state() -> dict:
     releasable.sort(key=lambda r: -r["bytes"])
 
     archives = []
-    members = rawfiles.archive_members()
-    archive_dir = config.DEMOS_DIR / "pro" / "archives"
+    members = rawfiles.archive_members(log=lambda _line: None)  # lists archives not in index.json yet
+    archive_dir = importer.ARCHIVE_DIR
     for a in sorted(archive_dir.glob("*.rar")) if archive_dir.exists() else []:
         ids = members.get(a.name, [])
         archives.append({"name": a.name, "bytes": _size(a), "members": len(ids),

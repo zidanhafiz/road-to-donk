@@ -25,6 +25,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "ROOT", tmp_path)
     monkeypatch.setattr(config, "SETTINGS_PATH", tmp_path / "data" / "settings.json")
     monkeypatch.setattr(store, "PARSED_DIR", parsed)
+    monkeypatch.setattr(importer, "ARCHIVE_DIR", demos / "pro" / "archives")
     return demos
 
 
@@ -54,9 +55,10 @@ def write(p, n):
 
 
 def archive(demos, name, members, n=500):
+    """An archive in demos/pro/archives/ and its index.json entry (member demo file names, as rawfiles writes)."""
     d = demos / "pro" / "archives"
     write(d / name, n)
-    (d / "index.json").write_text(json.dumps({name: members}), encoding="utf-8")
+    (d / "index.json").write_text(json.dumps({name: [f"{m}.dem" for m in members]}), encoding="utf-8")
 
 
 def test_storage_sizes(client, env, monkeypatch):
@@ -153,13 +155,14 @@ def test_upload_rar(client, env, monkeypatch):
         time.sleep(0.05)
     assert calls == [env]
 
-    # already imported (kept in archives/), or every map analyzed (archive deleted): refused
-    parsed_demo("ev-c-vs-d-m1-nuke", env / "pro" / "ev_c-vs-d-m1-nuke.dem", source="pro")
-    archive(env, "ev-c-vs-d-bo1-z.rar", ["ev-c-vs-d-m1-nuke"])
-    (env / "pro" / "archives" / "ev-c-vs-d-bo1-z.rar").unlink()
+    # every map analyzed (the archive itself deleted after the analysis), or already imported: refused
+    parsed_demo("ev-c-vs-d-m1-nuke", env / "pro" / "ev-c-vs-d-m1-nuke.dem", source="pro")
+    monkeypatch.setattr(importer, "list_archive", lambda a: ["c-vs-d-m1-nuke.dem"] if a.name.startswith("ev-c") else [])
+    assert importer.pro_demo_name("ev-c-vs-d-bo1-z.rar", "c-vs-d-m1-nuke.dem") == "ev_c-vs-d-m1-nuke.dem"
     write(env / "pro" / "archives" / "old.rar", 5)
     r = client.post("/api/demos/upload", headers=UPLOAD,
                     files=[("files", ("ev-c-vs-d-bo1-z.rar", b"rar")), ("files", ("old.rar", b"rar"))]).json()
     assert r["saved"] == [] and r["jobs"] == []
     assert r["skipped"] == [{"name": "ev-c-vs-d-bo1-z.rar", "reason": "already_analyzed"},
                             {"name": "old.rar", "reason": "exists"}]
+    assert not (env / "ev-c-vs-d-bo1-z.rar").exists()  # saved to be read, then removed

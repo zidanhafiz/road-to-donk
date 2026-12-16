@@ -6789,7 +6789,7 @@
     },
     "/api/demos/upload": {
       "post": {
-        "description": "Save .dem / .dem.zst files to demos/ (tournament demos: demos/pro/) and queue their ingest; save HLTV\n.rar archives to demos/ and queue one import job for them (it extracts them into demos/pro/).\n\nMultipart, so the request needs the X-Requested-With header (see app.py). Existing files are\nnever overwritten. A demo that is already analyzed (rawfiles.already_analyzed), or an archive whose\nmaps all are, is not saved: its raw files were deleted on purpose (Phase 8 8.2).",
+        "description": "Save .dem / .dem.zst files to demos/ (tournament demos: demos/pro/) and queue their ingest; save HLTV\n.rar archives to demos/ and queue one import job for them (it extracts them into demos/pro/).\n\nMultipart, so the request needs the X-Requested-With header (see app.py). Existing files are\nnever overwritten. A demo that is already analyzed (rawfiles.already_analyzed) is not saved; an archive\nwhose maps all are is saved only to be read, then removed. Their raw files were deleted on purpose (Phase 8 8.2).",
         "operationId": "upload_api_demos_upload_post",
         "requestBody": {
           "content": {
