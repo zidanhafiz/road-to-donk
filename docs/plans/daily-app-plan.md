@@ -121,7 +121,7 @@ klik ikon (shortcut → .venv\Scripts\pythonw.exe -m road_to_donk.launcher, tanp
 | 8.1 | Pisah versi (4.1): `config`, baca meta lama, `store.is_current`, `pipeline.analyze`, dua daftar tunggu, job `analyze`, API pending, CLI `analyze`, test skema parse dasar | ✅ 16 Des 2026 (lihat "Hasil 8.1"). 61 demo tetap terkini tanpa diproses ulang. Test: `ANALYSIS_VERSION` dinaikkan di folder sementara → demo tanpa file mentah dianalisis ulang dari Parquet dan tetap ikut gabungan |
 | 8.2 | `rawfiles.py` (4.2): syarat hapus, `origin`, pengaturan `delete_raw`, hook job ingest, `ingest --keep-raw`, tolak upload `already_analyzed`, importer melewati map terkini | ✅ 16 Des 2026 (catatan implementasi di 4.2, hasil di "Hasil 8.2–8.5"). Test di folder sementara: ingest sukses → file mentah (dan `.rar` setelah semua map-nya) hilang, meta punya `origin`; ingest gagal → semua file tetap |
 | 8.3 | Bagian Penyimpanan + API (4.3), upload `.rar`, teks en/id, tipe OpenAPI | ✅ kode 16 Des 2026. Sisa: Zidan menghapus ±29,4 GB lewat tombol; semua halaman tetap jalan tanpa file mentah |
-| 8.4 | Launcher (4.4): `launcher.py`, `--idle-exit`, `POST /api/ping`, `install-shortcut`, ikon, manifest PWA | ✅ kode 16 Des 2026, lihat 5.1. Sisa: uji klik ikon oleh Zidan. Klik ikon → jendela app terbuka tanpa terminal; tutup jendela → server berhenti ±5 menit kemudian (tidak saat ingest berjalan) |
+| 8.4 | Launcher (4.4): `launcher.py`, `--idle-exit`, `POST /api/ping`, `install-shortcut`, ikon, manifest PWA | ✅ 16 Des 2026, lihat 5.1. Ikon dipasang (`install-shortcut`, Desktop + Start Menu) dan diuji klik oleh Zidan: aplikasi terbuka. Klik ikon → jendela app terbuka tanpa terminal; tutup jendela → server berhenti ±5 menit kemudian (tidak saat ingest berjalan) |
 | 8.5 | Dokumen: status di `roadmap.md`, `CLAUDE.md` (aturan versi, demo mentah, launcher), README cara pakai | ✅ 16 Des 2026: `roadmap.md` (status, hasil, log keputusan 8.2–8.4), `CLAUDE.md` (launcher, `rawfiles`, aturan file demo), README (ikon, alur harian, Penyimpanan, CLI) |
 
 Setiap tahap: commit kecil, semua test jalan, perubahan definisi dicatat di log keputusan.
@@ -148,7 +148,7 @@ Dikerjakan di worktree terpisah (branch `phase8-launcher`) sementara 8.1–8.3 b
 - **Banner "server berhenti"** di halaman aplikasi (bukan OBS) bila ping gagal; ping ulang saat halaman terlihat lagi; saat server kembali, semua query dimuat ulang.
 - Ikon digambar dari logo sidebar (`scripts/make_icons.py` → `assets/road-to-donk.ico`, `web/public/icons/`).
 
-Diuji: 25 test baru (`tests/test_launcher.py`), test frontend `serverPing.test.ts`, dan uji ujung ke ujung di bawah `pythonw` pada port 8599: launch → server jalan dengan sidik jari sama → stop lewat HTTP → start → berhenti sendiri ±20 dtk setelah idle 15 dtk. Belum diuji: klik ikon sungguhan (shortcut belum dipasang di Desktop Zidan).
+Diuji: 25 test baru (`tests/test_launcher.py`), test frontend `serverPing.test.ts`, dan uji ujung ke ujung di bawah `pythonw` pada port 8599: launch → server jalan dengan sidik jari sama → stop lewat HTTP → start → berhenti sendiri ±20 dtk setelah idle 15 dtk. Klik ikon sungguhan diuji Zidan 16 Des 2026: aplikasi terbuka.
 
 Cara pakai: sekali `cd web && npm run build`, lalu `uv run road-to-donk install-shortcut` dari terminal biasa (jangan dari dalam aplikasi Claude: AppData di sana divirtualisasi, shortcut Start Menu bisa tidak muncul). Log: `data/logs/launcher.log`, `data/logs/server.log`.
 
