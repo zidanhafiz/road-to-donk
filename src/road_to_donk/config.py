@@ -357,10 +357,12 @@ AI_PRICES = {
     "claude-sonnet-5-5": (2.00, 10.00, 2.50, 0.10),
     "claude-haiku-5-5": (0.10, 0.50, 0.125, 0.01),
 }
-AI_CHARS_PER_TOKEN = 3.2  # input tokens ~ characters / this (compact JSON and English prompt; no API call)
+# Input tokens ~ characters / this (no API call). Measured 17 Dec 2026 over the 8 saved AI results: 2.0-2.5
+# characters per token (compact JSON, many digits); 2.1 errs on the high side of the cost.
+AI_CHARS_PER_TOKEN = 2.1
 # Output tokens assumed by the estimate, adaptive thinking included (before Phase 9 the AI coach at effort
 # medium wrote ~1,500-2,700 output tokens and the match summary ~1,300-1,700).
-AI_EST_OUTPUT_TOKENS = {"match": 2000, "round": 1200}  # Phase 9: short outputs (measured in 9.4)
+AI_EST_OUTPUT_TOKENS = {"match": 1000, "round": 1200}  # Phase 9: the first merged review wrote 792 (0ac8e2e3)
 AI_BATCH_DISCOUNT = 0.5  # Message Batches API: half price, results within 24 h (usually < 1 h)
 
 # --- Phase 7 G9b/G10c: references in review ---

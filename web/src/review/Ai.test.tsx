@@ -32,7 +32,7 @@ const summaryResult: Schemas["AiSummaryResult"] = {
   result: {
     verdict: `You lost the key rounds. ${EVIL}`,
     points: [
-      { kind: "fix", title: "Slow first shots", detail: "812 ms in round 13.", rounds: [13, 18] },
+      { kind: "fix", title: "Slow first shots", detail: "812 ms in round 13.", rounds: [18, 13] },
       { kind: "keep", title: "Opening kills", detail: "6/7 opening duels won.", rounds: [] },
       { kind: "fix", title: "Unused utility", detail: "0.88 grenades left per death.", rounds: [4] },
     ],
@@ -159,7 +159,7 @@ describe("AI match summary", () => {
     expect(html).toContain("3 points");
     expect(html).toMatch(/>Fix<\/span> <b>Slow first shots<\/b>/);
     expect(html).toMatch(/>Keep<\/span> <b>Opening kills<\/b>/);
-    expect(html).toContain("rounds 13, 18");
+    expect(html).toContain("rounds 13, 18"); // sorted
     expect(html).toContain("for point 1");
     expect(html).toContain("Rewatch");
     expect(html).toContain('href="/replay/d1/13?t=83909"'); // the death to rewatch, in the radar replay

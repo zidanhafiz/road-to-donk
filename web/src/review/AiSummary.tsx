@@ -29,7 +29,7 @@ export function AiSummaryResult({ r, replay }: { r: Review; replay?: (round: num
         {r.points.map((p, i) => (
           <li key={i}>
             <span className={cx(s.kind, p.kind === "fix" ? s.fix : s.keep)}>{t(`aiReview.kind.${p.kind}`)}</span> <b>{p.title}</b>
-            {p.rounds.length > 0 && <span className={ui.muted}> ({t("aiReview.rounds", { list: p.rounds.join(", ") })})</span>}. {p.detail}
+            {p.rounds.length > 0 && <span className={ui.muted}> ({t("aiReview.rounds", { list: [...p.rounds].sort((a, b) => a - b).join(", ") })})</span>}. {p.detail}
           </li>
         ))}
       </ol>

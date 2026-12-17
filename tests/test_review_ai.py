@@ -188,6 +188,15 @@ def test_check_review_counts_rounds_and_rewatch(game):
     assert "for_point 4" in " | ".join(ra.check_review(_review(drills=[drill]), inp))
 
 
+def test_check_review_plain_words_not_keys(game):
+    inp = ra.match_input("d1")
+    p = ra.check_review(_review(verdict="Most deaths were seen_from_edge."), inp)
+    assert p == ["verdict: write seen_from_edge in plain words, not as a key"]
+    hind = ra.check_round(ra.RoundExplanation(summary="ok", moments=[], takeaway="Fix pct_acc_speed.", hindsight=[]),
+                          ra.round_input("d1", 1))
+    assert hind == ["takeaway: write pct_acc_speed in plain words, not as a key"]
+
+
 def test_check_review_lengths(game):
     inp = ra.match_input("d1")
     long = "a" * (config.AI_MAX_CHARS["verdict"] + 1)

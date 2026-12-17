@@ -53,7 +53,8 @@ NUMBER RULE (check_review / check_round, the check_review rules of coach.py exte
   of the hindsight part. A number with thousands separators ("1,250", "1.250") counts as itself
   and as a decimal, so both spellings match. Rounds and moment idx must exist in the input; a rewatch
   pick must be a death of the input (round and tick); a drill's `how` may hold new numbers (minutes,
-  repetitions). Every text must fit config.AI_MAX_CHARS.
+  repetitions). Every text must fit config.AI_MAX_CHARS and name no JSON key (snake_case such as
+  seen_from_edge): plain words only.
   A failed check is retried once with the problems listed; a second failure is stored with
   passed=false (it was paid for), like coach.review.
 
@@ -104,7 +105,7 @@ Kind = Literal["match", "round"]
 # 3: Phase 9 merged review: stats, death tags and deaths; only key rounds and avoidable deaths' references.
 AI_INPUT_VERSION = 3
 # Bump when a prompt or an output schema changes: older results then show as stale.
-AI_PROMPT_VERSION = 2  # 2: Phase 9 short review and shorter round explanations
+AI_PROMPT_VERSION = 3  # 2: Phase 9 short review and shorter round explanations; 3: plain words, no keys
 MAX_ATTEMPTS = 2
 MAX_TOKENS = 16000
 
@@ -484,6 +485,15 @@ def _length_problems(texts: list[tuple[str, str, str]]) -> list[str]:
             for where, key, text in texts if len(text) > AI_MAX_CHARS[key]]
 
 
+_KEY = re.compile(r"\b[a-z]+(?:_[a-z0-9]+)+\b")
+
+
+def _key_problems(texts: list[tuple[str, str]]) -> list[str]:
+    """Texts that name a JSON key (snake_case: seen_from_edge, pct_acc_speed) instead of plain words."""
+    return [f"{where}: write {', '.join(sorted(set(keys)))} in plain words, not as a key"
+            for where, text in texts if (keys := _KEY.findall(text))]
+
+
 def check_review(r: MatchReview, inp: dict) -> list[str]:
     """Problems of a match review (empty = passed); see NUMBER RULE in the module docstring."""
     problems = []
@@ -522,7 +532,9 @@ def check_review(r: MatchReview, inp: dict) -> list[str]:
     texts += [(f"point '{p.title}'", f"{p.title} {p.detail}") for p in r.points]
     texts += [(f"drill '{d.name}'", d.name) for d in r.drills]  # `how` may hold minutes and repetitions
     texts += [(f"rewatch round {w.round}", w.look_for) for w in r.rewatch]
-    return problems + _length_problems(lengths) + _number_problems(texts, r.hindsight, inp)
+    words = texts + [(f"drill '{d.name}' how", d.how) for d in r.drills]
+    words += [(f"hindsight {i + 1}", h) for i, h in enumerate(r.hindsight)]
+    return problems + _length_problems(lengths) + _key_problems(words) + _number_problems(texts, r.hindsight, inp)
 
 
 def check_round(r: RoundExplanation, inp: dict) -> list[str]:
@@ -538,7 +550,8 @@ def check_round(r: RoundExplanation, inp: dict) -> list[str]:
     lengths += [(f"hindsight {i + 1}", "hindsight", h) for i, h in enumerate(r.hindsight)]
     texts = [("summary", r.summary), ("takeaway", r.takeaway)]
     texts += [(f"moment {m.idx}", m.explanation) for m in r.moments]
-    return problems + _length_problems(lengths) + _number_problems(texts, r.hindsight, inp)
+    words = texts + [(f"hindsight {i + 1}", h) for i, h in enumerate(r.hindsight)]
+    return problems + _length_problems(lengths) + _key_problems(words) + _number_problems(texts, r.hindsight, inp)
 
 
 CHECKS = {"match": check_review, "round": check_round}
@@ -606,6 +619,8 @@ a reference names donk.
 - Do not infer causes beyond the text lines: a moment without reasons has no known error, so do not guess \
 one. Do not make up positions, callouts or utility that are not in the input.
 - Refer to rounds by their number and to moments by their time; the idx is only for the structured fields.
+- Write causes, labels and stats in plain words, never as JSON keys: "enemies seen at the edge of your \
+screen", not "seen_from_edge"; "counter-strafe", not "pct_acc_speed".
 - Style: casual, direct, address the player as "you". CS2 terms (peek, trade, crossfire, counter-strafe, \
 prefire, eco, force buy) as usual."""
 
