@@ -9,6 +9,7 @@ Tool analisis demo CS2 pribadi untuk Zidan (FACEIT `jkowi`): membandingkan perma
 - `docs/plans/ui-polish-plan.md`: keputusan desain UI aplikasi web (tema gelap, token, komponen bersama `web/src/ui/`), dari analisis Leetify.
 - `docs/plans/improvement-plan.md`: rencana Phase 7, Game Review di replay 2D (eval bar, momen berlabel, teks coaching per ronde, saran dari situasi serupa donk/pro) dan death summary.
 - `docs/plans/daily-app-plan.md`: rencana Phase 8, aplikasi harian: demo mentah dihapus setelah dianalisis (versi dipecah parse/analisis), bagian Penyimpanan, launcher tanpa terminal.
+- `docs/plans/review-tabs-plan.md`: rencana Phase 9, halaman Review match jadi tab, statistik mekanik General/Aim/Utility/Trades/Clutches vs donk (`match_stats.py`), satu review AI gabungan yang ringkas.
 
 ## Stack
 - Python 3.12 + uv, pytest. Entry point CLI: `road-to-donk import|ingest|analyze|list|report|coach|ai|ghost|winprob|snapshots|moments|references|preaim|dashboard|install-shortcut` (`cli.py`); `dashboard` menjalankan aplikasi web. Pemakaian harian lewat ikon desktop: `launcher.py` (dijalankan `pythonw`) menyalakan server tersembunyi (`dashboard --idle-exit 300`, berhenti sendiri saat tidak ada halaman/job) dan membuka jendela app Edge; manifest PWA di `web/public/`.
