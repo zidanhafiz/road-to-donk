@@ -1,18 +1,28 @@
-"""Optional AI on top of the Game Review (Phase 7 G8): a match summary and "explain this round".
+"""Optional AI on top of the Game Review (Phase 7 G8): the AI review of a match and "explain this round".
+
+Phase 9: the AI review replaces both the AI coach (coach.py) and the G8 match summary. It is one short call
+per match: a verdict, 3 points, 1-2 drills, 2-3 deaths to rewatch (config.AI_MAX_CHARS caps every text).
 
 Off by default (settings.py, mode "off"): the Game Review texts come from templates (G7) at $0.
 Every call here is a PAID Claude API call; the app makes one only after the user confirmed the
 estimated cost in the UI, and the CLI only with --yes.
 
 INPUT (match_input / round_input; JSON, AI_INPUT_VERSION)
-  Built from the Game Review data only, never from raw tables:
+  Built from the Game Review data and the match stats only, never from raw tables:
     match          map, source, result from the player's side, score, kills, deaths
     death_summary  G9a: win probability lost through deaths (in rounds) and the costliest deaths
     labels         count per label over the player's evaluated moments (G3)
+    stats          (match) Phase 9 match_stats: this match, the player's other matches and donk FACEIT,
+                   a few columns of each Mechanics view (STAT_KEYS)
+    death_tags     (match) share of deaths per tag: this match, usually, donk FACEIT (the AI coach input)
+    deaths         (match) every death of the player: round, time, tick (goto, 5 s before), label, tags,
+                   win probability points lost; the rewatch picks must be one of these
     rounds         per round: side, result, team buy, the eval bar (G2; a summary path of win
                    probability levels for the match, every step for one round), the round card
                    lines and the labelled moments with their G7 text lines (headline, verdict,
-                   reasons, context, the pre-aim line of a fight: G6, preaim.by_engagement)
+                   reasons, context, the pre-aim line of a fight: G6, preaim.by_engagement).
+                   The match input keeps only the rounds with a great, mistake or blunder moment,
+                   only those moments, and no round card (KEY_LABELS; Phase 9, a short input)
     hindsight      SEPARATE: the G7 hindsight lines (enemies off the radar, crossfire angles not
                    seen yet, where the killer was). Facts the player did not have at that moment;
                    the model may use them only in its own `hindsight` field.
@@ -26,21 +36,24 @@ REFERENCES (G5)
   `references`: a list of per-death results, each {"round": int, "tick": int (the death tick),
   "items": [G7 text items]}, the items as review_text.case_items makes them (reference block, then
   hindsight). By default (AUTO) they come from references_match.load_references (reference_input:
-  every case of the match, built when the cache is stale). Non-hindsight items go to
+  every case of the match, built when the cache is stale). The match input keeps only the deaths
+  labelled mistake or blunder (config.AVOIDABLE_LABELS). Non-hindsight items go to
   input["references"] (linked to the death moment's idx when the tick matches); hindsight items go to
   input["hindsight"] (source "reference"). None (the reference player, or no reference could be
   built) leaves the key None.
 
 OUTPUT (structured output, Pydantic)
-  MatchSummary      summary, key rounds, recurring patterns, focus for the next match, hindsight
+  MatchReview       verdict, 3 points (fix or keep), 1-2 drills, 2-3 deaths to rewatch, hindsight
   RoundExplanation  summary, a note per moment (by idx), one takeaway, hindsight
   Written in the review language (the UI language, "en" or "id").
 
-NUMBER RULE (check_summary / check_round, the check_review rules of coach.py extended)
+NUMBER RULE (check_review / check_round, the check_review rules of coach.py extended)
   Every number in the output text must appear in the input JSON. Numbers in the non-hindsight
   fields must appear in the input outside `hindsight`; the `hindsight` field may also use numbers
   of the hindsight part. A number with thousands separators ("1,250", "1.250") counts as itself
-  and as a decimal, so both spellings match. Rounds and moment idx must exist in the input.
+  and as a decimal, so both spellings match. Rounds and moment idx must exist in the input; a rewatch
+  pick must be a death of the input (round and tick); a drill's `how` may hold new numbers (minutes,
+  repetitions). Every text must fit config.AI_MAX_CHARS.
   A failed check is retried once with the problems listed; a second failure is stored with
   passed=false (it was paid for), like coach.review.
 
@@ -79,7 +92,7 @@ from pydantic import BaseModel, Field
 from road_to_donk import config, coach, moments, review, review_text as rt, store, views, winprob
 from road_to_donk.config import (
     AI_BATCH_DISCOUNT, AI_CHARS_PER_TOKEN, AI_EFFORT, AI_EST_OUTPUT_TOKENS, AI_PRICES,
-    COACH_FALLBACK_MODELS, MOMENT_BLUNDER_WP_LOST, MOMENT_GREAT_WP_ADDED, MOMENT_MISTAKE_WP_LOST,
+    AI_MAX_CHARS, AVOIDABLE_LABELS, COACH_FALLBACK_MODELS, MOMENT_BLUNDER_WP_LOST, MOMENT_GREAT_WP_ADDED, MOMENT_MISTAKE_WP_LOST,
 )
 from road_to_donk.death_cost import pct_step
 
@@ -88,14 +101,21 @@ Kind = Literal["match", "round"]
 
 # Bump when the shape or content of the input changes: it is part of the cache key.
 # 2: G5 references per death and the G6 pre-aim line of each fight.
-AI_INPUT_VERSION = 2
+# 3: Phase 9 merged review: stats, death tags and deaths; only key rounds and avoidable deaths' references.
+AI_INPUT_VERSION = 3
 # Bump when a prompt or an output schema changes: older results then show as stale.
-AI_PROMPT_VERSION = 1
+AI_PROMPT_VERSION = 2  # 2: Phase 9 short review and shorter round explanations
 MAX_ATTEMPTS = 2
 MAX_TOKENS = 16000
 
 lock = threading.Lock()  # one paid call at a time (double clicks, two tabs)
 AUTO = "auto"  # references argument: load them (reference_input)
+KEY_LABELS = ("great", "mistake", "blunder")  # the match input keeps the rounds and moments with these labels
+# Columns of the match stats in the input (a few of each Mechanics view).
+STAT_KEYS = ("rounds", "kpr", "adr", "kast_pct", "hs_kill_pct", "open_won", "open_att", "xh_med_deg", "ttd_med_ms",
+             "pct_acc_speed", "pct_duel_win", "acc_pct", "first_acc_pct", "head_acc_pct", "flashes_pr",
+             "enemies_per_flash", "util_dmg_pr", "util_at_death", "trade_kills_pr", "traded_death_pct",
+             "trade_chances", "trade_chances_won", "clutch_att", "clutch_won")
 
 
 # --- Input -----------------------------------------------------------------------------------------
@@ -161,18 +181,20 @@ def _path(steps: list[dict]) -> list[int]:
 
 
 def _round(rn: int, info: dict, rows: list[dict], bar: pl.DataFrame, lang: str, preaim: dict[str, dict], *,
-           full: bool) -> tuple[dict, list[dict]]:
-    """A round as input (full: every eval step and grenade moment) and its hindsight entries."""
+           full: bool, card: bool = True) -> tuple[dict, list[dict]]:
+    """A round as input (full: every eval step and grenade moment; card: the round card lines) and its
+    hindsight entries."""
     side = info["side"]
-    card = rt.round_items(round_num=rn, side=side, buy=info["buy"], won=info["won"], moments=rows)
-    card = [i for i in card if i["key"] != "round.header"]  # side, buy and result are fields below
+    card_items = rt.round_items(round_num=rn, side=side, buy=info["buy"], won=info["won"], moments=rows)
+    card_items = [i for i in card_items if i["key"] != "round.header"]  # side, buy and result are fields below
     steps = _steps(bar, rn, side)
     out = {"round": rn, "side": side, "result": _result(info["won"]), "buy": info["buy"]}
     if full:
         out["eval_steps"] = steps
     else:
         out["wp_path"] = _path(steps)
-    out["card"] = _render(card, lang)
+    if card:
+        out["card"] = _render(card_items, lang)
     ms, hind = [], []
     for row in sorted(rows, key=lambda r: r["moment_idx"]):
         if row["type"] == "grenade" and not full:
@@ -234,6 +256,38 @@ def _death_summary(demo_id: str, player: str) -> dict:
     }
 
 
+def _stats(demo_id: str, player: str) -> dict:
+    """Phase 9 match stats (STAT_KEYS) of this match, the player's other matches and the donk row the
+    Mechanics tables compare with; {} when they cannot be built."""
+    from road_to_donk import match_stats
+
+    try:
+        s = match_stats.match_stats(demo_id, player)
+    except Exception:  # noqa: BLE001  (a missing table: the review goes without stats)
+        return {}
+    rows = {r["row"]: r for r in s["rows"]}
+    out = {name: {k: rows[key][k] for k in STAT_KEYS}
+           for key, name in (("this_match", "this_match"), ("other_matches", "you_usually"), (s["compare_row"], "donk"))
+           if key in rows}
+    if "donk" in out:
+        out["donk_is"] = "donk FACEIT on this map" if s["compare_row"] == "donk_faceit_map" else "donk FACEIT, all maps"
+    return out
+
+
+def _death_part(demo_id: str, player: str) -> tuple[list[dict], list[dict]]:
+    """(death tags: share this match / usually / donk FACEIT, the player's deaths for the rewatch picks)."""
+    s = views.match_summary(demo_id, player, review=True, references="skip")
+    tags = [{"tag": t["tag"], "this_match": f"{t['n_this']}/{t['deaths_this']}", "pct_this": t["pct_this"],
+             "pct_usually": t["pct_other_matches"], "pct_donk": t["pct_donk_faceit"]} for t in s["death_tags"]]
+    deaths = []
+    for d in sorted(s["death_list"], key=lambda d: d["cost_rank"]):
+        b, a = _wp(d.get("wp_before")), _wp(d.get("wp_after"))
+        deaths.append({"round": d["round"], "time": d["time"], "tick": d["goto_tick"], "label": d.get("label"),
+                       "tags": [t for t in d["tags"] if t != "not_traded"],
+                       "lost_pp": None if b is None or a is None else b - a})
+    return tags, deaths
+
+
 def _match_header(demo_id: str, player: str) -> dict:
     m = views.match_table(player).filter(pl.col("demo_id") == demo_id).row(0, named=True)
     return {"map": m["map"], "source": m["source"], "result": m["result"], "rounds_won": m["rounds_won"],
@@ -265,18 +319,27 @@ def match_input(demo_id: str, player: str = "jkowi", lang: str = "en", reference
     pa = _preaim(demo_id, player)
     if references == AUTO:
         references = reference_input(demo_id, player)
+    key = [x for x in rows if x["evaluated"] and x["label"] in KEY_LABELS and x["type"] != "grenade"]
     rounds, hind = [], []
-    for rn in sorted(info):
-        r, h = _round(rn, info[rn], [x for x in rows if x["round_num"] == rn], bar, lang, pa, full=False)
+    for rn in sorted({x["round_num"] for x in key} & set(info)):
+        r, h = _round(rn, info[rn], [x for x in key if x["round_num"] == rn], bar, lang, pa, full=False, card=False)
         rounds.append(r)
         hind += h
+    avoidable = {(int(x["round_num"]), int(x["tick"])) for x in rows
+                 if x["type"] == "death" and x["evaluated"] and x["label"] in AVOIDABLE_LABELS}
+    if references is not None:
+        references = [x for x in references if (int(x["round"]), int(x["tick"])) in avoidable]
     refs, ref_hind = _references(references, rows, lang)
+    tags, deaths = _death_part(demo_id, player)
     return {
         "version": AI_INPUT_VERSION, "kind": "match", "lang": lang,
         "match": _match_header(demo_id, player),
         "thresholds": _thresholds(),
         "death_summary": _death_summary(demo_id, player),
         "labels": _labels(rows),
+        "stats": _stats(demo_id, player),
+        "death_tags": tags,
+        "deaths": deaths,
         "rounds": rounds,
         "hindsight": hind + ref_hind,
         "references": refs,
@@ -316,23 +379,31 @@ def input_hash(inp: dict) -> str:
 
 # --- Output schemas ----------------------------------------------------------------------------------
 
-class KeyRound(BaseModel):
+class AiPoint(BaseModel):
+    kind: Literal["fix", "keep"] = Field(description="fix: a mistake to work on; keep: something that worked")
+    title: str = Field(description=f"at most {AI_MAX_CHARS['title']} characters")
+    detail: str = Field(description=f"why, quoting numbers from the input; at most {AI_MAX_CHARS['detail']} characters")
+    rounds: list[int] = Field(description="rounds where it shows; empty for a point from the stats only")
+
+
+class AiDrill(BaseModel):
+    name: str
+    how: str = Field(description=f"what to do; may hold minutes or repetitions; at most {AI_MAX_CHARS['how']} characters")
+    for_point: int = Field(description="the number of the point it trains (1 to 3)")
+
+
+class AiRewatch(BaseModel):
     round: int
-    why: str = Field(description="why this round mattered, from its moments and card")
+    tick: int = Field(description="the death's tick, copied from `deaths`")
+    look_for: str = Field(description=f"what to look at in the replay; at most {AI_MAX_CHARS['look_for']} characters")
 
 
-class Pattern(BaseModel):
-    title: str
-    explanation: str = Field(description="the pattern, quoting numbers from the input")
-    rounds: list[int] = Field(description="rounds where it shows")
-
-
-class MatchSummary(BaseModel):
-    summary: str = Field(description="at most 4 sentences")
-    key_rounds: list[KeyRound] = Field(description="2 to 5 rounds that decided the match for the player")
-    patterns: list[Pattern] = Field(description="1 to 3 recurring patterns in the moments")
-    focus: list[str] = Field(description="1 to 3 concrete things to work on next match")
-    hindsight: list[str] = Field(description="observations from the hindsight part only; may be empty")
+class MatchReview(BaseModel):
+    verdict: str = Field(description=f"the match in 1 or 2 sentences; at most {AI_MAX_CHARS['verdict']} characters")
+    points: list[AiPoint] = Field(description="exactly 3 points, the most important first; at least one fix")
+    drills: list[AiDrill] = Field(description="1 or 2 drills")
+    rewatch: list[AiRewatch] = Field(description="2 or 3 deaths to rewatch, from `deaths`")
+    hindsight: list[str] = Field(description="0 to 2 observations from the hindsight part only")
 
 
 class MomentNote(BaseModel):
@@ -341,13 +412,13 @@ class MomentNote(BaseModel):
 
 
 class RoundExplanation(BaseModel):
-    summary: str = Field(description="what happened in the round for the player, at most 3 sentences")
+    summary: str = Field(description="what happened in the round for the player, at most 2 sentences")
     moments: list[MomentNote] = Field(description="a note per important moment, by idx")
     takeaway: str = Field(description="one thing to keep or change next time")
     hindsight: list[str] = Field(description="observations from the hindsight part only; may be empty")
 
 
-SCHEMAS: dict[str, type[BaseModel]] = {"match": MatchSummary, "round": RoundExplanation}
+SCHEMAS: dict[str, type[BaseModel]] = {"match": MatchReview, "round": RoundExplanation}
 
 
 # --- Number and reference check ------------------------------------------------------------------------
@@ -407,27 +478,51 @@ def _number_problems(texts: list[tuple[str, str]], hind: list[str], inp: dict) -
     return problems
 
 
-def check_summary(r: MatchSummary, inp: dict) -> list[str]:
-    """Problems of a match summary (empty = passed); see NUMBER RULE in the module docstring."""
+def _length_problems(texts: list[tuple[str, str, str]]) -> list[str]:
+    """(where, limit key, text) longer than config.AI_MAX_CHARS."""
+    return [f"{where}: {len(text)} characters, at most {AI_MAX_CHARS[key]}"
+            for where, key, text in texts if len(text) > AI_MAX_CHARS[key]]
+
+
+def check_review(r: MatchReview, inp: dict) -> list[str]:
+    """Problems of a match review (empty = passed); see NUMBER RULE in the module docstring."""
     problems = []
-    rounds = {x["round"] for x in inp["rounds"]}
-    if not 2 <= len(r.key_rounds) <= 5:
-        problems.append(f"write 2 to 5 key rounds, there are {len(r.key_rounds)}")
-    if not 1 <= len(r.patterns) <= 3:
-        problems.append(f"write 1 to 3 patterns, there are {len(r.patterns)}")
-    if not 1 <= len(r.focus) <= 3:
-        problems.append(f"write 1 to 3 focus points, there are {len(r.focus)}")
-    for k in r.key_rounds:
-        if k.round not in rounds:
-            problems.append(f"key round {k.round} is not a round of the match")
-    for p in r.patterns:
-        if bad := [n for n in p.rounds if n not in rounds]:
-            problems.append(f"pattern '{p.title}': rounds {bad} are not rounds of the match")
-    texts = [("summary", r.summary)]
-    texts += [(f"key round {k.round}", k.why) for k in r.key_rounds]
-    texts += [(f"pattern '{p.title}'", f"{p.title} {p.explanation}") for p in r.patterns]
-    texts += [(f"focus {i + 1}", f) for i, f in enumerate(r.focus)]
-    return problems + _number_problems(texts, r.hindsight, inp)
+    m = inp["match"]
+    total = m["rounds_won"] + m["rounds_lost"]
+    deaths = {(d["round"], d["tick"]) for d in inp.get("deaths", [])}
+    if len(r.points) != 3:
+        problems.append(f"write exactly 3 points, there are {len(r.points)}")
+    if r.points and not any(p.kind == "fix" for p in r.points):
+        problems.append("at least one point must be a fix")
+    for p in r.points:
+        if bad := [n for n in p.rounds if not 1 <= n <= total]:
+            problems.append(f"point '{p.title}': rounds {bad} are not rounds of the match (1 to {total})")
+    if not 1 <= len(r.drills) <= 2:
+        problems.append(f"write 1 or 2 drills, there are {len(r.drills)}")
+    for d in r.drills:
+        if not 1 <= d.for_point <= len(r.points):
+            problems.append(f"drill '{d.name}': for_point {d.for_point} is not a point number")
+    want = min(2, len(deaths))
+    if not want <= len(r.rewatch) <= min(3, len(deaths)):
+        problems.append(f"pick {want} to {min(3, len(deaths))} deaths to rewatch, there are {len(r.rewatch)}")
+    for w in r.rewatch:
+        if (w.round, w.tick) not in deaths:
+            problems.append(f"rewatch round {w.round} tick {w.tick} is not a death in `deaths` (copy round and tick)")
+    if len({(w.round, w.tick) for w in r.rewatch}) != len(r.rewatch):
+        problems.append("rewatch: a death appears twice")
+    if len(r.hindsight) > 2:
+        problems.append(f"write 0 to 2 hindsight lines, there are {len(r.hindsight)}")
+    lengths = [("verdict", "verdict", r.verdict)]
+    lengths += [(f"point '{p.title}' title", "title", p.title) for p in r.points]
+    lengths += [(f"point '{p.title}' detail", "detail", p.detail) for p in r.points]
+    lengths += [(f"drill '{d.name}'", "how", d.how) for d in r.drills]
+    lengths += [(f"rewatch round {w.round}", "look_for", w.look_for) for w in r.rewatch]
+    lengths += [(f"hindsight {i + 1}", "hindsight", h) for i, h in enumerate(r.hindsight)]
+    texts = [("verdict", r.verdict)]
+    texts += [(f"point '{p.title}'", f"{p.title} {p.detail}") for p in r.points]
+    texts += [(f"drill '{d.name}'", d.name) for d in r.drills]  # `how` may hold minutes and repetitions
+    texts += [(f"rewatch round {w.round}", w.look_for) for w in r.rewatch]
+    return problems + _length_problems(lengths) + _number_problems(texts, r.hindsight, inp)
 
 
 def check_round(r: RoundExplanation, inp: dict) -> list[str]:
@@ -438,12 +533,15 @@ def check_round(r: RoundExplanation, inp: dict) -> list[str]:
         problems.append(f"moments {bad} are not moments of this round (idx: {sorted(idx)})")
     if len({m.idx for m in r.moments}) != len(r.moments):
         problems.append("one note per moment: an idx appears twice")
+    lengths = [("summary", "round_summary", r.summary), ("takeaway", "takeaway", r.takeaway)]
+    lengths += [(f"moment {m.idx}", "note", m.explanation) for m in r.moments]
+    lengths += [(f"hindsight {i + 1}", "hindsight", h) for i, h in enumerate(r.hindsight)]
     texts = [("summary", r.summary), ("takeaway", r.takeaway)]
     texts += [(f"moment {m.idx}", m.explanation) for m in r.moments]
-    return problems + _number_problems(texts, r.hindsight, inp)
+    return problems + _length_problems(lengths) + _number_problems(texts, r.hindsight, inp)
 
 
-CHECKS = {"match": check_summary, "round": check_round}
+CHECKS = {"match": check_review, "round": check_round}
 
 
 # --- Prompts ---------------------------------------------------------------------------------------------
@@ -463,6 +561,19 @@ is rounded to.
 - `death_summary` (match): rounds_lost_through_deaths = the sum of win probability lost at the player's \
 deaths (1.0 = one whole round); the costliest deaths with win probability before and after.
 - `labels` (match): how many of the player's judged moments got each label.
+- `stats` (match): this match (`this_match`), the player's other matches pooled (`you_usually`) and donk \
+(`donk`, which one in `donk_is`): kills per round (kpr), damage per round (adr), KAST %, headshot kill %, \
+opening duels won/taken, crosshair placement in degrees (lower is better), time to damage in ms (a server \
+estimate, not reaction time), counter-strafe % (first shots at an accurate speed), duels won %, accuracy %, \
+first-bullet accuracy %, head accuracy %, flashes per round, enemies flashed per flash, utility damage per \
+round, grenades unused at death per death, trade kills per round, % of the player's deaths traded, trade \
+chances won/taken, clutches won/played.
+- `death_tags` (match): share of the player's deaths per cause, this match vs usually vs donk. Causes: \
+lost_first_sight (saw the killer first, still lost), moving_shot (last shot fired while moving), \
+seen_from_edge (killer unseen or first seen at the screen edge), crossfire (2+ enemies saw the player in the \
+last second), flashed, not_traded (depends mostly on teammates: never the player's mistake).
+- `deaths` (match): every death of the player, costliest first: round, time, tick (5 s before the death, \
+for the replay), label, causes, win probability points lost.
 - `rounds` (match) or `round` (one round): side (CT or T), result (won, lost, unknown), buy (the team's \
 buy: eco, force, full, unknown), the eval bar (`wp_path`: the levels in order; `eval_steps`: every state \
 point with time since freeze end, event, level and players alive on each team), `card` (lines of the round \
@@ -499,20 +610,30 @@ one. Do not make up positions, callouts or utility that are not in the input.
 prefire, eco, force buy) as usual."""
 
 TASK = {
-    "match": """TASK: a match summary.
-- `summary`: at most 4 sentences: how the match went for the player and the main reason.
-- `key_rounds`: 2 to 5 rounds that decided the match for the player (large swings of win probability, \
-blunders, great plays); `round` must be a round of the input.
-- `patterns`: 1 to 3 patterns that repeat over several rounds (the same reason in several moments, the \
-same kind of round); list the rounds where each shows.
-- `focus`: 1 to 3 concrete things to work on in the next match, each tied to a pattern.
-- `hindsight`: 0 to 3 lines, only from the `hindsight` part.""",
-    "round": """TASK: explain this one round.
-- `summary`: at most 3 sentences: what happened for the player and how the win probability moved.
-- `moments`: a note for each important moment (labelled ones first; skip grenades unless they matter), \
-`idx` from the input; say what happened, why it got its label and what to look at in the replay.
-- `takeaway`: one thing to keep or to change next time in a similar round.
-- `hindsight`: 0 to 3 lines, only from the `hindsight` part.""",
+    "match": f"""TASK: a SHORT review of the match. The player reads it right after playing: only what matters, \
+no filler, no repeating the same fact twice.
+- `verdict`: 1 or 2 sentences: how the match went for the player and the main reason \
+(at most {AI_MAX_CHARS['verdict']} characters).
+- `points`: exactly 3, the most important first. `fix` = a mistake that repeats (several moments or deaths \
+with the same cause, a stat clearly worse than usual or than donk); `keep` = something that worked. At least \
+one fix. A cause that is just as common for donk is not a priority. `title` at most {AI_MAX_CHARS['title']} \
+characters; `detail` at most {AI_MAX_CHARS['detail']} characters with the one or two numbers that prove it; \
+`rounds` where it shows.
+- `drills`: 1 or 2 concrete drills the player can do alone (workshop maps for aim, prefire or \
+counter-strafe, deathmatch, or a demo review with one focus), each for one point (`for_point` = 1, 2 or 3); \
+`how` at most {AI_MAX_CHARS['how']} characters. Deathmatch has no teammates: no team play there.
+- `rewatch`: 2 or 3 deaths from `deaths` worth watching again (costly, avoidable, or examples of a point): \
+copy `round` and `tick` exactly; `look_for` at most {AI_MAX_CHARS['look_for']} characters.
+- `hindsight`: 0 to 2 lines, only from the `hindsight` part, each at most {AI_MAX_CHARS['hindsight']} \
+characters.""",
+    "round": f"""TASK: explain this one round, SHORT.
+- `summary`: at most 2 sentences ({AI_MAX_CHARS['round_summary']} characters): what happened for the player \
+and how the win probability moved.
+- `moments`: one sentence each ({AI_MAX_CHARS['note']} characters) for the important moments only (labelled \
+ones first; skip grenades unless they matter), `idx` from the input: why it got its label and what to look \
+at in the replay.
+- `takeaway`: one sentence ({AI_MAX_CHARS['takeaway']} characters): one thing to keep or change next time.
+- `hindsight`: 0 to 2 lines, only from the `hindsight` part.""",
 }
 
 LANGUAGE = {
@@ -690,7 +811,7 @@ def batch_request(cid: str, inp: dict, model: str, effort: str, feedback: list[s
         "model": model, "max_tokens": MAX_TOKENS, "system": system_blocks("match", inp["lang"]),
         "messages": [{"role": "user", "content": user_content(input_json(inp), inp["lang"], feedback)}],
         "output_config": {"effort": effort,
-                          "format": {"type": "json_schema", "schema": anthropic.transform_schema(MatchSummary)}},
+                          "format": {"type": "json_schema", "schema": anthropic.transform_schema(MatchReview)}},
     }}
 
 
@@ -735,12 +856,12 @@ def collect_batch(batch_id: str, client=None) -> dict:
         msg = res.result.message
         text = next((c.text for c in msg.content if c.type == "text"), "")
         try:
-            parsed = MatchSummary.model_validate_json(text)
+            parsed = MatchReview.model_validate_json(text)
         except ValueError as e:
             errors.append(f"{res.custom_id}: answer does not match the schema ({e.__class__.__name__})")
             continue
         inp = req["input"]
-        problems = check_summary(parsed, inp)
+        problems = check_review(parsed, inp)
         attempts = req["attempts"] + [{"request_id": getattr(msg, "id", None), "served_by": msg.model,
                                        "problems": problems, "batch_id": batch_id, **_usage(msg)}]
         if problems and len(attempts) < MAX_ATTEMPTS:

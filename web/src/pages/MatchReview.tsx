@@ -6,7 +6,6 @@ import type { Schemas } from "../api/client";
 import { useMatch, useMatches, useReferences } from "../api/queries";
 import { translated } from "../i18n/deathNote";
 import { useFormat } from "../i18n/useFormat";
-import { CoachSection } from "../match/CoachSection";
 import { DeathSummaryTiles } from "../match/DeathCost";
 import { DEFAULT_PLAYER, deathAnchor, isPlayer, matchHref, referencesPending, withReferences } from "../match/helpers";
 import { DeathList, DeathTagsTable, type LinkCtx, RoundStrip } from "../match/MatchSections";
@@ -171,15 +170,10 @@ function Review({ d, ctx }: { d: Detail; ctx: LinkCtx }) {
   if (tab === "overview") panel = <Overview d={d} ctx={ctx} deaths={deaths} />;
   else if (tab === "ai")
     panel = (
-      <>
-        <Card title={t("coach.title")} icon={Sparkles}>
-          {/* keyed: a pending/failed paid request belongs to one match and one language */}
-          <CoachSection key={`${ctx.demoId}|${ctx.player}|${i18n.language}`} deaths={deaths} ctx={ctx} />
-        </Card>
-        <Card title={t("aiReview.title")} icon={BrainCircuit}>
-          <AiGameReview demoId={ctx.demoId} player={ctx.player} rounds={d.rounds.map((r) => r.round_num)} />
-        </Card>
-      </>
+      <Card title={t("aiReview.title")} icon={Sparkles}>
+        {/* keyed: a pending/failed paid request belongs to one match and one language */}
+        <AiGameReview key={`${ctx.demoId}|${ctx.player}|${i18n.language}`} demoId={ctx.demoId} player={ctx.player} rounds={d.rounds.map((r) => r.round_num)} />
+      </Card>
     );
   else if (tab === "mechanics")
     panel = <MechanicsTabs demoId={ctx.demoId} player={ctx.player} />;

@@ -7,15 +7,15 @@ from fastapi.testclient import TestClient
 from road_to_donk import review_ai as ra, views
 from road_to_donk.api.app import create_app
 from road_to_donk.api.routes import ai as ai_routes
-from test_review_ai import FakeClient, _summary, game  # noqa: F401  (fixture)
+from test_review_ai import FakeClient, _review, game  # noqa: F401  (fixture)
 
 
 @pytest.fixture
 def client(game, monkeypatch):  # noqa: F811
     monkeypatch.setattr(ai_routes, "match_row", lambda demo_id, player: {"demo_id": demo_id})
     monkeypatch.setattr(ra, "has_key", lambda: True)
-    fake = FakeClient(_summary(), ra.RoundExplanation(summary="s", moments=[], takeaway="t", hindsight=[]))
-    fake.outputs = [_summary()]
+    fake = FakeClient(_review(), ra.RoundExplanation(summary="s", moments=[], takeaway="t", hindsight=[]))
+    fake.outputs = [_review()]
     monkeypatch.setattr(ra, "_client", lambda: fake)
     c = TestClient(create_app(), base_url="http://127.0.0.1:8502")
     c.fake = fake
@@ -61,7 +61,7 @@ def test_paid_calls_refused_when_off_without_confirmation_or_key(client, monkeyp
 def test_summary_is_made_once_then_served_from_the_cache(client):
     _mode(client, "match_summary")
     s = client.post("/api/ai/d1/summary?lang=en", json={"confirm": True}).json()
-    assert s["result"]["passed"] and s["result"]["result"]["summary"].startswith("You lost round 1")
+    assert s["result"]["passed"] and s["result"]["result"]["verdict"].startswith("You lost round 1")
     assert s["result"]["model"] == "claude-haiku-5-5" and s["result"]["via"] == "direct" and not s["result"]["stale"]
     assert s["result"]["input_tokens"] == 1300  # uncached + cache write + cache read
     assert len(client.fake.requests) == 1

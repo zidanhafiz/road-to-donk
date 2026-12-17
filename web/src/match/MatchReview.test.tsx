@@ -80,28 +80,38 @@ const detail: Schemas["MatchDetail"] = {
   ],
 };
 
-const coach: Schemas["CoachState"] = {
-  available: false,
-  model: "claude-sonnet-5-5",
-  cost_hint: "±$0,03",
+// The AI review (Phase 9: one short review instead of the AI coach and the match summary), mode on.
+const aiResult: Schemas["AiSummaryResult"] = {
   result: {
-    review: {
-      summary: `You won. ${EVIL}`,
-      mistakes: [{ title: `Crossfires ${EVIL}`, explanation: "3/14 deaths.", evidence_metrics: [], evidence_tags: ["crossfire"], death_ranks: [1] }],
-      moments: [{ death_rank: 1, round: 12, goto_tick: 83909, what_to_watch: `Watch ${EVIL}` }],
-      drills: [{ name: "Deathmatch", how: "10 min", for_mistake: "Crossfires" }],
-    },
-    passed: false,
-    problems: [`number 99 not in input ${EVIL}`],
-    model: "claude-sonnet-5-5",
-    fallback_models: ["claude-opus-5-5"],
-    attempts: 2,
-    input_tokens: 6701,
-    output_tokens: 2618,
-    created_at: "2026-12-15T07:49:11+00:00",
-    stale: true,
-    lang: "en",
+    verdict: `You won. ${EVIL}`,
+    points: [
+      { kind: "fix", title: `Crossfires ${EVIL}`, detail: "3/14 deaths.", rounds: [12] },
+      { kind: "keep", title: "Opening kills", detail: "Good entries.", rounds: [] },
+      { kind: "fix", title: "Slow shots", detail: "516 ms.", rounds: [5] },
+    ],
+    drills: [{ name: "Deathmatch", how: "10 min", for_point: 1 }],
+    rewatch: [{ round: 12, tick: 83909, look_for: `Watch ${EVIL}` }],
+    hindsight: [],
   },
+  passed: false,
+  problems: [`number 99 not in input ${EVIL}`],
+  model: "claude-sonnet-5-5",
+  fallback_models: ["claude-opus-5-5"],
+  attempts: 2,
+  input_tokens: 6701,
+  output_tokens: 2618,
+  created_at: "2026-12-15T07:49:11+00:00",
+  stale: true,
+  lang: "en",
+  via: "direct",
+};
+const ai: Schemas["AiSummaryState"] = {
+  mode: "match_summary", allowed: true, available: false, model: "claude-sonnet-5-5",
+  estimate: { input_tokens: 6088, output_tokens: 2000, usd: 0.0315, method: "chars" }, result: aiResult,
+};
+const aiSettings: Schemas["AiSettingsState"] = {
+  mode: "match_summary", model: "claude-sonnet-5-5", modes: ["off", "match_summary", "round_on_demand"],
+  models: ["claude-sonnet-5-5", "claude-haiku-5-5"], available: true,
 };
 
 /** A stats row with every column: zeros and nulls, then the overrides. */
@@ -141,7 +151,7 @@ const labels: Schemas["DeathTagLabel"][] = [
 
 function render(
   lang: "en" | "id",
-  state: Schemas["CoachState"] = coach,
+  state: Schemas["AiSummaryState"] = ai,
   url = `/match/${DEMO}`,
   tagLabels: Schemas["DeathTagLabel"][] | null = labels, // null: not loaded yet
 ): string {
@@ -149,7 +159,8 @@ function render(
   const qc = new QueryClient();
   qc.setQueryData(keys.matches("jkowi"), { player: "jkowi", matches: [row], recent: null });
   qc.setQueryData(keys.match(DEMO, "jkowi"), detail);
-  qc.setQueryData(keys.coach(DEMO, lang, "jkowi"), state);
+  qc.setQueryData(keys.aiSettings(), aiSettings);
+  qc.setQueryData(keys.aiSummary(DEMO, lang, "jkowi"), { ...state, result: state.result && { ...state.result, lang } });
   qc.setQueryData(keys.stats(DEMO, "jkowi"), stats);
   if (tagLabels) qc.setQueryData(keys.labels(DEMO, "jkowi"), tagLabels);
   return renderToString(
@@ -166,7 +177,7 @@ function render(
 const TABS = ["overview", "ai", "mechanics", "deaths"] as const;
 
 /** Every tab of the page, one after the other (only the open tab is rendered). `query` without ?tab=. */
-function renderAll(lang: "en" | "id", state: Schemas["CoachState"] = coach, query = "", tagLabels: Schemas["DeathTagLabel"][] | null = labels): string {
+function renderAll(lang: "en" | "id", state: Schemas["AiSummaryState"] = ai, query = "", tagLabels: Schemas["DeathTagLabel"][] | null = labels): string {
   return TABS.map((tab) => render(lang, state, `/match/${DEMO}?${query ? `${query}&` : ""}tab=${tab}`, tagLabels)).join("\n");
 }
 
@@ -179,8 +190,9 @@ describe("MatchReview markup", () => {
     const html = renderAll("en");
     expect(html).not.toContain("<img");
     expect(html).toContain(`${ESCAPED} (awp, HS)`); // killer
-    expect(html).toContain(`You won. ${ESCAPED}`); // summary
-    expect(html).toContain(`Watch ${ESCAPED}`); // moment
+    expect(html).toContain(`You won. ${ESCAPED}`); // verdict
+    expect(html).toContain(`Crossfires ${ESCAPED}`); // a point
+    expect(html).toContain(`Watch ${ESCAPED}`); // a death to rewatch
     expect(html).toContain(`number 99 not in input ${ESCAPED}`); // check problems
   });
 
@@ -215,48 +227,46 @@ describe("MatchReview markup", () => {
     expect(html).toContain("60% → 20%");
     expect(html).toContain("60% before this death, 20% after (from 143 similar game states");
     expect(html).toContain("40% before this death, 10% after: you were the last one alive");
-    // the coach moment keeps its replay link and shows the page's number
-    expect(html).toMatch(/#2 · Round 12 · 1:40[\s\S]*#2 · Round 12 · 1:40/);
   });
 
   it("links rounds and deaths to the radar replay at the right tick", () => {
     const html = renderAll("en");
     expect(html).toContain(`href="/replay/${DEMO}/1?t=4767"`); // round start (freeze end)
-    expect(html).toContain(`href="/replay/${DEMO}/12?t=83909"`); // death and coach moment
+    expect(html).toContain(`href="/replay/${DEMO}/12?t=83909"`); // the death card and the AI review's rewatch link
     // colour is never alone: each round names its result in text
     expect(html).toMatch(/Round 1 · T · Win · kills 2 · duels won 2\/3/);
     expect(html).toMatch(/Round 12 · T · Loss · kills 0 · duels won 0\/1 · death: Caught in a crossfire/);
   });
 
   it("keeps the player and ?lang= in the replay links", () => {
-    const html = render("en", coach, `/match/${DEMO}?lang=id`);
+    const html = render("en", ai, `/match/${DEMO}?lang=id`);
     expect(html).toContain(`href="/replay/${DEMO}/1?t=4767&amp;lang=id"`); // Overview: the round strip
   });
 
-  it("shows the review state: stale, failed check, refs, meta", () => {
-    const html = renderAll("en");
-    expect(html).toContain("older prompt or input version");
-    expect(html).toContain("failed the number/reference check");
-    expect(html).toContain("(deaths #2)"); // the coach's #1 is the page's #2
-    expect(html).toContain("claude-sonnet-5-5 (fallback to claude-opus-5-5) · attempts: 2 · tokens in/out: 6,701/2,618");
-    // no key: no regenerate control
-    expect(html).not.toContain("Regenerate review");
+  it("AI review tab: the merged review with its warnings and meta; no AI coach section any more", () => {
+    const html = render("en", ai, `/match/${DEMO}?tab=ai`);
+    expect(html).toContain("AI review");
+    expect(html).toContain("older Game Review data or an older prompt"); // stale
+    expect(html).toContain("failed the number check");
+    expect(html).toContain("claude-sonnet-5-5 (fallback to claude-opus-5-5) · direct call · attempts: 2 · tokens in/out: 6,701/2,618");
+    expect(html).toContain(`href="/replay/${DEMO}/12?t=83909"`); // rewatch link
+    expect(html).not.toContain("AI coach review");
+    expect(html).not.toContain("<summary>Regenerate</summary>"); // no key: no regenerate control
   });
 
   it("offers a paid regenerate only behind a confirmation checkbox", () => {
-    const html = render("en", { ...coach, available: true }, `/match/${DEMO}?tab=ai`);
-    expect(html).toContain("Yes, regenerate (paid, ±$0.03); the current review will be replaced");
+    const html = render("en", { ...ai, available: true }, `/match/${DEMO}?tab=ai`);
+    expect(html).toContain("Yes, regenerate (paid, ~$0.032); the current answer will be replaced");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Regenerate<\/button>/);
   });
 
-  it("without a review: explains the key, or offers creation with the cost", () => {
-    const none = { ...coach, result: null };
-    const ai = `/match/${DEMO}?tab=ai`;
-    expect(render("en", none, ai)).toContain("Set LLM_API_KEY");
-    const html = render("en", { ...none, available: true }, ai);
-    expect(html).toContain("No AI review of this match in English yet.");
-    expect(html).toContain("Create AI review (±$0.03)");
-    expect(html).not.toContain("Yes, create it"); // the confirmation step needs a click first
+  it("without a review: explains the key, or offers one with the cost", () => {
+    const none = { ...ai, result: null };
+    const tab = `/match/${DEMO}?tab=ai`;
+    expect(render("en", none, tab)).toContain("Set LLM_API_KEY");
+    const html = render("en", { ...none, available: true }, tab);
+    expect(html).toContain("Generate review (~$0.032)");
+    expect(html).not.toContain("Yes, generate (paid)"); // the confirmation step needs a click first
   });
 
   it("shows each tag's label as pressed ✓ / ✗ buttons with the note, and counts the labelled tags", () => {
@@ -271,7 +281,7 @@ describe("MatchReview markup", () => {
   });
 
   it("waits for the labels before the ✓ / ✗ buttons can be used", () => {
-    const html = render("en", coach, `/match/${DEMO}?tab=deaths`, null);
+    const html = render("en", ai, `/match/${DEMO}?tab=deaths`, null);
     expect(html).toMatch(/aria-pressed="false"[^>]*disabled=""/);
     expect(html).toContain("0/2 tags labelled.");
   });
@@ -315,7 +325,6 @@ describe("MatchReview markup", () => {
     const c = new QueryClient();
     c.setQueryData(keys.matches("jkowi"), { player: "jkowi", matches: [row], recent: null });
     c.setQueryData(keys.match(DEMO, "jkowi"), qc);
-    c.setQueryData(keys.coach(DEMO, "en", "jkowi"), coach);
     const html = renderToString(
       <QueryClientProvider client={c}>
         <MemoryRouter initialEntries={[`/match/${DEMO}?tab=deaths`]}>
@@ -336,8 +345,7 @@ describe("MatchReview markup", () => {
       const c = new QueryClient();
       c.setQueryData(keys.matches("jkowi"), { player: "jkowi", matches: [row], recent: null });
       c.setQueryData(keys.match(DEMO, "jkowi"), stale);
-      c.setQueryData(keys.coach(DEMO, "en", "jkowi"), coach);
-      if (refs) c.setQueryData(keys.references(DEMO, "jkowi"), refs);
+        if (refs) c.setQueryData(keys.references(DEMO, "jkowi"), refs);
       return renderToString(
         <QueryClientProvider client={c}>
           <MemoryRouter initialEntries={[`/match/${DEMO}?tab=deaths`]}>
@@ -372,18 +380,18 @@ describe("MatchReview markup", () => {
     expect(overview).toContain("What your deaths cost");
     expect(overview).not.toContain("demo_gototick"); // the death cards are on the Deaths tab
     expect(overview).not.toContain("Causes of death");
-    const deaths = render("en", coach, `/match/${DEMO}?tab=deaths`);
+    const deaths = render("en", ai, `/match/${DEMO}?tab=deaths`);
     expect(deaths).toMatch(/aria-selected="true"[^>]*>.*Deaths<\/button>/);
     expect(deaths).toContain("Causes of death");
     expect(deaths).toContain("demo_gototick 83909");
     expect(deaths).not.toContain("516 ms");
-    expect(render("en", coach, `/match/${DEMO}?tab=nonsense`)).toContain("What your deaths cost"); // unknown: Overview
-    expect(render("en", coach, `/match/${DEMO}?tab=mechanics`)).toContain("donk FACEIT on nuke");
-    expect(render("id", coach, `/match/${DEMO}?tab=ai`)).toMatch(/aria-selected="true"[^>]*>.*Review AI<\/button>/);
+    expect(render("en", ai, `/match/${DEMO}?tab=nonsense`)).toContain("What your deaths cost"); // unknown: Overview
+    expect(render("en", ai, `/match/${DEMO}?tab=mechanics`)).toContain("donk FACEIT on nuke");
+    expect(render("id", ai, `/match/${DEMO}?tab=ai`)).toMatch(/aria-selected="true"[^>]*>.*Review AI<\/button>/);
   });
 
   it("Mechanics: General by default, one row per comparison group, this match coloured against donk", () => {
-    const html = render("en", coach, `/match/${DEMO}?tab=mechanics`);
+    const html = render("en", ai, `/match/${DEMO}?tab=mechanics`);
     expect(html).toMatch(/role="tablist" aria-label="Mechanics views"/);
     expect(html).toMatch(/aria-selected="true"[^>]*>.*General<\/button>/);
     for (const name of ["This match", "You, all other matches", "donk FACEIT on nuke", "donk FACEIT", "donk pro"]) expect(html).toContain(name);
@@ -399,35 +407,34 @@ describe("MatchReview markup", () => {
   });
 
   it("Mechanics: aim, utility, trades and clutches views; small samples stay uncoloured", () => {
-    const aim = render("en", coach, `/match/${DEMO}?tab=mechanics&view=aim`);
+    const aim = render("en", ai, `/match/${DEMO}?tab=mechanics&view=aim`);
     expect(aim).toMatch(new RegExp(`${toneClass("worse")}[^"]*">6.0°<`)); // crosshair: lower is better
     expect(aim).toMatch(new RegExp(`${toneClass("better")}[^"]*">29%<`)); // accuracy 28.6 vs 19.2
-    const utility = render("en", coach, `/match/${DEMO}?tab=mechanics&view=utility`);
+    const utility = render("en", ai, `/match/${DEMO}?tab=mechanics&view=utility`);
     expect(utility).toMatch(new RegExp(`${toneClass("worse")}[^"]*">0.05<`));
     expect(utility).toContain("dropped grenade counts as thrown");
     expect(utility).toMatch(/class="_n_[a-z0-9]+">0.00</); // enemies per flash over 1 flash: not coloured
-    const trades = render("en", coach, `/match/${DEMO}?tab=mechanics&view=trades`);
+    const trades = render("en", ai, `/match/${DEMO}?tab=mechanics&view=trades`);
     expect(trades).toMatch(/">0\/2 · 0%</); // 2 chances < 5: not coloured
     expect(trades).not.toMatch(new RegExp(`${toneClass("worse")}[^"]*">0/2`));
     expect(trades).toContain("33/83 · 40%");
-    const clutches = render("en", coach, `/match/${DEMO}?tab=mechanics&view=clutches`);
+    const clutches = render("en", ai, `/match/${DEMO}?tab=mechanics&view=clutches`);
     expect(clutches).toContain("0/3 · 0%"); // 1v3+, too few to colour
     expect(clutches).toContain(">0/0<"); // 1v1 never played
     expect(clutches).toContain("4/20 · 20%");
     expect(clutches).toContain("compare 1v1 and 1v2 first");
     const table = clutches.slice(clutches.indexOf("<table"), clutches.indexOf("</table>"));
     expect(table).not.toContain(toneClass("better")); // kills per clutch too: 3 clutches < 5
-    expect(render("en", coach, `/match/${DEMO}?tab=mechanics&view=nonsense`)).toMatch(/aria-selected="true"[^>]*>.*General<\/button>/);
-    const id = render("id", coach, `/match/${DEMO}?tab=mechanics&view=trades`);
+    expect(render("en", ai, `/match/${DEMO}?tab=mechanics&view=nonsense`)).toMatch(/aria-selected="true"[^>]*>.*General<\/button>/);
+    const id = render("id", ai, `/match/${DEMO}?tab=mechanics&view=trades`);
     expect(id).toMatch(/aria-selected="true"[^>]*>.*Trade<\/button>/);
     expect(id).toContain("Kesempatan trade");
     expect(id).toContain("16 match · 320 ronde");
   });
 
   it("speaks Indonesian with Indonesian number formats", () => {
-    const html = renderAll("id", { ...coach, available: true, result: null });
-    expect(html).toContain("Belum ada review AI untuk match ini dalam Bahasa Indonesia.");
-    expect(html).toContain("Buat review AI (±$0,03)");
+    const html = renderAll("id", { ...ai, available: true, result: null });
+    expect(html).toContain("Buat review (~$0,032)");
     expect(html).toContain("#2 · Ronde 12 · 1:40");
     expect(html).toContain("≈ 0,7 ronde");
     expect(html).toContain("kamu lihat");

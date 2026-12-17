@@ -29,6 +29,8 @@ ROWS = [
          params={"slow_first_shot": {"tts_ms": 1250, "limit": 600}}, wp=(0.5, 0.5), clock=30.0, tick=8000),
 ]
 INFO = {1: {"side": "CT", "won": False, "buy": "full"}, 2: {"side": "T", "won": True, "buy": "eco"}}
+DEATHS = [{"round": 1, "time": "1:15", "tick": 4680, "label": "blunder", "tags": ["moving_shot", "crossfire"], "lost_pp": 40},
+          {"round": 2, "time": "1:30", "tick": 7600, "label": None, "tags": [], "lost_pp": None}]
 
 
 def _bar():
@@ -52,6 +54,12 @@ def game(monkeypatch, tmp_path):
     monkeypatch.setattr(ra, "_death_summary", lambda demo_id, player: {
         "rounds_lost_through_deaths": 0.44, "deaths_with_win_probability": 1,
         "costliest": [{"round": 1, "time": "1:15", "wp_before_pct": 60, "wp_after_pct": 20, "lost_pp": 40}]})
+    monkeypatch.setattr(ra, "_stats", lambda demo_id, player: {
+        "this_match": {"adr": 61.5, "kpr": 0.5}, "you_usually": {"adr": 80.2, "kpr": 0.66},
+        "donk": {"adr": 134.4, "kpr": 1.12}, "donk_is": "donk FACEIT, all maps"})
+    monkeypatch.setattr(ra, "_death_part", lambda demo_id, player: (
+        [{"tag": "moving_shot", "this_match": "1/1", "pct_this": 100, "pct_usually": 12, "pct_donk": 6}],
+        DEATHS))
     monkeypatch.setattr(config, "AI_DIR", tmp_path / "ai")
     monkeypatch.setattr(config, "SETTINGS_PATH", tmp_path / "settings.json")
 
@@ -62,9 +70,12 @@ def test_match_input_has_no_nicknames_and_keeps_hindsight_apart(game):
     inp = ra.match_input("d1", lang="en")
     s = ra.input_json(inp)
     assert NICK not in s and "765" not in s
-    assert [r["round"] for r in inp["rounds"]] == [1, 2]
+    # Phase 9: only rounds with a great, mistake or blunder moment (round 2 has an inaccuracy only), no card
+    assert [r["round"] for r in inp["rounds"]] == [1]
     r1 = inp["rounds"][0]
     assert (r1["side"], r1["result"], r1["buy"], r1["wp_path"]) == ("CT", "lost", "full", [55, 60, 20, 0])
+    assert "card" not in r1 and [m["label"] for m in r1["moments"]] == ["great", "blunder"]
+    assert inp["stats"]["donk"]["adr"] == 134.4 and inp["deaths"] == DEATHS and inp["death_tags"][0]["tag"] == "moving_shot"
     death = r1["moments"][1]
     assert (death["idx"], death["time"], death["type"], death["label"]) == (1, "1:15", "death", "blunder")
     # the crossfire line is hindsight: only in the separate part, never in the moment text
@@ -72,8 +83,9 @@ def test_match_input_has_no_nicknames_and_keeps_hindsight_apart(game):
     assert inp["hindsight"] == [{"round": 1, "moment_idx": 1, "text": [
         "7 enemies had you in sight in your last second (crossfire)."]}]
     assert inp["references"] is None
-    # the match summary skips grenades; the round input keeps them and every eval step
-    assert [m["type"] for m in inp["rounds"][1]["moments"]] == ["duel"]
+    # the round input keeps every moment (grenades too), the round card and every eval step
+    r2 = ra.round_input("d1", 2)["round"]
+    assert [m["type"] for m in r2["moments"]] == ["grenade", "duel"] and r2["card"]
 
 
 def test_round_input_and_numbers_as_shown(game):
@@ -98,7 +110,8 @@ def test_round_input_in_indonesian(game):
 def test_references_hook(game):
     items = [{"key": "ref.not_enough", "params": {"n": 4, "min_cases": 15}, "hindsight": False},
              {"key": "hindsight.killer.never", "params": {}, "hindsight": True}]
-    inp = ra.match_input("d1", references=[{"round": 1, "tick": 5000, "items": items}])
+    inp = ra.match_input("d1", references=[{"round": 1, "tick": 5000, "items": items},
+                                           {"round": 2, "tick": 9999, "items": items}])  # not an avoidable death
     assert inp["references"] == [{"round": 1, "moment_idx": 1, "text": [ra.rt.render(items[0], "en")]}]
     assert inp["hindsight"][-1]["source"] == "reference" and inp["hindsight"][-1]["moment_idx"] == 1
     assert ra.round_input("d1", 2, references=[{"round": 1, "tick": 5000, "items": items}])["references"] == []
@@ -114,14 +127,16 @@ def test_references_and_preaim_by_default(game, monkeypatch):
     monkeypatch.setattr(ra, "_preaim", lambda demo_id, player: {"e9": {
         "donk_cover": 0.41, "xh_err_deg": 27.6, "common_angle": True, "missed_common_angle": True}})
     inp = ra.match_input("d1")
-    assert inp["version"] == ra.AI_INPUT_VERSION == 2
+    assert inp["version"] == ra.AI_INPUT_VERSION == 3
     assert inp["references"] == [{"round": 1, "moment_idx": 1, "text": [ra.rt.render(items[0], "en")]}]
     assert inp["hindsight"][-1] == {"round": 1, "moment_idx": 1, "source": "reference",
                                     "text": [ra.rt.render(items[1], "en")]}
-    duel = inp["rounds"][1]["moments"][0]["text"]
-    assert duel[-1] == ra.rt.render(ra.rt._item("preaim.missed", cover_pct=41, xh_err_deg=28), "en")
     known, _ = ra._allowed(inp)
-    assert {41, 28, 4, 15} <= known  # pre-aim and reference numbers are quotable outside hindsight
+    assert {4, 15} <= known  # reference numbers are quotable outside hindsight
+    r2 = ra.round_input("d1", 2)
+    duel = r2["round"]["moments"][1]["text"]
+    assert duel[-1] == ra.rt.render(ra.rt._item("preaim.missed", cover_pct=41, xh_err_deg=28), "en")
+    assert {41, 28} <= ra._allowed(r2)[0]  # pre-aim numbers too
     assert ra.round_input("d1", 2)["references"] == []  # the round's own references only
     assert ra.round_input("d1", 1)["references"][0]["moment_idx"] == 1
 
@@ -133,33 +148,54 @@ def test_no_nan_reaches_the_model(game):
 
 # --- number and reference check ------------------------------------------------------------------------------
 
-def _summary(**kw):
-    base = dict(summary="You lost round 1 at 60% → 20%.",
-                key_rounds=[ra.KeyRound(round=1, why="win chance 60% to 20%"), ra.KeyRound(round=2, why="eco won")],
-                patterns=[ra.Pattern(title="Moving shots", explanation="182 u/s, above 73", rounds=[1])],
-                focus=["Stop before shooting"], hindsight=[])
-    return ra.MatchSummary(**(base | kw))
+def _review(**kw):
+    base = dict(verdict="You lost round 1 at 60% → 20%.",
+                points=[ra.AiPoint(kind="fix", title="Moving shots", detail="182 u/s, above 73.", rounds=[1]),
+                        ra.AiPoint(kind="keep", title="Opening kill", detail="Your kill took the round to 60%.", rounds=[1]),
+                        ra.AiPoint(kind="fix", title="Low damage", detail="ADR 61.5 vs your usual 80.2.", rounds=[])],
+                drills=[ra.AiDrill(name="Counter-strafe map", how="15 minutes, 3 sets of 20 stops.", for_point=1)],
+                rewatch=[ra.AiRewatch(round=1, tick=4680, look_for="Your speed before the last shot."),
+                         ra.AiRewatch(round=2, tick=7600, look_for="Where the enemy came from.")],
+                hindsight=[])
+    return ra.MatchReview(**(base | kw))
 
 
-def test_check_summary_passes_and_catches_invented_numbers(game):
+def test_check_review_passes_and_catches_invented_numbers(game):
     inp = ra.match_input("d1")
-    assert ra.check_summary(_summary(), inp) == []
-    p = ra.check_summary(_summary(summary="You lost 42 points."), inp)
-    assert len(p) == 1 and "42" in p[0] and p[0].startswith("summary")
+    assert ra.check_review(_review(), inp) == []  # the drill's minutes and sets are allowed
+    p = ra.check_review(_review(verdict="You lost 42 points."), inp)
+    assert len(p) == 1 and "42" in p[0] and p[0].startswith("verdict")
 
 
 def test_hindsight_numbers_only_in_the_hindsight_field(game):
     inp = ra.match_input("d1")
-    p = ra.check_summary(_summary(summary="7 enemies had you in a crossfire."), inp)
+    p = ra.check_review(_review(verdict="7 enemies had you in a crossfire."), inp)
     assert len(p) == 1 and "hindsight" in p[0]
-    assert ra.check_summary(_summary(hindsight=["7 enemies had you in sight."]), inp) == []
-    assert "hindsight 1" in ra.check_summary(_summary(hindsight=["9 enemies"]), inp)[0]
+    assert ra.check_review(_review(hindsight=["7 enemies had you in sight."]), inp) == []
+    assert "hindsight 1" in ra.check_review(_review(hindsight=["9 enemies"]), inp)[0]
 
 
-def test_check_summary_counts_and_rounds(game):
+def test_check_review_counts_rounds_and_rewatch(game):
     inp = ra.match_input("d1")
-    p = " | ".join(ra.check_summary(_summary(key_rounds=[ra.KeyRound(round=9, why="x")], patterns=[], focus=[]), inp))
-    assert "2 to 5 key rounds" in p and "1 to 3 patterns" in p and "1 to 3 focus" in p and "key round 9" in p
+    keep = ra.AiPoint(kind="keep", title="Kill", detail="Good.", rounds=[9])
+    bad = _review(points=[keep, keep], drills=[], rewatch=[ra.AiRewatch(round=1, tick=4681, look_for="x")] * 2,
+                  hindsight=["a", "b", "c"])
+    p = " | ".join(ra.check_review(bad, inp))
+    for part in ("exactly 3 points", "at least one point must be a fix", "rounds [9]", "1 or 2 drills", "tick 4681 is not a death",
+                 "appears twice", "0 to 2 hindsight"):
+        assert part in p, part
+    drill = ra.AiDrill(name="DM", how="x", for_point=4)
+    assert "for_point 4" in " | ".join(ra.check_review(_review(drills=[drill]), inp))
+
+
+def test_check_review_lengths(game):
+    inp = ra.match_input("d1")
+    long = "a" * (config.AI_MAX_CHARS["verdict"] + 1)
+    p = ra.check_review(_review(verdict=long), inp)
+    assert p == [f"verdict: {len(long)} characters, at most {config.AI_MAX_CHARS['verdict']}"]
+    pt = ra.AiPoint(kind="fix", title="t" * 61, detail="d" * 221, rounds=[])
+    p = " | ".join(ra.check_review(_review(points=[pt, *_review().points[1:]]), inp))
+    assert "title: 61 characters" in p and "detail: 221 characters" in p
 
 
 def test_grouped_numbers_match_both_spellings():
@@ -178,6 +214,9 @@ def test_check_round(game):
                                 "takeaway": "Do it 13 times."})
     p = " | ".join(ra.check_round(bad, inp))
     assert "[5]" in p and "twice" in p and "takeaway" in p and "13" in p
+    long = ok.model_copy(update={"summary": "s" * 301, "moments": [ra.MomentNote(idx=1, explanation="n" * 161)]})
+    p = " | ".join(ra.check_round(long, inp))
+    assert "summary: 301 characters, at most 300" in p and "moment 1: 161 characters" in p
 
 
 # --- calls (fake client) ---------------------------------------------------------------------------------------
@@ -207,7 +246,7 @@ class FakeClient:
 
 
 def test_failed_check_is_retried_once_with_the_problems_then_stored_as_not_passed(game):
-    bad = _summary(summary="You lost 42 points.")
+    bad = _review(verdict="You lost 42 points.")
     client = FakeClient(bad, bad)
     out = ra.summarize("d1", model="claude-haiku-5-5", lang="en", client=client)
     assert len(client.requests) == 2 and not out["passed"] and "42" in out["problems"][0]
@@ -218,7 +257,7 @@ def test_failed_check_is_retried_once_with_the_problems_then_stored_as_not_passe
 
 
 def test_retry_that_passes_and_cache_is_not_paid_twice(game):
-    client = FakeClient(_summary(summary="42"), _summary())
+    client = FakeClient(_review(verdict="42"), _review())
     out = ra.summarize("d1", model="claude-haiku-5-5", client=client)
     assert out["passed"] and len(out["attempts"]) == 2 and not out["cached"]
     again = ra.summarize("d1", model="claude-haiku-5-5", client=client)
@@ -243,7 +282,7 @@ def test_cache_key_is_match_kind_round_model_language_and_input_version(game, tm
 
 
 def test_stale_when_the_input_changes(game):
-    client = FakeClient(_summary())
+    client = FakeClient(_review())
     out = ra.summarize("d1", model="m", client=client)
     inp = ra.match_input("d1")
     assert not ra.is_stale(out, inp)
@@ -251,11 +290,11 @@ def test_stale_when_the_input_changes(game):
 
 
 def test_fallback_only_for_models_that_support_it_and_definitions_are_cached(game):
-    client = FakeClient(_summary())
+    client = FakeClient(_review())
     ra.summarize("d1", model="claude-sonnet-5-5", client=client)
     (kw,) = client.beta_requests
     assert kw["fallbacks"] == "default" and kw["betas"] == ["server-side-fallback-2026-07-01"]
-    assert kw["output_format"] is ra.MatchSummary and kw["output_config"] == {"effort": config.AI_EFFORT}
+    assert kw["output_format"] is ra.MatchReview and kw["output_config"] == {"effort": config.AI_EFFORT}
     ra.summarize("d1", model="claude-haiku-5-5", lang="id", client=client)
     (kw2,) = client.requests
     assert "fallbacks" not in kw2
@@ -267,7 +306,7 @@ def test_fallback_only_for_models_that_support_it_and_definitions_are_cached(gam
 
 
 def test_refusal_and_cutoff_raise(game):
-    client = FakeClient(_summary())
+    client = FakeClient(_review())
     resp = _Resp(None, "m")
     resp.stop_reason = "refusal"
     client.messages.parse = lambda **kw: resp
@@ -301,7 +340,7 @@ class _Batches:
         return iter(self.results_by_id.get(batch_id, []))
 
 
-def _result(cid, summary: ra.MatchSummary | None, kind="succeeded"):
+def _result(cid, summary: ra.MatchReview | None, kind="succeeded"):
     msg = type("Msg", (), {"id": "msg_1", "model": "m", "content": [type("T", (), {
         "type": "text", "text": summary.model_dump_json() if summary else ""})()],
         "usage": type("U", (), {"input_tokens": 10, "output_tokens": 5})()})()
@@ -326,7 +365,7 @@ def test_batch_request_shape(game):
     fmt = p["output_config"]["format"]
     assert p["output_config"]["effort"] == "medium" and fmt["type"] == "json_schema"
     assert fmt["schema"]["additionalProperties"] is False
-    assert set(fmt["schema"]["required"]) == set(ra.MatchSummary.model_fields)
+    assert set(fmt["schema"]["required"]) == set(ra.MatchReview.model_fields)
     assert ra.custom_id("a.b/c", "en") == "summary-a_b_c-en"
 
 
@@ -338,8 +377,8 @@ def test_batch_submit_collect_retry_then_store(game):
     client.messages.batches.status = "in_progress"
     assert ra.collect_batch(bid, client=client)["status"] == "in_progress" and ra.pending_batches() == [bid]
     client.messages.batches.status = "ended"
-    bad = _summary(summary="42")
-    client.messages.batches.results_by_id[bid] = [_result("summary-d1-en", _summary()),
+    bad = _review(verdict="42")
+    client.messages.batches.results_by_id[bid] = [_result("summary-d1-en", _review()),
                                                   _result("summary-d2-en", bad)]
     r = ra.collect_batch(bid, client=client)
     assert r["saved"] == [ra.cache_path("d1", "match", "m", "en")] and r["retry_batch"] == "msgbatch_2"

@@ -82,3 +82,36 @@
   gap: 6px;
   align-items: center;
 }
+
+/* Phase 9 AI review: a fix/keep badge before each point, rewatch rows with their replay link */
+.kind {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
+.fix {
+  background: color-mix(in srgb, var(--c-critical) 18%, transparent);
+  color: var(--c-critical);
+}
+
+.keep {
+  background: color-mix(in srgb, var(--c-good) 18%, transparent);
+  color: var(--c-good);
+}
+
+.ai .rewatch {
+  list-style: none;
+  padding-left: 0;
+}
+
+.rewatch li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}

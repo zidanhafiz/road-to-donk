@@ -1,6 +1,31 @@
 {
   "components": {
     "schemas": {
+      "AiDrill": {
+        "properties": {
+          "for_point": {
+            "description": "the number of the point it trains (1 to 3)",
+            "title": "For Point",
+            "type": "integer"
+          },
+          "how": {
+            "description": "what to do; may hold minutes or repetitions; at most 160 characters",
+            "title": "How",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "how",
+          "for_point"
+        ],
+        "title": "AiDrill",
+        "type": "object"
+      },
       "AiEstimate": {
         "properties": {
           "input_tokens": {
@@ -33,6 +58,45 @@
         "title": "AiEstimate",
         "type": "object"
       },
+      "AiPoint": {
+        "properties": {
+          "detail": {
+            "description": "why, quoting numbers from the input; at most 220 characters",
+            "title": "Detail",
+            "type": "string"
+          },
+          "kind": {
+            "description": "fix: a mistake to work on; keep: something that worked",
+            "enum": [
+              "fix",
+              "keep"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "rounds": {
+            "description": "rounds where it shows; empty for a point from the stats only",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Rounds",
+            "type": "array"
+          },
+          "title": {
+            "description": "at most 60 characters",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "detail",
+          "rounds"
+        ],
+        "title": "AiPoint",
+        "type": "object"
+      },
       "AiRequest": {
         "properties": {
           "confirm": {
@@ -51,6 +115,31 @@
           "confirm"
         ],
         "title": "AiRequest",
+        "type": "object"
+      },
+      "AiRewatch": {
+        "properties": {
+          "look_for": {
+            "description": "what to look at in the replay; at most 100 characters",
+            "title": "Look For",
+            "type": "string"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "tick": {
+            "description": "the death's tick, copied from `deaths`",
+            "title": "Tick",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "round",
+          "tick",
+          "look_for"
+        ],
+        "title": "AiRewatch",
         "type": "object"
       },
       "AiRoundResult": {
@@ -324,7 +413,7 @@
             "type": "array"
           },
           "result": {
-            "$ref": "#/components/schemas/MatchSummary"
+            "$ref": "#/components/schemas/MatchReview"
           },
           "stale": {
             "description": "made with an older prompt version, or the Game Review data changed since",
@@ -2573,25 +2662,6 @@
         "title": "JobInfo",
         "type": "object"
       },
-      "KeyRound": {
-        "properties": {
-          "round": {
-            "title": "Round",
-            "type": "integer"
-          },
-          "why": {
-            "description": "why this round mattered, from its moments and card",
-            "title": "Why",
-            "type": "string"
-          }
-        },
-        "required": [
-          "round",
-          "why"
-        ],
-        "title": "KeyRound",
-        "type": "object"
-      },
       "LabelsUpdate": {
         "properties": {
           "labels": {
@@ -2774,6 +2844,56 @@
           "cases"
         ],
         "title": "MatchReferences",
+        "type": "object"
+      },
+      "MatchReview": {
+        "properties": {
+          "drills": {
+            "description": "1 or 2 drills",
+            "items": {
+              "$ref": "#/components/schemas/AiDrill"
+            },
+            "title": "Drills",
+            "type": "array"
+          },
+          "hindsight": {
+            "description": "0 to 2 observations from the hindsight part only",
+            "items": {
+              "type": "string"
+            },
+            "title": "Hindsight",
+            "type": "array"
+          },
+          "points": {
+            "description": "exactly 3 points, the most important first; at least one fix",
+            "items": {
+              "$ref": "#/components/schemas/AiPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "rewatch": {
+            "description": "2 or 3 deaths to rewatch, from `deaths`",
+            "items": {
+              "$ref": "#/components/schemas/AiRewatch"
+            },
+            "title": "Rewatch",
+            "type": "array"
+          },
+          "verdict": {
+            "description": "the match in 1 or 2 sentences; at most 280 characters",
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict",
+          "points",
+          "drills",
+          "rewatch",
+          "hindsight"
+        ],
+        "title": "MatchReview",
         "type": "object"
       },
       "MatchReviewSummary": {
@@ -3078,56 +3198,6 @@
           "rows"
         ],
         "title": "MatchStats",
-        "type": "object"
-      },
-      "MatchSummary": {
-        "properties": {
-          "focus": {
-            "description": "1 to 3 concrete things to work on next match",
-            "items": {
-              "type": "string"
-            },
-            "title": "Focus",
-            "type": "array"
-          },
-          "hindsight": {
-            "description": "observations from the hindsight part only; may be empty",
-            "items": {
-              "type": "string"
-            },
-            "title": "Hindsight",
-            "type": "array"
-          },
-          "key_rounds": {
-            "description": "2 to 5 rounds that decided the match for the player",
-            "items": {
-              "$ref": "#/components/schemas/KeyRound"
-            },
-            "title": "Key Rounds",
-            "type": "array"
-          },
-          "patterns": {
-            "description": "1 to 3 recurring patterns in the moments",
-            "items": {
-              "$ref": "#/components/schemas/Pattern"
-            },
-            "title": "Patterns",
-            "type": "array"
-          },
-          "summary": {
-            "description": "at most 4 sentences",
-            "title": "Summary",
-            "type": "string"
-          }
-        },
-        "required": [
-          "summary",
-          "key_rounds",
-          "patterns",
-          "focus",
-          "hindsight"
-        ],
-        "title": "MatchSummary",
         "type": "object"
       },
       "MechanicsRow": {
@@ -3448,34 +3518,6 @@
           "kind"
         ],
         "title": "Origin",
-        "type": "object"
-      },
-      "Pattern": {
-        "properties": {
-          "explanation": {
-            "description": "the pattern, quoting numbers from the input",
-            "title": "Explanation",
-            "type": "string"
-          },
-          "rounds": {
-            "description": "rounds where it shows",
-            "items": {
-              "type": "integer"
-            },
-            "title": "Rounds",
-            "type": "array"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title",
-          "explanation",
-          "rounds"
-        ],
-        "title": "Pattern",
         "type": "object"
       },
       "PendingDemo": {
@@ -5832,7 +5874,7 @@
             "type": "array"
           },
           "summary": {
-            "description": "what happened in the round for the player, at most 3 sentences",
+            "description": "what happened in the round for the player, at most 2 sentences",
             "title": "Summary",
             "type": "string"
           },

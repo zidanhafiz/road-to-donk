@@ -12,7 +12,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from road_to_donk.coach import CoachReview
-from road_to_donk.review_ai import MatchSummary, RoundExplanation
+from road_to_donk.review_ai import MatchReview, RoundExplanation
 from road_to_donk.settings import AiMode, AiModel
 from road_to_donk.labels import NOTE_MAX
 
@@ -937,7 +937,7 @@ class _AiResultMeta(BaseModel):
 
 
 class AiSummaryResult(_AiResultMeta):
-    result: MatchSummary
+    result: MatchReview
 
 
 class AiRoundResult(_AiResultMeta):

@@ -1,50 +1,69 @@
+import { Radar } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Link, useSearchParams } from "react-router";
 import type { Schemas } from "../api/client";
 import { type Lang, useAiMutation, useAiSettings, useAiSummary } from "../api/queries";
 import { useFormat } from "../i18n/useFormat";
-import { type Player, paragraphs } from "../match/helpers";
+import { CopyGoto } from "../match/CopyGoto";
+import { DEFAULT_PLAYER, type Player, replayHref } from "../match/helpers";
 import { Loading, Notice } from "../ui";
-import { ui } from "../ui/helpers";
+import { cx, ui } from "../ui/helpers";
 import { type AiMode, aiError, aiView, usd } from "./ai";
 import { AiHindsight, AiMetaLine, AiWarnings, PaidAction, Regenerate } from "./AiParts";
 import s from "./ai.module.css";
 
 type State = Schemas["AiSummaryState"];
-type Summary = Schemas["MatchSummary"];
+type Review = Schemas["MatchReview"];
 
-/** A saved match summary. Model text is plain text (never markup). */
-export function AiSummaryResult({ r }: { r: Summary }) {
+/**
+ * A saved AI review of a match (Phase 9: verdict, 3 points, drills, deaths to rewatch). Model text is plain text
+ * (never markup). `replay`: the radar replay address of a death to rewatch (round, tick 5 s before it).
+ */
+export function AiSummaryResult({ r, replay }: { r: Review; replay?: (round: number, tick: number) => string }) {
   const { t } = useTranslation();
   return (
     <>
-      {paragraphs(r.summary).map((p, i) => (
-        <p key={i} className={s.summary}>
-          {p}
-        </p>
-      ))}
-      <h3>{t("aiReview.keyRounds")}</h3>
-      <ul>
-        {r.key_rounds.map((k, i) => (
+      <p className={s.summary}>{r.verdict}</p>
+      <h3>{t("aiReview.points")}</h3>
+      <ol className={s.points}>
+        {r.points.map((p, i) => (
           <li key={i}>
-            <b>{t("aiReview.roundRef", { round: k.round })}</b>. {k.why}
-          </li>
-        ))}
-      </ul>
-      <h3>{t("aiReview.patterns")}</h3>
-      <ol>
-        {r.patterns.map((p, i) => (
-          <li key={i}>
-            <b>{p.title}</b>
-            {p.rounds.length > 0 && ` (${t("aiReview.rounds", { list: p.rounds.join(", ") })})`}. {p.explanation}
+            <span className={cx(s.kind, p.kind === "fix" ? s.fix : s.keep)}>{t(`aiReview.kind.${p.kind}`)}</span> <b>{p.title}</b>
+            {p.rounds.length > 0 && <span className={ui.muted}> ({t("aiReview.rounds", { list: p.rounds.join(", ") })})</span>}. {p.detail}
           </li>
         ))}
       </ol>
-      <h3>{t("aiReview.focus")}</h3>
+      <h3>{t("aiReview.drills")}</h3>
       <ul>
-        {r.focus.map((f, i) => (
-          <li key={i}>{f}</li>
+        {r.drills.map((d, i) => (
+          <li key={i}>
+            <b>{d.name}</b> <span className={ui.muted}>({t("aiReview.forPoint", { n: d.for_point })})</span>. {d.how}
+          </li>
         ))}
       </ul>
+      {r.rewatch.length > 0 && (
+        <>
+          <h3>{t("aiReview.rewatch")}</h3>
+          <ul className={s.rewatch}>
+            {r.rewatch.map((w, i) => (
+              <li key={i}>
+                <span>
+                  <b>{t("aiReview.roundRef", { round: w.round })}</b>. {w.look_for}
+                </span>
+                <span className={ui.actions}>
+                  {replay && (
+                    <Link className={ui.button} to={replay(w.round, w.tick)} title={t("matchReview.radarTitle")}>
+                      <Radar size={15} aria-hidden />
+                      {t("matchReview.radar")}
+                    </Link>
+                  )}
+                  <CopyGoto tick={w.tick} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <AiHindsight lines={r.hindsight} />
     </>
   );
@@ -57,12 +76,14 @@ export function AiSummaryView({
   pending,
   error,
   generate,
+  replay,
 }: {
   mode: AiMode;
   state: State | undefined;
   pending: boolean;
   error?: string | null;
   generate: (force: boolean) => void;
+  replay?: (round: number, tick: number) => string;
 }) {
   const { t } = useTranslation();
   const fmt = useFormat();
@@ -75,7 +96,7 @@ export function AiSummaryView({
       {view === "result" && state.result ? (
         <>
           <AiWarnings meta={state.result} />
-          <AiSummaryResult r={state.result.result} />
+          <AiSummaryResult r={state.result.result} replay={replay} />
           <AiMetaLine meta={state.result} />
           {state.available && <Regenerate cost={cost} pending={pending} run={() => generate(true)} />}
         </>
@@ -108,9 +129,10 @@ export function AiSummaryView({
   );
 }
 
-/** "AI match summary": shown and paid for only in an AI mode that allows it, after a confirmation. */
+/** "AI review" of a match: shown and paid for only in an AI mode that allows it, after a confirmation. */
 export function AiSummary({ demoId, player }: { demoId: string; player?: Player }) {
   const { t, i18n } = useTranslation();
+  const [search] = useSearchParams();
   const lang: Lang = i18n.language === "id" ? "id" : "en";
   const settings = useAiSettings();
   const mode = settings.data?.mode ?? "off";
@@ -125,6 +147,7 @@ export function AiSummary({ demoId, player }: { demoId: string; player?: Player 
       pending={make.isPending}
       error={make.isError ? aiError(make.error, t) : null}
       generate={(force) => make.mutate({ force })}
+      replay={(round, tick) => replayHref(demoId, round, tick, player ?? DEFAULT_PLAYER, search.get("lang"))}
     />
   );
 }

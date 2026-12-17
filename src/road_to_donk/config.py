@@ -358,9 +358,9 @@ AI_PRICES = {
     "claude-haiku-5-5": (0.10, 0.50, 0.125, 0.01),
 }
 AI_CHARS_PER_TOKEN = 3.2  # input tokens ~ characters / this (compact JSON and English prompt; no API call)
-# Output tokens assumed by the estimate, adaptive thinking included (the AI coach at effort medium:
-# ~2,600 output tokens per match review).
-AI_EST_OUTPUT_TOKENS = {"match": 3000, "round": 1500}
+# Output tokens assumed by the estimate, adaptive thinking included (before Phase 9 the AI coach at effort
+# medium wrote ~1,500-2,700 output tokens and the match summary ~1,300-1,700).
+AI_EST_OUTPUT_TOKENS = {"match": 2000, "round": 1200}  # Phase 9: short outputs (measured in 9.4)
 AI_BATCH_DISCOUNT = 0.5  # Message Batches API: half price, results within 24 h (usually < 1 h)
 
 # --- Phase 7 G9b/G10c: references in review ---
@@ -399,3 +399,10 @@ FLASH_MIN_BLIND_S = 1.0
 STATS_MIN_N = 5
 # donk FACEIT on this map colours the table only from this many rounds; below it, donk on all maps.
 STATS_MIN_MAP_ROUNDS = 100
+# The merged AI review (review_ai.py, kind "match") and "explain this round" are short on purpose: these are the
+# longest each text may be, in characters. Checked by code like the number rule (a longer answer is a problem and
+# is retried once), and stated in the prompt.
+AI_MAX_CHARS = {
+    "verdict": 280, "title": 60, "detail": 220, "how": 160, "look_for": 100, "hindsight": 160,
+    "round_summary": 300, "note": 160, "takeaway": 160,
+}

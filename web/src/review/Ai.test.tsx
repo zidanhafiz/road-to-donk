@@ -3,6 +3,7 @@ import i18n from "i18next";
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { initReactI18next } from "react-i18next";
+import { MemoryRouter } from "react-router";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Schemas } from "../api/client";
 import { keys } from "../api/queries";
@@ -29,10 +30,14 @@ const meta = {
 const summaryResult: Schemas["AiSummaryResult"] = {
   ...meta,
   result: {
-    summary: `You lost the key rounds. ${EVIL}`,
-    key_rounds: [{ round: 13, why: "45% → 0% after your death" }, { round: 15, why: "eco lost" }],
-    patterns: [{ title: "Slow first shots", explanation: "812 ms", rounds: [13, 18] }],
-    focus: ["Shoot sooner when the enemy is near your crosshair"],
+    verdict: `You lost the key rounds. ${EVIL}`,
+    points: [
+      { kind: "fix", title: "Slow first shots", detail: "812 ms in round 13.", rounds: [13, 18] },
+      { kind: "keep", title: "Opening kills", detail: "6/7 opening duels won.", rounds: [] },
+      { kind: "fix", title: "Unused utility", detail: "0.88 grenades left per death.", rounds: [4] },
+    ],
+    drills: [{ name: "Counter-strafe map", how: "15 minutes before playing.", for_point: 1 }],
+    rewatch: [{ round: 13, tick: 83909, look_for: `Your crosshair on the peek. ${EVIL}` }],
     hindsight: ["2 enemies had you in a crossfire."],
   },
 };
@@ -52,7 +57,11 @@ function withQueries(node: ReactNode, mode: Schemas["AiSettingsState"]["mode"]) 
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   qc.setQueryData(keys.aiSettings(), { ...settings, mode });
   qc.setQueryData(keys.aiSummary("d1", "en", "jkowi"), summaryState({ mode }));
-  return renderToString(<QueryClientProvider client={qc}>{node}</QueryClientProvider>);
+  return renderToString(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{node}</MemoryRouter>
+    </QueryClientProvider>,
+  );
 }
 
 describe("what the AI parts show", () => {
@@ -100,8 +109,8 @@ describe("AI settings", () => {
   it("shows the three modes with off selected by default, and the model", () => {
     const html = renderToString(<AiSettingsView state={settings} saving={false} onChange={noop} />);
     expect(html).toContain("Off ($0)");
-    expect(html).toContain("Match summary");
-    expect(html).toContain("Summary + explain rounds");
+    expect(html).toContain("Match review");
+    expect(html).toContain("Review + explain rounds");
     expect(html).toMatch(/aria-checked="true"[^>]*>Off \(\$0\)/);
     expect(html).toContain("claude-haiku-5-5");
     expect(html).toContain("no AI, no cost");
@@ -120,13 +129,13 @@ describe("AI on the Review match page", () => {
     const html = withQueries(<AiGameReviewView mode="off" demoId="d1" player="jkowi" rounds={[1, 2]} />, "off");
     expect(html).toContain("It is off by default ($0)");
     expect(html).toContain("AI settings");
-    expect(html).not.toContain("Generate summary");
+    expect(html).not.toContain("Generate review");
     expect(html).not.toContain("Explain this round");
   });
 
   it("with match_summary offers the summary and keeps round explanations locked", () => {
     const html = withQueries(<AiGameReviewView mode="match_summary" demoId="d1" player="jkowi" rounds={[1, 2]} />, "match_summary");
-    expect(html).toContain("Generate summary (~$0.043)");
+    expect(html).toContain("Generate review (~$0.043)");
     expect(html).toContain("Round explanations are off");
     expect(html).not.toContain("Explain this round");
   });
@@ -135,16 +144,26 @@ describe("AI on the Review match page", () => {
 describe("AI match summary", () => {
   it("offers a new summary with its estimated cost", () => {
     const html = renderToString(<AiSummaryView mode="match_summary" state={summaryState()} pending={false} generate={noop} />);
-    expect(html).toContain("Generate summary (~$0.043)");
+    expect(html).toContain("Generate review (~$0.043)");
     expect(html).toContain("no other players&#x27; names");
   });
 
   it("shows a cached summary without a new call, hindsight apart, model text as text", () => {
-    const html = renderToString(<AiSummaryView mode="match_summary" state={summaryState({ result: summaryResult })} pending={false} generate={noop} />);
-    expect(html).not.toContain("Generate summary");
-    expect(html).toContain("Key rounds");
-    expect(html).toContain("Round 13");
+    const html = renderToString(
+      <MemoryRouter>
+        <AiSummaryView mode="match_summary" state={summaryState({ result: summaryResult })} pending={false} generate={noop} replay={(r, t) => `/replay/d1/${r}?t=${t}`} />
+      </MemoryRouter>,
+    );
+    expect(html).not.toContain("Generate review");
+    expect(html).toContain("You lost the key rounds.");
+    expect(html).toContain("3 points");
+    expect(html).toMatch(/>Fix<\/span> <b>Slow first shots<\/b>/);
+    expect(html).toMatch(/>Keep<\/span> <b>Opening kills<\/b>/);
     expect(html).toContain("rounds 13, 18");
+    expect(html).toContain("for point 1");
+    expect(html).toContain("Rewatch");
+    expect(html).toContain('href="/replay/d1/13?t=83909"'); // the death to rewatch, in the radar replay
+    expect(html).toContain("demo_gototick 83909");
     expect(html).toContain("Hindsight");
     expect(html).toContain("2 enemies had you in a crossfire.");
     expect(html).not.toContain("<img");
@@ -163,7 +182,7 @@ describe("AI match summary", () => {
   it("says when the key is missing instead of offering the call", () => {
     const html = renderToString(<AiSummaryView mode="match_summary" state={summaryState({ available: false })} pending={false} generate={noop} />);
     expect(html).toContain("LLM_API_KEY");
-    expect(html).not.toContain("Generate summary");
+    expect(html).not.toContain("Generate review");
   });
 });
 
