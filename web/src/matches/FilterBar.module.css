@@ -1,0 +1,43 @@
+.search {
+  flex: 1 1 220px;
+  max-width: 320px;
+}
+
+.searchWrap {
+  position: relative;
+  display: flex;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px 9px 34px;
+}
+
+.input::placeholder {
+  color: var(--ink-3);
+}
+
+.input:hover {
+  background: var(--surface-3);
+}
+
+.clear {
+  align-self: flex-end;
+}

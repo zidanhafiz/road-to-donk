@@ -34,6 +34,23 @@
     "vsDonkPoints": "{{delta}} poin vs donk",
     "missing": "Match FACEIT 30 hari terakhir yang belum ada demonya: {{count}}. Demo FACEIT hilang setelah 30 hari.",
     "estimatedMark": "~ = tanggal perkiraan (saat demo diunduh): pakai ikon pensil untuk mengisi waktu mulai asli.",
+    "filter": {
+      "label": "Cari dan saring match",
+      "search": "Cari",
+      "searchHint": "Map, #nomor, penyebab mati…",
+      "map": "Map",
+      "allMaps": "Semua map",
+      "result": "Hasil",
+      "all": "Semua",
+      "period": "Periode",
+      "allTime": "Semua waktu",
+      "lastDays": "{{count}} hari terakhir",
+      "date": "Tanggal",
+      "dateState": { "estimate": "Belum diisi (~)", "known": "Sudah diisi" },
+      "clear": "Hapus filter",
+      "none": "Tidak ada match yang cocok dengan filter ini.",
+      "shown": "{{shown}} dari {{total}}"
+    },
     "date": {
       "edit": "Isi waktu mulai asli",
       "editFor": "Isi waktu mulai match {{no}}",

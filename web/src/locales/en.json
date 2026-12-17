@@ -34,6 +34,23 @@
     "vsDonkPoints": "{{delta}} points vs donk",
     "missing": "FACEIT matches from the last 30 days without a demo here: {{count}}. FACEIT deletes demos after 30 days.",
     "estimatedMark": "~ = estimated date (when the demo was downloaded): use the pencil to enter the real start time.",
+    "filter": {
+      "label": "Search and filter matches",
+      "search": "Search",
+      "searchHint": "Map, #number, cause of death…",
+      "map": "Map",
+      "allMaps": "All maps",
+      "result": "Result",
+      "all": "All",
+      "period": "Period",
+      "allTime": "All time",
+      "lastDays": "Last {{count}} days",
+      "date": "Date",
+      "dateState": { "estimate": "Not set yet (~)", "known": "Set" },
+      "clear": "Clear filters",
+      "none": "No match fits these filters.",
+      "shown": "{{shown}} of {{total}}"
+    },
     "date": {
       "edit": "Enter the real start time",
       "editFor": "Enter the start time of match {{no}}",

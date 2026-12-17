@@ -19,3 +19,15 @@
   margin: 0 3px;
   color: var(--ink-3);
 }
+
+/* filters, table and its caption sit closer together than the page's sections */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.list > p {
+  margin: 0;
+}

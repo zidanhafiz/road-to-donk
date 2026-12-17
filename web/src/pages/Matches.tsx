@@ -1,12 +1,15 @@
 import { Crosshair, Swords, Timer, Trophy } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import type { Schemas } from "../api/client";
 import { useFaceit, useMatches, useProgress } from "../api/queries";
 import { translated } from "../i18n/deathNote";
 import type { Format } from "../i18n/format";
 import { useFormat } from "../i18n/useFormat";
 import { DateCell } from "../matches/DateCell";
+import { FilterBar } from "../matches/FilterBar";
+import { filterRows, hasFilters, listFromParams, withParams, withoutFilters } from "../matches/list";
 import { Card, EmptyState, ErrorNotice, Loading, MapBadge, Meter, Notice, PageHeader, ResultBadge, StatTile, Tiles } from "../ui";
 import { compare, cx, toneClass, ui } from "../ui/helpers";
 import styles from "./Matches.module.css";
@@ -18,7 +21,8 @@ type Donk = Schemas["DonkReference"];
 /** "+12" / "-8": the sign is always shown, so the comparison reads at a glance. */
 const signed = (fmt: Format, v: number) => (v > 0 ? "+" : "") + fmt.number(v);
 
-function Kpis({ rows, recent }: { rows: Row[]; recent: Recent | null | undefined }) {
+/** `rows` = the matches the filters keep (the record follows them); `total` = every match. */
+function Kpis({ rows, total, recent }: { rows: Row[]; total: number; recent: Recent | null | undefined }) {
   const { t } = useTranslation();
   const fmt = useFormat();
   const faceit = useFaceit();
@@ -34,7 +38,12 @@ function Kpis({ rows, recent }: { rows: Row[]; recent: Recent | null | undefined
 
   return (
     <Tiles>
-      <StatTile icon={Swords} label={t("matches.analysed")} value={fmt.number(rows.length)} sub={t("matches.record", { wins: fmt.number(wins), losses: fmt.number(losses) })} />
+      <StatTile
+        icon={Swords}
+        label={t("matches.analysed")}
+        value={rows.length === total ? fmt.number(total) : t("matches.filter.shown", { shown: fmt.number(rows.length), total: fmt.number(total) })}
+        sub={t("matches.record", { wins: fmt.number(wins), losses: fmt.number(losses) })}
+      />
       <StatTile
         icon={Trophy}
         label={t("matches.elo")}
@@ -183,6 +192,53 @@ function MatchTable({ rows, donk }: { rows: Row[]; donk: Donk | null | undefined
   );
 }
 
+/** The match list with its search and filters; their state is in the URL (back from a review keeps it). */
+function MatchList({ all, recent, donk }: { all: Row[]; recent: Recent | null | undefined; donk: Donk | null | undefined }) {
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const { filters } = listFromParams(params);
+  const tagLabel = (tag: string) => translated(t, `tag.${tag}.label`, tag);
+  const [now] = useState(() => new Date()); // "last N days" counts from when the page opened
+  const rows = filterRows(all, filters, now, tagLabel);
+  const maps = [...new Set(all.map((r) => r.map))].sort();
+  return (
+    <>
+      <Kpis rows={rows} total={all.length} recent={recent} />
+      <MissingDemos />
+      <section className={styles.list} aria-label={t("matches.title")}>
+        <FilterBar
+          maps={maps}
+          filters={filters}
+          onChange={(key, v) => setParams((p) => withParams(p, { [key]: v }), { replace: true })}
+          onClear={() => setParams((p) => withoutFilters(p), { replace: true })}
+        />
+        {rows.length ? (
+          <Card flush>
+            <MatchTable rows={rows} donk={donk} />
+          </Card>
+        ) : (
+          <Card>
+            <EmptyState
+              text={t("matches.filter.none")}
+              action={
+                hasFilters(filters) && (
+                  <button type="button" className={ui.button} onClick={() => setParams((p) => withoutFilters(p), { replace: true })}>
+                    {t("matches.filter.clear")}
+                  </button>
+                )
+              }
+            />
+          </Card>
+        )}
+        <p className={ui.caption}>
+          {t("matches.clickHint")} {t("matches.colorHint")}
+          {all.some((m) => !m.date_known) && <> {t("matches.estimatedMark")}</>}
+        </p>
+      </section>
+    </>
+  );
+}
+
 /** Matches: jkowi's analysed matches, newest first, plus recent form vs donk and FACEIT notices. */
 export function Matches() {
   const { t } = useTranslation();
@@ -202,17 +258,7 @@ export function Matches() {
           <EmptyState />
         </Card>
       ) : (
-        <>
-          <Kpis rows={q.data.matches} recent={q.data.recent} />
-          <MissingDemos />
-          <Card flush>
-            <MatchTable rows={q.data.matches} donk={donk} />
-          </Card>
-          <p className={ui.caption} style={{ marginTop: -12 }}>
-            {t("matches.clickHint")} {t("matches.colorHint")}
-            {q.data.matches.some((m) => !m.date_known) && <> {t("matches.estimatedMark")}</>}
-          </p>
-        </>
+        <MatchList all={q.data.matches} recent={q.data.recent} donk={donk} />
       )}
     </div>
   );
