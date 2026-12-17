@@ -182,7 +182,7 @@
     "errOther": "Could not create the review (HTTP {{status}}): {{detail}}"
   },
   "growth": {
-    "title": "Growth",
+    "title": "Progress",
     "tabs": "Growth sections"
   },
   "progress": {

@@ -182,7 +182,7 @@
     "errOther": "Gagal membuat review (HTTP {{status}}): {{detail}}"
   },
   "growth": {
-    "title": "Perkembangan",
+    "title": "Progres",
     "tabs": "Bagian perkembangan"
   },
   "progress": {
