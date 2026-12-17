@@ -207,6 +207,17 @@ def test_check_review_lengths(game):
     assert "title: 61 characters" in p and "detail: 221 characters" in p
 
 
+def test_drills_are_in_game_only(game):
+    inp = ra.match_input("d1")
+    demo = ra.AiDrill(name="Pre-aim sudut", how="Review demo ronde 2 dengan satu fokus.", for_point=1)
+    p = ra.check_review(_review(drills=[demo]), inp)
+    assert p == ["drill 'Pre-aim sudut': a drill is played in the game, not a demo to watch "
+                 "(deaths to watch go in `rewatch`)"]
+    dm = ra.AiDrill(name="Deathmatch", how="10 minutes, stop before each shot.", for_point=1)
+    assert ra.check_review(_review(drills=[dm]), inp) == []
+    assert "demo review" not in ra.TASK["match"] and "in the game" in ra.TASK["match"]
+
+
 def test_indonesian_limits_are_longer(game):
     look = "x" * 101  # the line that cost the first Indonesian review a retry
     rewatch = [ra.AiRewatch(round=w.round, tick=w.tick, look_for=look) for w in _review().rewatch]

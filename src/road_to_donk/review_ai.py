@@ -52,9 +52,10 @@ NUMBER RULE (check_review / check_round, the check_review rules of coach.py exte
   fields must appear in the input outside `hindsight`; the `hindsight` field may also use numbers
   of the hindsight part. A number with thousands separators ("1,250", "1.250") counts as itself
   and as a decimal, so both spellings match. Rounds and moment idx must exist in the input; a rewatch
-  pick must be a death of the input (round and tick); a drill's `how` may hold new numbers (minutes,
-  repetitions). Every text must fit config.AI_MAX_CHARS (15% more in Indonesian) and name no JSON key (snake_case such as
-  seen_from_edge): plain words only.
+  pick must be a death of the input (round and tick); a drill is played in the game (never a demo to
+  watch) and its `how` may hold new numbers (minutes, repetitions). Every text must fit
+  config.AI_MAX_CHARS (15% more in Indonesian) and name no JSON key (snake_case such as seen_from_edge):
+  plain words only.
   A failed check is retried once with the problems listed; a second failure is stored with
   passed=false (it was paid for), like coach.review.
 
@@ -490,6 +491,7 @@ def _length_problems(texts: list[tuple[str, str, str]], lang: str) -> list[str]:
             for where, key, text in texts if len(text) > max_chars(key, lang)]
 
 
+_DEMO = re.compile(r"\bdemo", re.IGNORECASE)  # same word in English and Indonesian
 _KEY = re.compile(r"\b[a-z]+(?:_[a-z0-9]+)+\b")
 
 
@@ -517,6 +519,9 @@ def check_review(r: MatchReview, inp: dict) -> list[str]:
     for d in r.drills:
         if not 1 <= d.for_point <= len(r.points):
             problems.append(f"drill '{d.name}': for_point {d.for_point} is not a point number")
+        if _DEMO.search(f"{d.name} {d.how}"):
+            problems.append(f"drill '{d.name}': a drill is played in the game, not a demo to watch "
+                            "(deaths to watch go in `rewatch`)")
     want = min(2, len(deaths))
     if not want <= len(r.rewatch) <= min(3, len(deaths)):
         problems.append(f"pick {want} to {min(3, len(deaths))} deaths to rewatch, there are {len(r.rewatch)}")
@@ -642,8 +647,8 @@ with the same cause, a stat clearly worse than usual or than donk); `keep` = som
 one fix. A cause that is just as common for donk is not a priority. `title` at most {AI_MAX_CHARS['title']} \
 characters; `detail` at most {AI_MAX_CHARS['detail']} characters with the one or two numbers that prove it; \
 `rounds` where it shows.
-- `drills`: 1 or 2 concrete drills the player can do alone (workshop maps for aim, prefire or \
-counter-strafe, deathmatch, or a demo review with one focus), each for one point (`for_point` = 1, 2 or 3); \
+- `drills`: 1 or 2 concrete drills the player plays alone in the game (workshop maps for aim, prefire or \
+counter-strafe, deathmatch), each for one point (`for_point` = 1, 2 or 3); \
 `how` at most {AI_MAX_CHARS['how']} characters. Deathmatch has no teammates: no team play there.
 - `rewatch`: 2 or 3 deaths from `deaths` worth watching again (costly, avoidable, or examples of a point): \
 copy `round` and `tick` exactly; `look_for` at most {AI_MAX_CHARS['look_for']} characters.
