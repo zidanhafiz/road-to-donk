@@ -99,9 +99,7 @@
     "tabs": { "label": "Bagian review ini", "overview": "Ringkasan", "ai": "Review AI", "mechanics": "Mekanik", "deaths": "Kematian" },
     "costTitle": "Harga kematianmu",
     "faceitRoom": "Buka match room FACEIT",
-    "mechanicsTitle": "Mekanik: match ini vs kamu biasanya vs donk",
     "compareCol": "Pembanding",
-    "mechanicsCaption": "Median pada duel (kamu menembak atau memberi damage). Crosshair ° hanya musuh yang muncul dekat crosshair.",
     "roundsTitle": "Ronde",
     "roundsHint": "M = ronde menang, K = ronde kalah, nK = kill kamu, tengkorak = kamu mati; garis atas = sisi kamu (CT biru, T oranye). Klik ronde untuk menontonnya di radar replay.",
     "winShort": "M",
@@ -406,7 +404,8 @@
     "this_match": "Match ini",
     "other_matches": "Kamu, semua match lain",
     "donk_faceit": "donk FACEIT",
-    "donk_faceit_map": "donk FACEIT di {{map}}"
+    "donk_faceit_map": "donk FACEIT di {{map}}",
+    "donk_pro": "donk pro"
   },
   "metric": {
     "duels": { "label": "Duel", "hint": "engagement di mana kamu menembak musuh itu atau memberi damage" },
@@ -698,6 +697,187 @@
     "down": {
       "title": "Server aplikasi berhenti.",
       "body": "Server berhenti sendiri bila tidak ada halaman terbuka selama 5 menit. Klik ikon Road to Donk untuk menyalakannya lagi; halaman ini tersambung kembali dengan sendirinya."
+    }
+  },
+  "stats": {
+    "views": {
+      "label": "Tampilan mekanik",
+      "general": "Umum",
+      "aim": "Aim",
+      "utility": "Utility",
+      "trades": "Trade",
+      "clutches": "Clutch"
+    },
+    "rowSub": "{{matches}} match · {{rounds}} ronde",
+    "rowSubOne": "{{rounds}} ronde",
+    "comparedWith": "Match ini diwarnai terhadap {{row}}: hijau = lebih baik, merah = lebih buruk. Arahkan kursor ke kolom untuk definisinya.",
+    "noCompare": "Belum ada data donk untuk dibandingkan.",
+    "fewAttempts": "Menang / coba di bawah {{n}} percobaan tidak diwarnai: terlalu sedikit untuk dibandingkan.",
+    "caption": {
+      "general": "Digabung atas semua match di satu baris (jumlah dulu, lalu rasio), jadi match panjang lebih berbobot dari match pendek.",
+      "aim": "Crosshair, time to damage, counter-strafe, duel, dan musuh dari samping dari duel ray-cast; akurasi dari setiap peluru yang dicocokkan dengan damage-nya.",
+      "utility": "Flash, HE, dan molotov dilempar adalah perkiraan (granat dijatuhkan ikut terhitung); smoke dari detonasi smoke.",
+      "trades": "Trade = membunuh musuh yang membunuh rekan dalam 5 dtk. Kesempatan trade butuh analisis ray-cast.",
+      "clutches": "Kebanyakan clutch itu 1v3+ dan hampir selalu kalah, donk juga: bandingkan 1v1 dan 1v2 dulu."
+    },
+    "error": "Statistik gagal dimuat: {{message}}",
+    "col": {
+      "kda": {
+        "label": "K / D / A",
+        "desc": "Kill, death, dan assist (hanya musuh)."
+      },
+      "kpr": {
+        "label": "Kill / ronde",
+        "desc": "Kill musuh per ronde dimainkan."
+      },
+      "adr": {
+        "label": "ADR",
+        "desc": "Damage ke musuh per ronde, dipotong sisa HP mereka."
+      },
+      "kast_pct": {
+        "label": "KAST",
+        "desc": "Ronde dengan kill, assist, selamat, atau kematian yang dibalas rekan."
+      },
+      "hs_kill_pct": {
+        "label": "HS kill %",
+        "desc": "Kill yang headshot."
+      },
+      "multikill_pct": {
+        "label": "Ronde multi-kill",
+        "desc": "Ronde dengan 2 kill atau lebih."
+      },
+      "open": {
+        "label": "Opening duel",
+        "desc": "Kill pertama di ronde yang melibatkan kamu: menang / diambil."
+      },
+      "open_att_pct": {
+        "label": "Ikut opening",
+        "desc": "Ronde di mana kamu terlibat di kill pertama."
+      },
+      "survived_pct": {
+        "label": "Selamat",
+        "desc": "Ronde saat kamu masih hidup di akhir."
+      },
+      "engaged": {
+        "label": "Duel",
+        "desc": "Kontak di mana kamu menembak atau memberi damage ke musuh itu (visibility ray-cast)."
+      },
+      "xh_med_deg": {
+        "label": "Crosshair placement",
+        "desc": "Median sudut antara arah bidik dan musuh saat musuh pertama muncul dekat crosshair. Makin kecil makin baik."
+      },
+      "ttd_med_ms": {
+        "label": "Time to damage",
+        "desc": "Median waktu dari pertama melihat musuh sampai damage pertama (perkiraan server, bukan reaction time)."
+      },
+      "pct_acc_speed": {
+        "label": "Counter-strafe",
+        "desc": "Tembakan pertama duel yang dilepas di kecepatan akurat."
+      },
+      "pct_duel_win": {
+        "label": "Menang duel",
+        "desc": "Duel yang kamu menangkan."
+      },
+      "acc_pct": {
+        "label": "Akurasi",
+        "desc": "Peluru kena musuh / peluru ditembakkan (shotgun dihitung per tembakan)."
+      },
+      "first_acc_pct": {
+        "label": "Peluru pertama",
+        "desc": "Akurasi peluru pertama setelah 400 ms tidak menembak."
+      },
+      "spray_acc_pct": {
+        "label": "Spray",
+        "desc": "Akurasi peluru berikutnya dalam satu spray."
+      },
+      "head_acc_pct": {
+        "label": "Akurasi kepala",
+        "desc": "Peluru kena yang mengenai kepala."
+      },
+      "pct_edge": {
+        "label": "Musuh dari samping",
+        "desc": "Musuh yang pertama terlihat di tepi layar (lebih dari 30°). Makin kecil makin baik."
+      },
+      "flashes_pr": {
+        "label": "Flash / ronde",
+        "desc": "Flash dilempar per ronde (perkiraan: flash yang dijatuhkan ikut terhitung)."
+      },
+      "enemies_per_flash": {
+        "label": "Musuh di-flash / flash",
+        "desc": "Musuh buta minimal 1 dtk, per flash."
+      },
+      "blind_s_per_flash": {
+        "label": "Waktu buta / flash",
+        "desc": "Detik musuh buta (buta minimal 1 dtk) per flash."
+      },
+      "team_per_flash": {
+        "label": "Rekan di-flash / flash",
+        "desc": "Rekan buta minimal 1 dtk, per flash. Makin kecil makin baik."
+      },
+      "flash_assists_pr": {
+        "label": "Flash assist / ronde",
+        "desc": "Kill rekan atas musuh yang kamu flash."
+      },
+      "util_dmg_pr": {
+        "label": "Damage utility / ronde",
+        "desc": "Damage HE dan api ke musuh per ronde."
+      },
+      "smokes_pr": {
+        "label": "Smoke / ronde",
+        "desc": "Smoke dilempar per ronde."
+      },
+      "he_pr": {
+        "label": "HE / ronde",
+        "desc": "Granat HE dilempar per ronde (perkiraan)."
+      },
+      "fire_pr": {
+        "label": "Molotov / ronde",
+        "desc": "Molotov dan incendiary dilempar per ronde (perkiraan)."
+      },
+      "util_at_death": {
+        "label": "Tak terpakai saat mati",
+        "desc": "Granat yang masih di tangan saat mati, per kematian. Makin kecil makin baik."
+      },
+      "trade_kills_pr": {
+        "label": "Trade kill / ronde",
+        "desc": "Kill yang membalas kematian rekan (dalam 5 dtk)."
+      },
+      "trade_ms": {
+        "label": "Waktu trade",
+        "desc": "Median waktu dari kematian rekan sampai trade kill-mu."
+      },
+      "traded_death_pct": {
+        "label": "Kematianmu dibalas",
+        "desc": "Kematianmu yang dibalas rekan dalam 5 dtk (lebih banyak bergantung pada rekan)."
+      },
+      "trade_chance": {
+        "label": "Kesempatan trade",
+        "desc": "Rekan dibunuh dan kamu melihat pembunuhnya dalam 5 dtk (ray-cast): berhasil / kesempatan."
+      },
+      "clutch": {
+        "label": "Clutch",
+        "desc": "Satu-satunya yang hidup di tim dengan musuh masih hidup: menang / dimainkan."
+      },
+      "clutch_1": {
+        "label": "1v1",
+        "desc": "Clutch melawan 1 musuh: menang / dimainkan."
+      },
+      "clutch_2": {
+        "label": "1v2",
+        "desc": "Clutch melawan 2 musuh: menang / dimainkan."
+      },
+      "clutch_3p": {
+        "label": "1v3+",
+        "desc": "Clutch melawan 3 musuh atau lebih: menang / dimainkan."
+      },
+      "clutch_kills_per": {
+        "label": "Kill / clutch",
+        "desc": "Kill-mu setelah clutch dimulai, per clutch."
+      },
+      "clutch_saved": {
+        "label": "Save",
+        "desc": "Clutch kalah tapi kamu selamat (menyelamatkan senjata)."
+      }
     }
   }
 }

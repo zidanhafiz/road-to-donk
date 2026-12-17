@@ -99,9 +99,7 @@
     "tabs": { "label": "Parts of this review", "overview": "Overview", "ai": "AI review", "mechanics": "Mechanics", "deaths": "Deaths" },
     "costTitle": "What your deaths cost",
     "faceitRoom": "Open the FACEIT match room",
-    "mechanicsTitle": "Mechanics: this match vs your usual vs donk",
     "compareCol": "Compared with",
-    "mechanicsCaption": "Medians over duels (you shot at or damaged that enemy). Crosshair ° only counts enemies that appeared near the crosshair.",
     "roundsTitle": "Rounds",
     "roundsHint": "W = round won, L = round lost, nK = your kills, skull = you died; the top edge is your side (CT blue, T orange). Click a round to watch it in the radar replay.",
     "winShort": "W",
@@ -406,7 +404,8 @@
     "this_match": "This match",
     "other_matches": "You, all other matches",
     "donk_faceit": "donk FACEIT",
-    "donk_faceit_map": "donk FACEIT on {{map}}"
+    "donk_faceit_map": "donk FACEIT on {{map}}",
+    "donk_pro": "donk pro"
   },
   "metric": {
     "duels": { "label": "Duels", "hint": "engagements where you shot at or damaged that enemy" },
@@ -698,6 +697,187 @@
     "down": {
       "title": "The app server has stopped.",
       "body": "It stops by itself when no page was open for 5 minutes. Click the Road to Donk icon to start it again; this page reconnects on its own."
+    }
+  },
+  "stats": {
+    "views": {
+      "label": "Mechanics views",
+      "general": "General",
+      "aim": "Aim",
+      "utility": "Utility",
+      "trades": "Trades",
+      "clutches": "Clutches"
+    },
+    "rowSub": "{{matches}} matches · {{rounds}} rounds",
+    "rowSubOne": "{{rounds}} rounds",
+    "comparedWith": "This match is coloured against {{row}}: green = better, red = worse. Hover a column for its definition.",
+    "noCompare": "No donk data to compare with yet.",
+    "fewAttempts": "Won / attempts below {{n}} attempts are not coloured: too few to compare.",
+    "caption": {
+      "general": "Pooled over every match of a row (totals first, then the rate), so a long match counts more than a short one.",
+      "aim": "Crosshair, time to damage, counter-strafe, duels and enemy from the side come from ray-cast duels; accuracy from every bullet matched to the damage it did.",
+      "utility": "Flashes, HE and molotovs thrown are estimates (a dropped grenade counts as thrown); smokes are smoke detonations.",
+      "trades": "A trade = killing the enemy who killed a teammate within 5 s. Trade chances need ray-cast analysis.",
+      "clutches": "Most clutches are 1v3+ and nearly always lost, even for donk: compare 1v1 and 1v2 first."
+    },
+    "error": "Could not load the stats: {{message}}",
+    "col": {
+      "kda": {
+        "label": "K / D / A",
+        "desc": "Kills, deaths and assists (enemies only; assists on enemies)."
+      },
+      "kpr": {
+        "label": "Kills / round",
+        "desc": "Enemy kills per round played."
+      },
+      "adr": {
+        "label": "ADR",
+        "desc": "Damage to enemies per round, capped at the health they had left."
+      },
+      "kast_pct": {
+        "label": "KAST",
+        "desc": "Rounds with a kill, an assist, surviving, or a death your team traded."
+      },
+      "hs_kill_pct": {
+        "label": "HS kill %",
+        "desc": "Kills that were headshots."
+      },
+      "multikill_pct": {
+        "label": "Multi-kill rounds",
+        "desc": "Rounds with 2 or more kills."
+      },
+      "open": {
+        "label": "Opening duels",
+        "desc": "The first kill of a round with you in it: won / taken."
+      },
+      "open_att_pct": {
+        "label": "Opening attempts",
+        "desc": "Rounds where you were in the first kill."
+      },
+      "survived_pct": {
+        "label": "Survived",
+        "desc": "Rounds you were alive at the end."
+      },
+      "engaged": {
+        "label": "Duels",
+        "desc": "Fights where you shot at or damaged that enemy (ray-cast visibility)."
+      },
+      "xh_med_deg": {
+        "label": "Crosshair placement",
+        "desc": "Median angle between your aim and the enemy when they first appeared near your crosshair. Lower is better."
+      },
+      "ttd_med_ms": {
+        "label": "Time to damage",
+        "desc": "Median time from first seeing the enemy to your first damage (server estimate, not reaction time)."
+      },
+      "pct_acc_speed": {
+        "label": "Counter-strafe",
+        "desc": "First shots of a duel fired at an accurate speed."
+      },
+      "pct_duel_win": {
+        "label": "Duels won",
+        "desc": "Duels you won."
+      },
+      "acc_pct": {
+        "label": "Accuracy",
+        "desc": "Bullets that hit an enemy / bullets fired (a shotgun blast counts once)."
+      },
+      "first_acc_pct": {
+        "label": "First bullet",
+        "desc": "Accuracy of the first bullet after not shooting for 400 ms."
+      },
+      "spray_acc_pct": {
+        "label": "Spray",
+        "desc": "Accuracy of the following bullets of a spray."
+      },
+      "head_acc_pct": {
+        "label": "Head accuracy",
+        "desc": "Hits that landed on the head."
+      },
+      "pct_edge": {
+        "label": "Enemy from the side",
+        "desc": "Enemies first seen at the edge of your screen (more than 30° off). Lower is better."
+      },
+      "flashes_pr": {
+        "label": "Flashes / round",
+        "desc": "Flashes thrown per round (estimate: a dropped flash counts too)."
+      },
+      "enemies_per_flash": {
+        "label": "Enemies flashed / flash",
+        "desc": "Enemies blinded for at least 1 s, per flash."
+      },
+      "blind_s_per_flash": {
+        "label": "Blind time / flash",
+        "desc": "Seconds of enemy blindness (blinds of at least 1 s) per flash."
+      },
+      "team_per_flash": {
+        "label": "Teammates flashed / flash",
+        "desc": "Teammates blinded for at least 1 s, per flash. Lower is better."
+      },
+      "flash_assists_pr": {
+        "label": "Flash assists / round",
+        "desc": "Kills by teammates on enemies you flashed."
+      },
+      "util_dmg_pr": {
+        "label": "Utility damage / round",
+        "desc": "HE and fire damage to enemies per round."
+      },
+      "smokes_pr": {
+        "label": "Smokes / round",
+        "desc": "Smokes thrown per round."
+      },
+      "he_pr": {
+        "label": "HE / round",
+        "desc": "HE grenades thrown per round (estimate)."
+      },
+      "fire_pr": {
+        "label": "Molotovs / round",
+        "desc": "Molotovs and incendiaries thrown per round (estimate)."
+      },
+      "util_at_death": {
+        "label": "Unused at death",
+        "desc": "Grenades still in your hands when you died, per death. Lower is better."
+      },
+      "trade_kills_pr": {
+        "label": "Trade kills / round",
+        "desc": "Kills that avenged a teammate's death (within 5 s)."
+      },
+      "trade_ms": {
+        "label": "Time to trade",
+        "desc": "Median time from the teammate's death to your trade kill."
+      },
+      "traded_death_pct": {
+        "label": "Your deaths traded",
+        "desc": "Your deaths a teammate avenged within 5 s (depends mostly on your teammates)."
+      },
+      "trade_chance": {
+        "label": "Trade chances",
+        "desc": "A teammate was killed and you saw the killer within 5 s (ray-cast): traded / chances."
+      },
+      "clutch": {
+        "label": "Clutches",
+        "desc": "Last one alive on your team with enemies alive: won / played."
+      },
+      "clutch_1": {
+        "label": "1v1",
+        "desc": "Clutches against 1 enemy: won / played."
+      },
+      "clutch_2": {
+        "label": "1v2",
+        "desc": "Clutches against 2 enemies: won / played."
+      },
+      "clutch_3p": {
+        "label": "1v3+",
+        "desc": "Clutches against 3 or more enemies: won / played."
+      },
+      "clutch_kills_per": {
+        "label": "Kills / clutch",
+        "desc": "Your kills after the clutch started, per clutch."
+      },
+      "clutch_saved": {
+        "label": "Saved",
+        "desc": "Lost clutches you survived (saved the weapon)."
+      }
     }
   }
 }

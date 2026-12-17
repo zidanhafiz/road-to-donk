@@ -7,6 +7,7 @@ export const keys = {
   players: () => [...keys.all, "players"] as const,
   matches: (player?: string) => [...keys.all, "matches", player ?? "default"] as const,
   match: (demoId: string, player?: string) => [...keys.all, "match", demoId, player ?? "default"] as const,
+  stats: (demoId: string, player?: string) => [...keys.all, "stats", demoId, player ?? "default"] as const,
   coach: (demoId: string, lang: Lang, player?: string) => [...keys.all, "coach", demoId, lang, player ?? "default"] as const,
   labels: (demoId: string, player?: string) => [...keys.all, "labels", demoId, player ?? "default"] as const,
   ghosts: (demoId: string, player?: string, round?: number) =>
@@ -61,6 +62,15 @@ export const useMatch = (demoId: string | undefined, player?: Player) =>
     enabled: !!demoId,
     queryFn: async () =>
       unwrap(await api.GET("/api/matches/{demo_id}", { params: { path: { demo_id: demoId! }, query: { player } } })),
+  });
+
+/** The Mechanics tabs of a match (Phase 9): this match, your other matches and donk, per stat. */
+export const useMatchStats = (demoId: string | undefined, player?: Player) =>
+  useQuery({
+    queryKey: keys.stats(demoId ?? "", player),
+    enabled: !!demoId,
+    queryFn: async () =>
+      unwrap(await api.GET("/api/matches/{demo_id}/stats", { params: { path: { demo_id: demoId! }, query: { player } } })),
   });
 
 /** The saved AI coach review in `lang` (free). Making one is useCoachMutation (paid). */

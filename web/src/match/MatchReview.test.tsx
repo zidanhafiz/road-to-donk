@@ -9,6 +9,7 @@ import { keys } from "../api/queries";
 import { resources } from "../i18n/resources";
 import { MatchReview } from "../pages/MatchReview";
 import { makeCase } from "../review/refFixture";
+import { toneClass } from "../ui/helpers";
 
 const EVIL = "<img src=x onerror=alert(1)>";
 const ESCAPED = "&lt;img src=x onerror=alert(1)&gt;";
@@ -103,6 +104,37 @@ const coach: Schemas["CoachState"] = {
   },
 };
 
+/** A stats row with every column: zeros and nulls, then the overrides. */
+function statsRow(row: Schemas["StatsRow"]["row"], o: Partial<Schemas["StatsRow"]> = {}): Schemas["StatsRow"] {
+  const nulls = Object.fromEntries(
+    ["kpr", "dpr", "kd", "adr", "kast_pct", "hs_kill_pct", "multikill_pct", "open_win_pct", "open_att_pct", "survived_pct",
+      "xh_med_deg", "ttd_med_ms", "tts_med_ms", "pct_acc_speed", "pct_edge", "pct_duel_win", "acc_pct", "first_acc_pct",
+      "spray_acc_pct", "head_acc_pct", "flashes_pr", "enemies_per_flash", "blind_s_per_flash", "team_per_flash",
+      "flash_assists_pr", "util_dmg_pr", "smokes_pr", "he_pr", "fire_pr", "util_at_death", "trade_kills_pr", "trade_ms",
+      "traded_death_pct", "trade_chances", "trade_chances_won", "trade_chance_pct", "clutch_pct", "clutch_kills_per"].map((k) => [k, null]),
+  );
+  const zeros = Object.fromEntries(
+    ["flashes", "matches", "rounds", "kills", "deaths", "assists", "open_att", "open_won", "engaged", "clutch_att", "clutch_won", "clutch_saved",
+      "clutch_1_att", "clutch_1_won", "clutch_2_att", "clutch_2_won", "clutch_3p_att", "clutch_3p_won"].map((k) => [k, 0]),
+  );
+  return { ...nulls, ...zeros, row, ...o } as Schemas["StatsRow"];
+}
+
+const stats: Schemas["MatchStats"] = {
+  map: "nuke",
+  compare_row: "donk_faceit",
+  min_n: 5,
+  rows: [
+    statsRow("this_match", { matches: 1, rounds: 22, kills: 16, deaths: 17, assists: 6, adr: 99, open_won: 6, open_att: 7,
+      xh_med_deg: 6.04, acc_pct: 28.6, clutch_att: 3, clutch_3p_att: 3, clutch_kills_per: 1, trade_chances: 2, trade_chances_won: 0, flashes: 1, flashes_pr: 0.05, enemies_per_flash: 0 }),
+    statsRow("other_matches", { matches: 16, rounds: 320, adr: 88.9, xh_med_deg: 3.5, trade_chances: 83, trade_chances_won: 33 }),
+    statsRow("donk_faceit_map", { matches: 1, rounds: 29, adr: 100.7 }),
+    statsRow("donk_faceit", { matches: 12, rounds: 248, adr: 134.4, open_won: 63, open_att: 88, xh_med_deg: 2.6, acc_pct: 19.2,
+      clutch_att: 20, clutch_won: 4, clutch_3p_att: 13, clutch_kills_per: 0.85, trade_chances: 37, trade_chances_won: 20, flashes: 139, flashes_pr: 0.56, enemies_per_flash: 0.62 }),
+    statsRow("donk_pro", { matches: 39, rounds: 838, adr: 110.5 }),
+  ],
+};
+
 const labels: Schemas["DeathTagLabel"][] = [
   { round_num: 12, death_tick: 84229, tag: "crossfire", verdict: "wrong", note: `one enemy ${EVIL}`, labeled_at: "2026-12-15T08:00:00+00:00" },
 ];
@@ -118,6 +150,7 @@ function render(
   qc.setQueryData(keys.matches("jkowi"), { player: "jkowi", matches: [row], recent: null });
   qc.setQueryData(keys.match(DEMO, "jkowi"), detail);
   qc.setQueryData(keys.coach(DEMO, lang, "jkowi"), state);
+  qc.setQueryData(keys.stats(DEMO, "jkowi"), stats);
   if (tagLabels) qc.setQueryData(keys.labels(DEMO, "jkowi"), tagLabels);
   return renderToString(
     <QueryClientProvider client={qc}>
@@ -158,7 +191,7 @@ describe("MatchReview markup", () => {
     expect(html).toContain("516 ms");
     expect(html).toContain('href="https://www.faceit.com/en/cs2/room/1-x"');
     expect(html).toContain("donk FACEIT on nuke");
-    expect(html).toContain(">2.2<"); // crosshair 2.25 with 1 decimal, halfEven like Python
+    expect(html).toContain("donk FACEIT on nuke: 2.2°"); // KPI tile: crosshair 2.25 with 1 decimal, halfEven like Python
     expect(html).toContain("3/14");
     expect(html).toContain("#2 · Round 12 · 1:40");
     expect(html).toContain("Saw first, lost the duel, Caught in a crossfire");
@@ -349,6 +382,48 @@ describe("MatchReview markup", () => {
     expect(render("id", coach, `/match/${DEMO}?tab=ai`)).toMatch(/aria-selected="true"[^>]*>.*Review AI<\/button>/);
   });
 
+  it("Mechanics: General by default, one row per comparison group, this match coloured against donk", () => {
+    const html = render("en", coach, `/match/${DEMO}?tab=mechanics`);
+    expect(html).toMatch(/role="tablist" aria-label="Mechanics views"/);
+    expect(html).toMatch(/aria-selected="true"[^>]*>.*General<\/button>/);
+    for (const name of ["This match", "You, all other matches", "donk FACEIT on nuke", "donk FACEIT", "donk pro"]) expect(html).toContain(name);
+    expect(html).toContain("16 matches · 320 rounds");
+    expect(html).toContain("16 / 17 / 6"); // K / D / A
+    expect(html).toContain('title="Damage to enemies per round, capped at the health they had left."'); // column definition
+    expect(html).toContain("This match is coloured against donk FACEIT");
+    // ADR 99 vs donk 134.4: worse; opening duels 6/7 (86%) vs 63/88 (72%): better, and 7 attempts >= 5, so coloured
+    expect(html).toMatch(new RegExp(`${toneClass("worse")}[^"]*">99<`));
+    expect(html).toMatch(new RegExp(`${toneClass("better")}[^"]*">6/7 · 86%<`));
+    // other rows are never coloured
+    expect(html).not.toMatch(new RegExp(`${toneClass("worse")}[^"]*">134<`));
+  });
+
+  it("Mechanics: aim, utility, trades and clutches views; small samples stay uncoloured", () => {
+    const aim = render("en", coach, `/match/${DEMO}?tab=mechanics&view=aim`);
+    expect(aim).toMatch(new RegExp(`${toneClass("worse")}[^"]*">6.0°<`)); // crosshair: lower is better
+    expect(aim).toMatch(new RegExp(`${toneClass("better")}[^"]*">29%<`)); // accuracy 28.6 vs 19.2
+    const utility = render("en", coach, `/match/${DEMO}?tab=mechanics&view=utility`);
+    expect(utility).toMatch(new RegExp(`${toneClass("worse")}[^"]*">0.05<`));
+    expect(utility).toContain("dropped grenade counts as thrown");
+    expect(utility).toMatch(/class="_n_[a-z0-9]+">0.00</); // enemies per flash over 1 flash: not coloured
+    const trades = render("en", coach, `/match/${DEMO}?tab=mechanics&view=trades`);
+    expect(trades).toMatch(/">0\/2 · 0%</); // 2 chances < 5: not coloured
+    expect(trades).not.toMatch(new RegExp(`${toneClass("worse")}[^"]*">0/2`));
+    expect(trades).toContain("33/83 · 40%");
+    const clutches = render("en", coach, `/match/${DEMO}?tab=mechanics&view=clutches`);
+    expect(clutches).toContain("0/3 · 0%"); // 1v3+, too few to colour
+    expect(clutches).toContain(">0/0<"); // 1v1 never played
+    expect(clutches).toContain("4/20 · 20%");
+    expect(clutches).toContain("compare 1v1 and 1v2 first");
+    const table = clutches.slice(clutches.indexOf("<table"), clutches.indexOf("</table>"));
+    expect(table).not.toContain(toneClass("better")); // kills per clutch too: 3 clutches < 5
+    expect(render("en", coach, `/match/${DEMO}?tab=mechanics&view=nonsense`)).toMatch(/aria-selected="true"[^>]*>.*General<\/button>/);
+    const id = render("id", coach, `/match/${DEMO}?tab=mechanics&view=trades`);
+    expect(id).toMatch(/aria-selected="true"[^>]*>.*Trade<\/button>/);
+    expect(id).toContain("Kesempatan trade");
+    expect(id).toContain("16 match · 320 ronde");
+  });
+
   it("speaks Indonesian with Indonesian number formats", () => {
     const html = renderAll("id", { ...coach, available: true, result: null });
     expect(html).toContain("Belum ada review AI untuk match ini dalam Bahasa Indonesia.");
@@ -356,6 +431,6 @@ describe("MatchReview markup", () => {
     expect(html).toContain("#2 · Ronde 12 · 1:40");
     expect(html).toContain("≈ 0,7 ronde");
     expect(html).toContain("kamu lihat");
-    expect(html).toContain(">2,2<");
+    expect(html).toContain("2,2°");
   });
 });

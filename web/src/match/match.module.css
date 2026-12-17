@@ -432,3 +432,17 @@
     flex-direction: row;
   }
 }
+
+/* Mechanics tables (Phase 9): the matches and rounds under a row's name, and the donk row this match is coloured
+   against */
+.rowSub {
+  display: block;
+  margin-left: 16px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.refRow th[scope="row"] {
+  box-shadow: inset 3px 0 0 var(--c-donk-faceit);
+}

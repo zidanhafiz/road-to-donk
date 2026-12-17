@@ -321,7 +321,7 @@ def rates(c: dict) -> dict:
         "spray_acc_pct": _div(c.get("spray_hits"), c.get("spray_shots"), pct, 1),
         "head_acc_pct": _div(c.get("head_hits"), c.get("hits"), pct, 1),
         # Utility
-        "flashes_pr": _div(c.get("flashes"), r), "enemies_per_flash": _div(c.get("enemies_flashed"), c.get("flashes")),
+        "flashes": c.get("flashes", 0), "flashes_pr": _div(c.get("flashes"), r), "enemies_per_flash": _div(c.get("enemies_flashed"), c.get("flashes")),
         "blind_s_per_flash": _div(c.get("enemy_blind_s"), c.get("flashes")),
         "team_per_flash": _div(c.get("team_flashed"), c.get("flashes")),
         "flash_assists_pr": _div(c.get("flash_assists"), r),

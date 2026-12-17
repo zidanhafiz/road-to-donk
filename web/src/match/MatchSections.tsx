@@ -7,7 +7,7 @@ import { useLabelMutation, useLabels } from "../api/queries";
 import { deathNote, translated } from "../i18n/deathNote";
 import { useFormat } from "../i18n/useFormat";
 import { Meter, Notice } from "../ui";
-import { compare, cx, toneClass, ui } from "../ui/helpers";
+import { compare, cx, ui } from "../ui/helpers";
 import { CopyGoto } from "./CopyGoto";
 import { WpDrop } from "./DeathCost";
 import { DeathLabel, DeathReference } from "./DeathReview";
@@ -15,7 +15,6 @@ import { type Player, deathAnchor, killerText, labelProgress, replayHref } from 
 import styles from "./match.module.css";
 import { TagLabels } from "./TagLabels";
 
-type Mechanics = Schemas["MechanicsRow"];
 type TagRow = Schemas["TagCompare"];
 type Round = Schemas["RoundRow"];
 type Death = Schemas["Death"];
@@ -27,66 +26,6 @@ export interface LinkCtx {
   lang?: string | null;
   /** the match's tick rate: replay links to a decision point start a few seconds before it */
   tickRate?: number;
-}
-
-/** Mechanics columns, in the Streamlit order, with their label key, decimals and which way is better. */
-const MECH_COLS = [
-  { key: "engaged", label: "metric.duels.label", digits: 0, lower: null },
-  { key: "xh_med_deg", label: "metric.crosshair.label", digits: 1, lower: true },
-  { key: "ttd_med_ms", label: "metric.ttd.label", digits: 0, lower: true },
-  { key: "tts_med_ms", label: "metric.tts.label", digits: 0, lower: true },
-  { key: "pct_acc_speed", label: "metric.accuracy.label", digits: 0, lower: false },
-  { key: "pct_edge", label: "metric.edge.label", digits: 0, lower: true },
-  { key: "pct_duel_win", label: "metric.duelWin.label", digits: 0, lower: false },
-] as const;
-
-/** A dot in the group color before a comparison row, so the rows match the charts. */
-const ROW_DOT: Record<string, string> = {
-  this_match: "var(--c-jkowi)",
-  other_matches: "var(--c-jkowi)",
-  donk_faceit: "var(--c-donk-faceit)",
-  donk_faceit_map: "var(--c-donk-faceit)",
-};
-
-/** This match vs your other matches vs donk FACEIT (all maps and this map); this match is marked vs donk. */
-export function MechanicsTable({ rows, map }: { rows: Mechanics[]; map: string }) {
-  const { t } = useTranslation();
-  const fmt = useFormat();
-  const donk = rows.find((r) => r.row === "donk_faceit_map") ?? rows.find((r) => r.row === "donk_faceit");
-  return (
-    <div className={cx(ui.tableWrap, styles.inset)}>
-      <table className={ui.table}>
-        <thead>
-          <tr>
-            <th>{t("matchReview.compareCol")}</th>
-            {MECH_COLS.map((c) => (
-              <th key={c.key} className={ui.n}>
-                {t(c.label)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => {
-            const mine = r.row === "this_match";
-            return (
-              <tr key={r.row} className={mine ? ui.highlightRow : undefined}>
-                <th scope="row">
-                  <span className={styles.rowDot} style={{ background: ROW_DOT[r.row] ?? "var(--ink-3)", opacity: r.row === "other_matches" ? 0.5 : 1 }} />
-                  {t(`compare.${r.row}`, { map })}
-                </th>
-                {MECH_COLS.map((c) => (
-                  <td key={c.key} className={cx(ui.n, mine && c.lower != null && toneClass(compare(r[c.key], donk?.[c.key], c.lower)))}>
-                    {fmt.number(r[c.key], c.digits)}
-                  </td>
-                ))}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
 }
 
 /** Share of deaths per tag: this match, your other matches, donk FACEIT. */

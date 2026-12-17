@@ -135,6 +135,7 @@ class StatsRow(BaseModel):
     spray_acc_pct: float | None
     head_acc_pct: float | None
     # Utility
+    flashes: int = Field(description="flashes thrown (estimate); the per-flash columns are shown for small counts too")
     flashes_pr: float | None
     enemies_per_flash: float | None
     blind_s_per_flash: float | None

@@ -9,7 +9,8 @@ import { useFormat } from "../i18n/useFormat";
 import { CoachSection } from "../match/CoachSection";
 import { DeathSummaryTiles } from "../match/DeathCost";
 import { DEFAULT_PLAYER, deathAnchor, isPlayer, matchHref, referencesPending, withReferences } from "../match/helpers";
-import { DeathList, DeathTagsTable, type LinkCtx, MechanicsTable, RoundStrip } from "../match/MatchSections";
+import { DeathList, DeathTagsTable, type LinkCtx, RoundStrip } from "../match/MatchSections";
+import { MechanicsTabs } from "../match/MechanicsTabs";
 import { type MatchTab, matchTab, tabSearch } from "../match/tabs";
 import { AiGameReview } from "../review/AiGameReview";
 import { Card, EmptyState, ErrorNotice, Loading, MapBadge, Notice, SelectField, StatTile, Tabs, Tiles } from "../ui";
@@ -158,7 +159,6 @@ function Review({ d, ctx }: { d: Detail; ctx: LinkCtx }) {
   const { t, i18n } = useTranslation();
   const [search, setSearch] = useSearchParams();
   const tab = matchTab(search);
-  const m = d.match;
   // The match detail reads references from a fresh cache only (fast); when they are missing or stale, the
   // Deaths tab fetches them (the API builds them, seconds) and fills the death cards when they arrive.
   const pending = referencesPending(d.references_state);
@@ -182,12 +182,7 @@ function Review({ d, ctx }: { d: Detail; ctx: LinkCtx }) {
       </>
     );
   else if (tab === "mechanics")
-    panel = (
-      <Card title={t("matchReview.mechanicsTitle")} icon={Crosshair}>
-        <MechanicsTable rows={d.mechanics} map={m.map} />
-        <p className={ui.caption}>{t("matchReview.mechanicsCaption")}</p>
-      </Card>
-    );
+    panel = <MechanicsTabs demoId={ctx.demoId} player={ctx.player} />;
   else panel = <Deaths d={d} ctx={ctx} deaths={deaths} refsLoading={pending && refs.isPending} refsError={refsError} />;
 
   return (

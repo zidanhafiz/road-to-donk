@@ -14,6 +14,7 @@ from road_to_donk.api.schemas import DeathFacts
 from road_to_donk.benchmark import GROUP_ORDER
 from road_to_donk.deaths import TAGS
 from road_to_donk.match_report import COMPARE_ROWS
+from road_to_donk.match_stats import ROWS as STATS_ROWS
 
 LOCALES = Path(__file__).resolve().parents[1] / "web" / "src" / "locales"
 
@@ -29,7 +30,7 @@ def test_death_tags(loc):
 
 
 def test_comparison_rows_groups_results(loc):
-    assert set(loc["compare"]) == set(COMPARE_ROWS)
+    assert set(loc["compare"]) == set(COMPARE_ROWS) | set(STATS_ROWS)
     assert set(loc["group"]) == set(GROUP_ORDER)
     assert set(loc["result"]) == {"win", "loss", "draw"}
     assert set(loc["side"]) == {"CT", "T"}

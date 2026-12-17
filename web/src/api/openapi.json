@@ -6303,6 +6303,11 @@
             ],
             "title": "Flash Assists Pr"
           },
+          "flashes": {
+            "description": "flashes thrown (estimate); the per-flash columns are shown for small counts too",
+            "title": "Flashes",
+            "type": "integer"
+          },
           "flashes_pr": {
             "anyOf": [
               {
@@ -6674,6 +6679,7 @@
           "first_acc_pct",
           "spray_acc_pct",
           "head_acc_pct",
+          "flashes",
           "flashes_pr",
           "enemies_per_flash",
           "blind_s_per_flash",
