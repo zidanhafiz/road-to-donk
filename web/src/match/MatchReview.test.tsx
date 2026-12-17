@@ -130,13 +130,20 @@ function render(
   );
 }
 
+const TABS = ["overview", "ai", "mechanics", "deaths"] as const;
+
+/** Every tab of the page, one after the other (only the open tab is rendered). `query` without ?tab=. */
+function renderAll(lang: "en" | "id", state: Schemas["CoachState"] = coach, query = "", tagLabels: Schemas["DeathTagLabel"][] | null = labels): string {
+  return TABS.map((tab) => render(lang, state, `/match/${DEMO}?${query ? `${query}&` : ""}tab=${tab}`, tagLabels)).join("\n");
+}
+
 beforeAll(async () => {
   await i18n.use(initReactI18next).init({ resources, lng: "en", interpolation: { escapeValue: false } });
 });
 
 describe("MatchReview markup", () => {
   it("keeps hostile names and model text as text", () => {
-    const html = render("en");
+    const html = renderAll("en");
     expect(html).not.toContain("<img");
     expect(html).toContain(`${ESCAPED} (awp, HS)`); // killer
     expect(html).toContain(`You won. ${ESCAPED}`); // summary
@@ -145,7 +152,7 @@ describe("MatchReview markup", () => {
   });
 
   it("shows KPIs, the FACEIT link, the tables and the deaths in English", () => {
-    const html = render("en");
+    const html = renderAll("en");
     expect(html).toContain("13-8");
     expect(html).toContain("58%"); // halfEven: 57.5 -> 58
     expect(html).toContain("516 ms");
@@ -161,7 +168,7 @@ describe("MatchReview markup", () => {
   });
 
   it("orders deaths by win probability lost and sums up what they cost", () => {
-    const html = render("en");
+    const html = renderAll("en");
     const first = html.indexOf('id="death-1"');
     const second = html.indexOf('id="death-2"');
     expect(first).toBeGreaterThan(-1);
@@ -170,7 +177,7 @@ describe("MatchReview markup", () => {
     expect(html.slice(second)).toContain("#2 · Round 12 · 1:40");
     expect(html).toContain("≈ 0.7 rounds");
     expect(html).toContain("over 2 deaths");
-    expect(html).toContain('href="#death-1"'); // costliest tile -> its card
+    expect(html).toContain(`href="/match/${DEMO}?tab=deaths#death-1"`); // costliest tile -> its card on the Deaths tab
     expect(html).toContain("−40%"); // 60% -> 20%, rounded to 5%
     expect(html).toContain("60% → 20%");
     expect(html).toContain("60% before this death, 20% after (from 143 similar game states");
@@ -180,7 +187,7 @@ describe("MatchReview markup", () => {
   });
 
   it("links rounds and deaths to the radar replay at the right tick", () => {
-    const html = render("en");
+    const html = renderAll("en");
     expect(html).toContain(`href="/replay/${DEMO}/1?t=4767"`); // round start (freeze end)
     expect(html).toContain(`href="/replay/${DEMO}/12?t=83909"`); // death and coach moment
     // colour is never alone: each round names its result in text
@@ -190,11 +197,11 @@ describe("MatchReview markup", () => {
 
   it("keeps the player and ?lang= in the replay links", () => {
     const html = render("en", coach, `/match/${DEMO}?lang=id`);
-    expect(html).toContain(`href="/replay/${DEMO}/1?t=4767&amp;lang=id"`);
+    expect(html).toContain(`href="/replay/${DEMO}/1?t=4767&amp;lang=id"`); // Overview: the round strip
   });
 
   it("shows the review state: stale, failed check, refs, meta", () => {
-    const html = render("en");
+    const html = renderAll("en");
     expect(html).toContain("older prompt or input version");
     expect(html).toContain("failed the number/reference check");
     expect(html).toContain("(deaths #2)"); // the coach's #1 is the page's #2
@@ -204,39 +211,40 @@ describe("MatchReview markup", () => {
   });
 
   it("offers a paid regenerate only behind a confirmation checkbox", () => {
-    const html = render("en", { ...coach, available: true });
+    const html = render("en", { ...coach, available: true }, `/match/${DEMO}?tab=ai`);
     expect(html).toContain("Yes, regenerate (paid, ±$0.03); the current review will be replaced");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Regenerate<\/button>/);
   });
 
   it("without a review: explains the key, or offers creation with the cost", () => {
     const none = { ...coach, result: null };
-    expect(render("en", none)).toContain("Set LLM_API_KEY");
-    const html = render("en", { ...none, available: true });
+    const ai = `/match/${DEMO}?tab=ai`;
+    expect(render("en", none, ai)).toContain("Set LLM_API_KEY");
+    const html = render("en", { ...none, available: true }, ai);
     expect(html).toContain("No AI review of this match in English yet.");
     expect(html).toContain("Create AI review (±$0.03)");
     expect(html).not.toContain("Yes, create it"); // the confirmation step needs a click first
   });
 
   it("shows each tag's label as pressed ✓ / ✗ buttons with the note, and counts the labelled tags", () => {
-    const html = render("en");
+    const html = renderAll("en");
     expect(html).toMatch(/aria-pressed="false" aria-label="Saw first, lost the duel: correct"/);
     expect(html).toMatch(/aria-pressed="false" aria-label="Saw first, lost the duel: wrong"/);
     expect(html).toMatch(/aria-pressed="true" aria-label="Caught in a crossfire: wrong"/);
     expect(html).toContain(`title="one enemy ${ESCAPED}"`); // the note, as text
     expect(html).not.toContain("disabled=\"\" aria-label=\"Saw first"); // loaded: buttons usable
     expect(html).toContain("1/2 tags labelled.");
-    expect(render("id")).toContain("1/2 tag sudah dilabeli.");
+    expect(renderAll("id")).toContain("1/2 tag sudah dilabeli.");
   });
 
   it("waits for the labels before the ✓ / ✗ buttons can be used", () => {
-    const html = render("en", coach, `/match/${DEMO}`, null);
+    const html = render("en", coach, `/match/${DEMO}?tab=deaths`, null);
     expect(html).toMatch(/aria-pressed="false"[^>]*disabled=""/);
     expect(html).toContain("0/2 tags labelled.");
   });
 
   it("G9b: shows each death's label, its pro reference, the decision-point replay and the ghost examples", () => {
-    const html = render("en");
+    const html = renderAll("en");
     const first = html.slice(html.indexOf('id="death-1"'), html.indexOf('id="death-2"'));
     expect(first).toContain("Blunder");
     expect(first).toContain("What usually worked here: hold, +21 pp compared with the other choices (30 similar cases, same map and side, nearby position).");
@@ -258,11 +266,11 @@ describe("MatchReview markup", () => {
   });
 
   it("G9b: the summary adds the win probability lost through avoidable deaths and the label counts", () => {
-    const html = render("en");
+    const html = renderAll("en");
     expect(html).toContain("Lost through avoidable deaths");
     expect(html).toContain("2 deaths labelled mistake or blunder");
     expect(html).toContain("Blunder 1 · Mistake 1");
-    const id = render("id");
+    const id = renderAll("id");
     expect(id).toContain("Hilang dari kematian bisa-dihindari");
     expect(id).toContain("Yang biasanya berhasil di sini: tahan posisi, +21 poin dibanding pilihan lain");
     expect(id).toContain("map lain (mirage), tanpa ghost");
@@ -277,7 +285,7 @@ describe("MatchReview markup", () => {
     c.setQueryData(keys.coach(DEMO, "en", "jkowi"), coach);
     const html = renderToString(
       <QueryClientProvider client={c}>
-        <MemoryRouter initialEntries={[`/match/${DEMO}`]}>
+        <MemoryRouter initialEntries={[`/match/${DEMO}?tab=deaths`]}>
           <Routes>
             <Route path="match/:demoId?" element={<MatchReview />} />
           </Routes>
@@ -299,7 +307,7 @@ describe("MatchReview markup", () => {
       if (refs) c.setQueryData(keys.references(DEMO, "jkowi"), refs);
       return renderToString(
         <QueryClientProvider client={c}>
-          <MemoryRouter initialEntries={[`/match/${DEMO}`]}>
+          <MemoryRouter initialEntries={[`/match/${DEMO}?tab=deaths`]}>
             <Routes>
               <Route path="match/:demoId?" element={<MatchReview />} />
             </Routes>
@@ -323,8 +331,26 @@ describe("MatchReview markup", () => {
     expect(html.slice(html.indexOf('id="death-2"')).split("Coach")[0]).not.toContain("Pro reference");
   });
 
+  it("opens on the Overview and renders only the open tab, named in ?tab=", () => {
+    const overview = render("en");
+    expect(overview).toMatch(/role="tablist" aria-label="Parts of this review"/);
+    expect(overview).toMatch(/aria-selected="true"[^>]*>.*Overview<\/button>/);
+    expect(overview).toContain("516 ms"); // KPI tiles
+    expect(overview).toContain("What your deaths cost");
+    expect(overview).not.toContain("demo_gototick"); // the death cards are on the Deaths tab
+    expect(overview).not.toContain("Causes of death");
+    const deaths = render("en", coach, `/match/${DEMO}?tab=deaths`);
+    expect(deaths).toMatch(/aria-selected="true"[^>]*>.*Deaths<\/button>/);
+    expect(deaths).toContain("Causes of death");
+    expect(deaths).toContain("demo_gototick 83909");
+    expect(deaths).not.toContain("516 ms");
+    expect(render("en", coach, `/match/${DEMO}?tab=nonsense`)).toContain("What your deaths cost"); // unknown: Overview
+    expect(render("en", coach, `/match/${DEMO}?tab=mechanics`)).toContain("donk FACEIT on nuke");
+    expect(render("id", coach, `/match/${DEMO}?tab=ai`)).toMatch(/aria-selected="true"[^>]*>.*Review AI<\/button>/);
+  });
+
   it("speaks Indonesian with Indonesian number formats", () => {
-    const html = render("id", { ...coach, available: true, result: null });
+    const html = renderAll("id", { ...coach, available: true, result: null });
     expect(html).toContain("Belum ada review AI untuk match ini dalam Bahasa Indonesia.");
     expect(html).toContain("Buat review AI (±$0,03)");
     expect(html).toContain("#2 · Ronde 12 · 1:40");

@@ -1,5 +1,6 @@
 import { Skull, TrendingDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import type { Schemas } from "../api/client";
 import { useFormat } from "../i18n/useFormat";
 import { StatTile, Tiles } from "../ui";
@@ -48,8 +49,17 @@ export function WpDrop({ d }: { d: Death }) {
 }
 
 /** Match summary of the deaths: total win probability lost, the part lost through avoidable deaths (G9b), then the
- * costliest deaths, each linking to its card. */
-export function DeathSummaryTiles({ summary, deaths }: { summary: Summary; deaths: Death[] }) {
+ * costliest deaths, each linking to its card (`cardHref`: the card's address, e.g. on another tab of the page;
+ * by default an anchor on this page). */
+export function DeathSummaryTiles({
+  summary,
+  deaths,
+  cardHref = (rank) => `#${deathAnchor(rank)}`,
+}: {
+  summary: Summary;
+  deaths: Death[];
+  cardHref?: (costRank: number) => string;
+}) {
   const { t } = useTranslation();
   const fmt = useFormat();
   if (!deaths.length) return null;
@@ -71,9 +81,9 @@ export function DeathSummaryTiles({ summary, deaths }: { summary: Summary; death
               key={c.cost_rank}
               icon={Skull}
               label={
-                <a className={styles.tileLink} href={`#${deathAnchor(c.cost_rank)}`}>
+                <Link className={styles.tileLink} to={cardHref(c.cost_rank)}>
                   {t("matchReview.deathHead", { rank: c.cost_rank, round: c.round, time: c.time })}
-                </a>
+                </Link>
               }
               value={lost > 0 ? `−${fmt.percent(lost)}` : fmt.percent(lost)}
               sub={t("deathCost.beforeAfter", { before: fmt.percent(b), after: fmt.percent(a) })}

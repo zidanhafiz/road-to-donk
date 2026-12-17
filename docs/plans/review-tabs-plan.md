@@ -177,6 +177,8 @@ Setiap langkah commit kecil dan hasilnya ditunjukkan sebelum lanjut.
 
 ## 7. Hasil
 
+**9.1 (17 Des 2026).** Tab Ringkasan (KPI, harga kematian, strip ronde), Review AI, Mekanik, Kematian (`web/src/match/tabs.ts`, URL `?tab=`, ganti tab memakai `replace` seperti halaman Growth). Tile kematian termahal di Ringkasan menuju `?tab=deaths#death-N` dan kartu itu di-scroll ke layar. Rujukan pro baru diambil saat tab Kematian dibuka. Ganti match di pemilih tetap di tab yang sama. Bug kecil komponen `Tabs` bersama ikut diperbaiki (scrollbar vertikal di tab bar). Dicek di browser (Edge headless).
+
 **9.2 (17 Des 2026).** `match_stats.py` (`count_tables` murni atas tabel, cache `stats_<player>.json`, `STATS_VERSION` 1), `GET /api/matches/<demo>/stats`, tipe OpenAPI. Konstanta baru di `config.py`: `SPRAY_GAP_MS` 400, `FLASH_MIN_BLIND_S` 1,0, `STATS_MIN_N` 5, `STATS_MIN_MAP_ROUNDS` 100.
 
 - Hit-matching: nama senjata di `shots` berawalan `weapon_` (di `damages` tidak), dibuang dulu. Setelah itu 99–100% event damage senjata api cocok dengan tembakan di tick yang sama (4 demo, FACEIT dan pro); toleransi 0–2 tick hasilnya sama.

@@ -39,8 +39,7 @@
   pointer-events: none;
 }
 
-.heroBody,
-.sections {
+.heroBody {
   position: relative;
   z-index: 1;
 }
@@ -107,35 +106,4 @@
 
 .heroPicker {
   margin-left: auto;
-}
-
-/* in-page navigation (Leetify's match tabs, as anchors: the review reads top to bottom) */
-.sections {
-  display: flex;
-  gap: var(--space-1);
-  padding: 0 var(--space-4);
-  border-top: 1px solid var(--line);
-  overflow-x: auto;
-}
-
-.sectionLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 13px var(--space-3);
-  color: var(--ink-2);
-  font-weight: 550;
-  text-decoration: none;
-  white-space: nowrap;
-  border-bottom: 2px solid transparent;
-}
-
-.sectionLink:hover {
-  color: var(--ink);
-  border-bottom-color: var(--accent);
-}
-
-/* anchors land a little below the window top */
-.anchor {
-  scroll-margin-top: var(--space-6);
 }

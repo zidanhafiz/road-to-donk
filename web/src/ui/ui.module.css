@@ -608,6 +608,8 @@
   gap: var(--space-1);
   border-bottom: 1px solid var(--line);
   overflow-x: auto;
+  /* the tabs overlap the border by 1px (margin-bottom: -1px): without this a vertical scrollbar appears */
+  overflow-y: hidden;
 }
 
 .tab {

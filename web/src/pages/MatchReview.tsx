@@ -1,31 +1,40 @@
-import { BrainCircuit, Crosshair, ExternalLink, Gauge, ListOrdered, ScanEye, Skull, Sparkles, Swords, Timer } from "lucide-react";
+import { BrainCircuit, Crosshair, ExternalLink, Gauge, LayoutDashboard, ListOrdered, ScanEye, Skull, Sparkles, Swords, Timer, TrendingDown } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import type { Schemas } from "../api/client";
 import { useMatch, useMatches, useReferences } from "../api/queries";
 import { translated } from "../i18n/deathNote";
 import { useFormat } from "../i18n/useFormat";
 import { CoachSection } from "../match/CoachSection";
 import { DeathSummaryTiles } from "../match/DeathCost";
-import { DEFAULT_PLAYER, isPlayer, matchHref, referencesPending, withReferences } from "../match/helpers";
+import { DEFAULT_PLAYER, deathAnchor, isPlayer, matchHref, referencesPending, withReferences } from "../match/helpers";
 import { DeathList, DeathTagsTable, type LinkCtx, MechanicsTable, RoundStrip } from "../match/MatchSections";
+import { type MatchTab, matchTab, tabSearch } from "../match/tabs";
 import { AiGameReview } from "../review/AiGameReview";
-import { Card, EmptyState, ErrorNotice, Loading, MapBadge, Notice, SelectField, StatTile, Tiles } from "../ui";
+import { Card, EmptyState, ErrorNotice, Loading, MapBadge, Notice, SelectField, StatTile, Tabs, Tiles } from "../ui";
 import { compare, cx, mapArt, ui } from "../ui/helpers";
 import styles from "./MatchReview.module.css";
 
 type Detail = Schemas["MatchDetail"];
 type Match = Schemas["MatchRow"];
 
-const SECTIONS = [
-  { id: "coach", key: "coach.title", icon: Sparkles },
-  { id: "ai", key: "aiReview.title", icon: BrainCircuit },
-  { id: "mechanics", key: "matchReview.nav.mechanics", icon: Crosshair },
-  { id: "rounds", key: "matchReview.roundsTitle", icon: ListOrdered },
-  { id: "causes", key: "matchReview.causesTitle", icon: ScanEye },
-  { id: "deaths", key: "matchReview.nav.deaths", icon: Skull },
-] as const;
+const TABS = [
+  { id: "overview", key: "matchReview.tabs.overview", icon: LayoutDashboard },
+  { id: "ai", key: "matchReview.tabs.ai", icon: BrainCircuit },
+  { id: "mechanics", key: "matchReview.tabs.mechanics", icon: Crosshair },
+  { id: "deaths", key: "matchReview.tabs.deaths", icon: Skull },
+] as const satisfies readonly { id: MatchTab; key: string; icon: unknown }[];
+
+/** A link to another match that opens on the same tab (and Mechanics view). */
+function keepTab(href: string, search: URLSearchParams): string {
+  const url = new URL(href, "http://x");
+  for (const k of ["tab", "view"]) {
+    const v = search.get(k);
+    if (v) url.searchParams.set(k, v);
+  }
+  return url.pathname + url.search;
+}
 
 /** Result, score, map and date over the map's radar art (blurred, decorative). */
 function Hero({ m, picker }: { m: Match; picker: React.ReactNode }) {
@@ -61,28 +70,16 @@ function Hero({ m, picker }: { m: Match; picker: React.ReactNode }) {
         </div>
         <div className={styles.heroPicker}>{picker}</div>
       </div>
-      <nav className={styles.sections} aria-label={t("matchReview.nav.label")}>
-        {SECTIONS.map((s) => (
-          <a key={s.id} href={`#${s.id}`} className={styles.sectionLink}>
-            <s.icon size={15} aria-hidden />
-            {t(s.key)}
-          </a>
-        ))}
-      </nav>
     </header>
   );
 }
 
-function Review({ d, ctx }: { d: Detail; ctx: LinkCtx }) {
-  const { t, i18n } = useTranslation();
+/** Overview: the numbers at a glance, what the deaths cost (each tile opens its card on the Deaths tab), the rounds. */
+function Overview({ d, ctx, deaths }: { d: Detail; ctx: LinkCtx; deaths: Schemas["Death"][] }) {
+  const { t } = useTranslation();
   const fmt = useFormat();
+  const [search] = useSearchParams();
   const m = d.match;
-  // The match detail reads references from a fresh cache only (fast); when they are missing or stale,
-  // fetch them here (the API builds them, seconds) and fill the death cards when they arrive.
-  const pending = referencesPending(d.references_state);
-  const refs = useReferences(pending ? ctx.demoId : undefined, ctx.player);
-  const deaths = useMemo(() => withReferences(d.deaths, pending ? refs.data?.cases : undefined), [d.deaths, pending, refs.data]);
-  const refsError = d.references_error ?? (pending && refs.error ? refs.error.message : null);
   const me = d.mechanics.find((r) => r.row === "this_match");
   // donk on this map when the data has it, else donk on all maps
   const donk = d.mechanics.find((r) => r.row === "donk_faceit_map") ?? d.mechanics.find((r) => r.row === "donk_faceit");
@@ -109,34 +106,36 @@ function Review({ d, ctx }: { d: Detail; ctx: LinkCtx }) {
         />
       </Tiles>
 
-      <Card id="coach" title={t("coach.title")} icon={Sparkles} className={styles.anchor}>
-        {/* keyed: a pending/failed paid request belongs to one match and one language */}
-        <CoachSection key={`${ctx.demoId}|${ctx.player}|${i18n.language}`} deaths={deaths} ctx={ctx} />
-      </Card>
+      {deaths.length > 0 && (
+        <Card title={t("matchReview.costTitle")} icon={TrendingDown}>
+          <DeathSummaryTiles summary={d.death_summary} deaths={deaths} cardHref={(rank) => `${tabSearch(search, "deaths")}#${deathAnchor(rank)}`} />
+        </Card>
+      )}
 
-      <Card id="ai" title={t("aiReview.title")} icon={BrainCircuit} className={styles.anchor}>
-        <AiGameReview demoId={ctx.demoId} player={ctx.player} rounds={d.rounds.map((r) => r.round_num)} />
-      </Card>
-
-      <Card id="mechanics" title={t("matchReview.mechanicsTitle")} icon={Crosshair} className={styles.anchor}>
-        <MechanicsTable rows={d.mechanics} map={m.map} />
-        <p className={ui.caption}>{t("matchReview.mechanicsCaption")}</p>
-      </Card>
-
-      <Card id="rounds" title={t("matchReview.roundsTitle")} icon={ListOrdered} className={styles.anchor}>
+      <Card title={t("matchReview.roundsTitle")} icon={ListOrdered}>
         <RoundStrip rounds={d.rounds} ctx={ctx} />
         <p className={ui.caption}>{t("matchReview.roundsHint")}</p>
       </Card>
+    </>
+  );
+}
 
-      <Card id="causes" title={t("matchReview.causesTitle")} icon={ScanEye} className={styles.anchor}>
+/** Deaths: causes vs your usual and donk, then each death, costliest first, with its pro reference. */
+function Deaths({ d, ctx, deaths, refsLoading, refsError }: { d: Detail; ctx: LinkCtx; deaths: Schemas["Death"][]; refsLoading: boolean; refsError: string | null }) {
+  const { t } = useTranslation();
+  const { hash } = useLocation();
+  // a death tile on the Overview links here with #death-N: bring that card into view once it is rendered
+  useEffect(() => {
+    if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ block: "start" });
+  }, [hash]);
+  return (
+    <>
+      <Card title={t("matchReview.causesTitle")} icon={ScanEye}>
         <DeathTagsTable rows={d.death_tags} />
       </Card>
-
       <Card
-        id="deaths"
         title={t("matchReview.deathsTitle")}
         icon={Skull}
-        className={styles.anchor}
         hint={
           <>
             {t("matchReview.deathsCaptionBefore")} <code>{`playdemo ${d.playdemo}`}</code>
@@ -144,21 +143,64 @@ function Review({ d, ctx }: { d: Detail; ctx: LinkCtx }) {
           </>
         }
       >
-        <DeathSummaryTiles summary={d.death_summary} deaths={deaths} />
         {refsError && (
           <Notice tone="warning">
             <p>{t("references.matchError", { message: refsError })}</p>
           </Notice>
         )}
-        <DeathList deaths={deaths} ctx={ctx} refsLoading={pending && refs.isPending} />
+        <DeathList deaths={deaths} ctx={ctx} refsLoading={refsLoading} />
       </Card>
     </>
   );
 }
 
+function Review({ d, ctx }: { d: Detail; ctx: LinkCtx }) {
+  const { t, i18n } = useTranslation();
+  const [search, setSearch] = useSearchParams();
+  const tab = matchTab(search);
+  const m = d.match;
+  // The match detail reads references from a fresh cache only (fast); when they are missing or stale, the
+  // Deaths tab fetches them (the API builds them, seconds) and fills the death cards when they arrive.
+  const pending = referencesPending(d.references_state);
+  const refs = useReferences(pending && tab === "deaths" ? ctx.demoId : undefined, ctx.player);
+  const deaths = useMemo(() => withReferences(d.deaths, pending ? refs.data?.cases : undefined), [d.deaths, pending, refs.data]);
+  const refsError = d.references_error ?? (pending && refs.error ? refs.error.message : null);
+  const select = (v: MatchTab) => setSearch(new URLSearchParams(tabSearch(search, v)), { replace: true });
+
+  let panel: React.ReactNode;
+  if (tab === "overview") panel = <Overview d={d} ctx={ctx} deaths={deaths} />;
+  else if (tab === "ai")
+    panel = (
+      <>
+        <Card title={t("coach.title")} icon={Sparkles}>
+          {/* keyed: a pending/failed paid request belongs to one match and one language */}
+          <CoachSection key={`${ctx.demoId}|${ctx.player}|${i18n.language}`} deaths={deaths} ctx={ctx} />
+        </Card>
+        <Card title={t("aiReview.title")} icon={BrainCircuit}>
+          <AiGameReview demoId={ctx.demoId} player={ctx.player} rounds={d.rounds.map((r) => r.round_num)} />
+        </Card>
+      </>
+    );
+  else if (tab === "mechanics")
+    panel = (
+      <Card title={t("matchReview.mechanicsTitle")} icon={Crosshair}>
+        <MechanicsTable rows={d.mechanics} map={m.map} />
+        <p className={ui.caption}>{t("matchReview.mechanicsCaption")}</p>
+      </Card>
+    );
+  else panel = <Deaths d={d} ctx={ctx} deaths={deaths} refsLoading={pending && refs.isPending} refsError={refsError} />;
+
+  return (
+    <Tabs label={t("matchReview.tabs.label")} value={tab} onChange={select} tabs={TABS.map((x) => ({ id: x.id, text: t(x.key), icon: x.icon }))}>
+      {panel}
+    </Tabs>
+  );
+}
+
 /**
- * Match review: KPIs, AI coach, mechanics vs your usual and donk, rounds, causes of death and the
- * deaths worth rewatching. The URL names the match (/match/<demo>?player=), like the radar replay.
+ * Match review in tabs: Overview (KPIs, what the deaths cost, rounds), AI review, Mechanics vs your usual and donk,
+ * Deaths (causes and the deaths worth rewatching). The URL names the match and the tab
+ * (/match/<demo>?player=&tab=), like the radar replay.
  */
 export function MatchReview() {
   const { t } = useTranslation();
@@ -183,7 +225,7 @@ export function MatchReview() {
   const ctx: LinkCtx | undefined = demoId ? { demoId, player, lang, tickRate: detail.data?.tick_rate } : undefined;
 
   const picker = (
-    <SelectField label={t("matchReview.match")} value={demoId ?? ""} onChange={(v) => navigate(matchHref(v, player, lang))} width={340}>
+    <SelectField label={t("matchReview.match")} value={demoId ?? ""} onChange={(v) => navigate(keepTab(matchHref(v, player, lang), search))} width={340}>
       {(matches.data?.matches ?? []).map((m) => (
         <option key={m.demo_id} value={m.demo_id}>
           {t("replay.matchOption", {
