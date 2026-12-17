@@ -1,5 +1,6 @@
 import { Search, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { mapName } from "../obs/matchCard";
 import { Segmented, SelectField } from "../ui";
 import { cx, ui } from "../ui/helpers";
 import styles from "./FilterBar.module.css";
@@ -39,7 +40,7 @@ export function FilterBar({
         <option value="">{t("matches.filter.allMaps")}</option>
         {mapList.map((m) => (
           <option key={m} value={m}>
-            {m}
+            {mapName(m)}
           </option>
         ))}
       </SelectField>

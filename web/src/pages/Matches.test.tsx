@@ -40,6 +40,11 @@ beforeAll(async () => {
 });
 
 describe("Matches list", () => {
+  it("shows the first page, newest first", () => {
+    const html = render("/");
+    expect(shown(html)).toEqual(Array.from({ length: 25 }, (_, i) => 30 - i));
+    expect(html).toContain("1–25 of 30");
+  });
 
   it("applies filters from the URL and counts what they keep", () => {
     const html = render("/?map=nuke&result=loss");
@@ -48,7 +53,15 @@ describe("Matches list", () => {
     expect(html).toContain("Clear filters");
   });
 
+  it("sorts from the URL and marks the sorted column", () => {
+    const html = render("/?sort=ttd&dir=asc");
+    expect(shown(html).slice(0, 3)).toEqual([1, 2, 3]);
+    expect(html).toContain('aria-sort="ascending"');
+  });
 
+  it("opens a later page", () => {
+    expect(shown(render("/?page=2"))).toEqual([5, 4, 3, 2, 1]);
+  });
 
   it("says when nothing fits", () => {
     const html = render("/?q=anubis");

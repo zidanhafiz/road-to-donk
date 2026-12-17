@@ -1,4 +1,4 @@
-import { Crosshair, Swords, Timer, Trophy } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Crosshair, Swords, Timer, Trophy } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -9,7 +9,8 @@ import type { Format } from "../i18n/format";
 import { useFormat } from "../i18n/useFormat";
 import { DateCell } from "../matches/DateCell";
 import { FilterBar } from "../matches/FilterBar";
-import { filterRows, hasFilters, listFromParams, withParams, withoutFilters } from "../matches/list";
+import { DEFAULT_SORT, type Sort, type SortKey, filterRows, firstDir, hasFilters, listFromParams, pageOf, sortRows, withParams, withoutFilters } from "../matches/list";
+import { Pager } from "../matches/Pager";
 import { Card, EmptyState, ErrorNotice, Loading, MapBadge, Meter, Notice, PageHeader, ResultBadge, StatTile, Tiles } from "../ui";
 import { compare, cx, toneClass, ui } from "../ui/helpers";
 import styles from "./Matches.module.css";
@@ -103,7 +104,21 @@ function MissingDemos() {
   );
 }
 
-function MatchTable({ rows, donk }: { rows: Row[]; donk: Donk | null | undefined }) {
+/** A column header that sorts the list: click to sort by it, click again to flip the direction. */
+function SortHeader({ k, sort, onSort, className, children }: { k: SortKey; sort: Sort; onSort: (k: SortKey) => void; className?: string; children: string }) {
+  const active = sort.key === k;
+  const Icon = !active ? ArrowUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
+  return (
+    <th className={className} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}>
+      <button type="button" className={cx(styles.sortButton, active && styles.sorted)} onClick={() => onSort(k)}>
+        {children}
+        <Icon size={13} aria-hidden className={styles.sortIcon} />
+      </button>
+    </th>
+  );
+}
+
+function MatchTable({ rows, donk, sort, onSort }: { rows: Row[]; donk: Donk | null | undefined; sort: Sort; onSort: (k: SortKey) => void }) {
   const { t } = useTranslation();
   const fmt = useFormat();
   const navigate = useNavigate();
@@ -114,18 +129,42 @@ function MatchTable({ rows, donk }: { rows: Row[]; donk: Donk | null | undefined
       <table className={ui.table}>
         <thead>
           <tr>
-            <th className={ui.n}>{t("matches.col.no")}</th>
-            <th>{t("matches.col.map")}</th>
-            <th>{t("matches.col.date")}</th>
-            <th>{t("matches.col.score")}</th>
-            <th>{t("matches.col.result")}</th>
-            <th className={ui.n}>{t("matches.col.kd")}</th>
-            <th className={ui.n}>{t("matches.col.duels")}</th>
-            <th className={ui.c}>{t("matches.col.duelWin")}</th>
-            <th className={ui.n}>{t("matches.col.crosshair")}</th>
-            <th className={ui.n}>{t("matches.col.ttd")}</th>
-            <th className={ui.c}>{t("matches.col.accuracy")}</th>
-            <th>{t("matches.col.topTag")}</th>
+            <SortHeader k="no" className={ui.n} sort={sort} onSort={onSort}>
+              {t("matches.col.no")}
+            </SortHeader>
+            <SortHeader k="map" sort={sort} onSort={onSort}>
+              {t("matches.col.map")}
+            </SortHeader>
+            <SortHeader k="date" sort={sort} onSort={onSort}>
+              {t("matches.col.date")}
+            </SortHeader>
+            <SortHeader k="score" sort={sort} onSort={onSort}>
+              {t("matches.col.score")}
+            </SortHeader>
+            <SortHeader k="result" sort={sort} onSort={onSort}>
+              {t("matches.col.result")}
+            </SortHeader>
+            <SortHeader k="kd" className={ui.n} sort={sort} onSort={onSort}>
+              {t("matches.col.kd")}
+            </SortHeader>
+            <SortHeader k="duels" className={ui.n} sort={sort} onSort={onSort}>
+              {t("matches.col.duels")}
+            </SortHeader>
+            <SortHeader k="duelWin" className={ui.c} sort={sort} onSort={onSort}>
+              {t("matches.col.duelWin")}
+            </SortHeader>
+            <SortHeader k="crosshair" className={ui.n} sort={sort} onSort={onSort}>
+              {t("matches.col.crosshair")}
+            </SortHeader>
+            <SortHeader k="ttd" className={ui.n} sort={sort} onSort={onSort}>
+              {t("matches.col.ttd")}
+            </SortHeader>
+            <SortHeader k="accuracy" className={ui.c} sort={sort} onSort={onSort}>
+              {t("matches.col.accuracy")}
+            </SortHeader>
+            <SortHeader k="topTag" sort={sort} onSort={onSort}>
+              {t("matches.col.topTag")}
+            </SortHeader>
           </tr>
         </thead>
         <tbody>
@@ -199,13 +238,24 @@ function MatchList({ all, recent, donk }: { all: Row[]; recent: Recent | null | 
   const { filters } = listFromParams(params);
   const tagLabel = (tag: string) => translated(t, `tag.${tag}.label`, tag);
   const [now] = useState(() => new Date()); // "last N days" counts from when the page opened
+  const { sort, page: pageNo } = listFromParams(params);
   const rows = filterRows(all, filters, now, tagLabel);
+  const page = pageOf(sortRows(rows, sort, tagLabel), pageNo);
+  const onSort = (k: SortKey) => {
+    const dir = sort.key === k ? (sort.dir === "asc" ? "desc" : "asc") : firstDir(k);
+    const isDefault = k === DEFAULT_SORT.key && dir === DEFAULT_SORT.dir;
+    setParams((p) => withParams(p, { sort: isDefault ? "" : k, dir: isDefault ? "" : dir }), { replace: true });
+  };
+  const onPage = (n: number) => {
+    setParams((p) => withParams(p, { page: n > 1 ? String(n) : "" })); // a history step: Back returns to the previous page
+    document.getElementById("match-list")?.scrollIntoView({ block: "start" });
+  };
   const maps = [...new Set(all.map((r) => r.map))].sort();
   return (
     <>
       <Kpis rows={rows} total={all.length} recent={recent} />
       <MissingDemos />
-      <section className={styles.list} aria-label={t("matches.title")}>
+      <section id="match-list" className={styles.list} aria-label={t("matches.title")}>
         <FilterBar
           maps={maps}
           filters={filters}
@@ -214,7 +264,7 @@ function MatchList({ all, recent, donk }: { all: Row[]; recent: Recent | null | 
         />
         {rows.length ? (
           <Card flush>
-            <MatchTable rows={rows} donk={donk} />
+            <MatchTable rows={page.rows} donk={donk} sort={sort} onSort={onSort} />
           </Card>
         ) : (
           <Card>
@@ -230,6 +280,7 @@ function MatchList({ all, recent, donk }: { all: Row[]; recent: Recent | null | 
             />
           </Card>
         )}
+        {rows.length > 0 && <Pager page={page} total={rows.length} onPage={onPage} />}
         <p className={ui.caption}>
           {t("matches.clickHint")} {t("matches.colorHint")}
           {all.some((m) => !m.date_known) && <> {t("matches.estimatedMark")}</>}

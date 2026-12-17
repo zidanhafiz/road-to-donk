@@ -1,0 +1,29 @@
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.range {
+  font-size: 13px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.step {
+  padding: 7px 10px;
+}
+
+.page {
+  font-size: 13px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}

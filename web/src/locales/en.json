@@ -20,7 +20,7 @@
   },
   "matches": {
     "title": "My matches",
-    "sub": "Every analysed match, newest first, measured against donk on FACEIT.",
+    "sub": "Every analysed match, measured against donk on FACEIT. Click a column header to sort.",
     "record": "{{wins}} W · {{losses}} L",
     "vsDonkTitle": "donk on FACEIT: {{value}}",
     "colorHint": "Green = better than donk on FACEIT, red = worse; hover a number for donk's value.",
@@ -50,6 +50,13 @@
       "clear": "Clear filters",
       "none": "No match fits these filters.",
       "shown": "{{shown}} of {{total}}"
+    },
+    "pager": {
+      "label": "Match list pages",
+      "range": "{{from}}–{{to}} of {{total}}",
+      "page": "Page {{page}} of {{pages}}",
+      "prev": "Previous",
+      "next": "Next"
     },
     "date": {
       "edit": "Enter the real start time",

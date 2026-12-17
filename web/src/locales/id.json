@@ -20,7 +20,7 @@
   },
   "matches": {
     "title": "Match saya",
-    "sub": "Semua match yang sudah dianalisis, terbaru di atas, diukur terhadap donk di FACEIT.",
+    "sub": "Semua match yang sudah dianalisis, diukur terhadap donk di FACEIT. Klik judul kolom untuk mengurutkan.",
     "record": "{{wins}} M · {{losses}} K",
     "vsDonkTitle": "donk di FACEIT: {{value}}",
     "colorHint": "Hijau = lebih baik dari donk di FACEIT, merah = lebih buruk; arahkan kursor ke angka untuk nilai donk.",
@@ -50,6 +50,13 @@
       "clear": "Hapus filter",
       "none": "Tidak ada match yang cocok dengan filter ini.",
       "shown": "{{shown}} dari {{total}}"
+    },
+    "pager": {
+      "label": "Halaman daftar match",
+      "range": "{{from}}–{{to}} dari {{total}}",
+      "page": "Halaman {{page}} dari {{pages}}",
+      "prev": "Sebelumnya",
+      "next": "Berikutnya"
     },
     "date": {
       "edit": "Isi waktu mulai asli",
