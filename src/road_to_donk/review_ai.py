@@ -53,7 +53,7 @@ NUMBER RULE (check_review / check_round, the check_review rules of coach.py exte
   of the hindsight part. A number with thousands separators ("1,250", "1.250") counts as itself
   and as a decimal, so both spellings match. Rounds and moment idx must exist in the input; a rewatch
   pick must be a death of the input (round and tick); a drill's `how` may hold new numbers (minutes,
-  repetitions). Every text must fit config.AI_MAX_CHARS and name no JSON key (snake_case such as
+  repetitions). Every text must fit config.AI_MAX_CHARS (15% more in Indonesian) and name no JSON key (snake_case such as
   seen_from_edge): plain words only.
   A failed check is retried once with the problems listed; a second failure is stored with
   passed=false (it was paid for), like coach.review.
@@ -93,7 +93,7 @@ from pydantic import BaseModel, Field
 from road_to_donk import config, coach, moments, review, review_text as rt, store, views, winprob
 from road_to_donk.config import (
     AI_BATCH_DISCOUNT, AI_CHARS_PER_TOKEN, AI_EFFORT, AI_EST_OUTPUT_TOKENS, AI_PRICES,
-    AI_MAX_CHARS, AVOIDABLE_LABELS, COACH_FALLBACK_MODELS, MOMENT_BLUNDER_WP_LOST, MOMENT_GREAT_WP_ADDED, MOMENT_MISTAKE_WP_LOST,
+    AI_LANG_LENGTH, AI_MAX_CHARS, AVOIDABLE_LABELS, COACH_FALLBACK_MODELS, MOMENT_BLUNDER_WP_LOST, MOMENT_GREAT_WP_ADDED, MOMENT_MISTAKE_WP_LOST,
 )
 from road_to_donk.death_cost import pct_step
 
@@ -479,10 +479,15 @@ def _number_problems(texts: list[tuple[str, str]], hind: list[str], inp: dict) -
     return problems
 
 
-def _length_problems(texts: list[tuple[str, str, str]]) -> list[str]:
-    """(where, limit key, text) longer than config.AI_MAX_CHARS."""
-    return [f"{where}: {len(text)} characters, at most {AI_MAX_CHARS[key]}"
-            for where, key, text in texts if len(text) > AI_MAX_CHARS[key]]
+def max_chars(key: str, lang: str = "en") -> int:
+    """The length limit of one text in `lang`: config.AI_MAX_CHARS, longer for Indonesian (AI_LANG_LENGTH)."""
+    return round(AI_MAX_CHARS[key] * AI_LANG_LENGTH.get(lang, 1.0))
+
+
+def _length_problems(texts: list[tuple[str, str, str]], lang: str) -> list[str]:
+    """(where, limit key, text) longer than its limit in `lang`."""
+    return [f"{where}: {len(text)} characters, at most {max_chars(key, lang)}"
+            for where, key, text in texts if len(text) > max_chars(key, lang)]
 
 
 _KEY = re.compile(r"\b[a-z]+(?:_[a-z0-9]+)+\b")
@@ -534,7 +539,8 @@ def check_review(r: MatchReview, inp: dict) -> list[str]:
     texts += [(f"rewatch round {w.round}", w.look_for) for w in r.rewatch]
     words = texts + [(f"drill '{d.name}' how", d.how) for d in r.drills]
     words += [(f"hindsight {i + 1}", h) for i, h in enumerate(r.hindsight)]
-    return problems + _length_problems(lengths) + _key_problems(words) + _number_problems(texts, r.hindsight, inp)
+    return problems + _length_problems(lengths, inp.get("lang", "en")) + _key_problems(words) \
+        + _number_problems(texts, r.hindsight, inp)
 
 
 def check_round(r: RoundExplanation, inp: dict) -> list[str]:
@@ -551,7 +557,8 @@ def check_round(r: RoundExplanation, inp: dict) -> list[str]:
     texts = [("summary", r.summary), ("takeaway", r.takeaway)]
     texts += [(f"moment {m.idx}", m.explanation) for m in r.moments]
     words = texts + [(f"hindsight {i + 1}", h) for i, h in enumerate(r.hindsight)]
-    return problems + _length_problems(lengths) + _key_problems(words) + _number_problems(texts, r.hindsight, inp)
+    return problems + _length_problems(lengths, inp.get("lang", "en")) + _key_problems(words) \
+        + _number_problems(texts, r.hindsight, inp)
 
 
 CHECKS = {"match": check_review, "round": check_round}
@@ -654,7 +661,9 @@ at in the replay.
 LANGUAGE = {
     "en": "LANGUAGE: write everything in English.",
     "id": "LANGUAGE: write everything in Indonesian (Bahasa Indonesia santai yang wajar, sapa dengan \"kamu\"). "
-          "The input lines are already in Indonesian. CS2 terms may stay in English.",
+          "The input lines are already in Indonesian. CS2 terms may stay in English. "
+          "Indonesian needs more letters, so every character limit above is 15% higher in this answer: "
+          + ", ".join(f"{k} {max_chars(k, 'id')}" for k in AI_MAX_CHARS) + ".",
 }
 
 _USER_TEXT = {

@@ -207,6 +207,16 @@ def test_check_review_lengths(game):
     assert "title: 61 characters" in p and "detail: 221 characters" in p
 
 
+def test_indonesian_limits_are_longer(game):
+    look = "x" * 101  # the line that cost the first Indonesian review a retry
+    rewatch = [ra.AiRewatch(round=w.round, tick=w.tick, look_for=look) for w in _review().rewatch]
+    en = ra.check_review(_review(rewatch=rewatch), ra.match_input("d1", lang="en"))
+    assert any("101 characters, at most 100" in p for p in en)
+    assert ra.check_review(_review(rewatch=rewatch), ra.match_input("d1", lang="id")) == []
+    assert [ra.max_chars(k, "id") for k in ("verdict", "look_for", "title")] == [322, 115, 69]
+    assert "look_for 115" in ra.LANGUAGE["id"] and "verdict 322" in ra.LANGUAGE["id"]
+
+
 def test_grouped_numbers_match_both_spellings():
     allowed = ra.numbers("first shot took 1,250 ms, 2.5 deg")
     assert ra.bad_numbers("1250 ms", allowed) == [] and ra.bad_numbers("1.250 ms", allowed) == []

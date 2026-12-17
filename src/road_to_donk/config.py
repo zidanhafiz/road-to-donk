@@ -408,3 +408,6 @@ AI_MAX_CHARS = {
     "verdict": 280, "title": 60, "detail": 220, "how": 160, "look_for": 100, "hindsight": 160,
     "round_summary": 300, "note": 160, "takeaway": 160,
 }
+# Indonesian needs more letters than English for the same sentence: its limits are AI_MAX_CHARS times this
+# (17 Dec 2026: the first Indonesian review went 1 character over a 100-character limit, which cost a retry).
+AI_LANG_LENGTH = {"en": 1.0, "id": 1.15}
