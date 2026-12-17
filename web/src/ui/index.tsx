@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronsDown, ChevronsUp, CircleAlert, CircleCheck, Inbox, Info, type LucideIcon, TriangleAlert } from "lucide-react";
-import type { ReactNode } from "react";
+import { type KeyboardEvent, type ReactNode, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { type Tone, cx, mapArt } from "./helpers";
@@ -179,6 +179,66 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
           {o.text}
         </button>
       ))}
+    </div>
+  );
+}
+
+/**
+ * Tab bar with one panel: only the chosen tab's content is rendered. Arrow keys, Home and End move between
+ * tabs and select at once (roving tabindex, WAI-ARIA tabs pattern). The caller keeps the value (e.g. in
+ * the URL).
+ */
+export function Tabs<T extends string>({
+  label,
+  tabs,
+  value,
+  onChange,
+  children,
+}: {
+  label: string;
+  tabs: { id: T; text: ReactNode; icon?: LucideIcon }[];
+  value: T;
+  onChange: (v: T) => void;
+  children: ReactNode;
+}) {
+  const base = useId();
+  const list = useRef<HTMLDivElement>(null);
+  const tabId = (id: T) => `${base}-tab-${id}`;
+  const onKey = (e: KeyboardEvent) => {
+    const i = tabs.findIndex((x) => x.id === value);
+    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const tab = tabs[(next + tabs.length) % tabs.length];
+    onChange(tab.id);
+    list.current?.querySelector<HTMLElement>(`#${CSS.escape(tabId(tab.id))}`)?.focus();
+  };
+  return (
+    <div className={s.tabs}>
+      <div ref={list} className={s.tabList} role="tablist" aria-label={label} onKeyDown={onKey}>
+        {tabs.map((x) => {
+          const on = x.id === value;
+          return (
+            <button
+              key={x.id}
+              id={tabId(x.id)}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              aria-controls={`${base}-panel`}
+              tabIndex={on ? 0 : -1}
+              className={s.tab}
+              onClick={() => onChange(x.id)}
+            >
+              {x.icon && <x.icon size={16} aria-hidden />}
+              {x.text}
+            </button>
+          );
+        })}
+      </div>
+      <div id={`${base}-panel`} role="tabpanel" aria-labelledby={tabId(value)} className={s.tabPanel}>
+        {children}
+      </div>
     </div>
   );
 }

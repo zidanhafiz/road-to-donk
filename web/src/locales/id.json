@@ -10,8 +10,7 @@
     "group": { "review": "Review", "improve": "Berkembang", "data": "Data" },
     "matches": "Match",
     "match": "Review match",
-    "progress": "Progres",
-    "vsDonk": "Saya vs donk",
+    "growth": "Perkembangan",
     "replay": "Radar replay",
     "ingest": "Ingest demo"
   },
@@ -181,6 +180,10 @@
     "errBusy": "Review sedang dibuat (klik atau tab lain). Tunggu, lalu muat ulang halaman.",
     "errApi": "Gagal membuat review: panggilan Claude API gagal ({{detail}}).",
     "errOther": "Gagal membuat review (HTTP {{status}}): {{detail}}"
+  },
+  "growth": {
+    "title": "Perkembangan",
+    "tabs": "Bagian perkembangan"
   },
   "progress": {
     "title": "Progres",

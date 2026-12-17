@@ -20,9 +20,9 @@ import {
   type GroupDeathRates,
   type GroupMechanics,
 } from "../stats/benchmark";
-import { Card, EmptyState, ErrorNotice, Loading, Notice, PageHeader, SelectField } from "../ui";
+import { Card, EmptyState, ErrorNotice, Loading, Notice, SelectField } from "../ui";
 import { cx, ui } from "../ui/helpers";
-import styles from "./VsDonk.module.css";
+import styles from "./VsDonkTab.module.css";
 
 function Select({ label, value, options, onChange }: { label: string; value: string; options: { id: string; text: string }[]; onChange: (v: string) => void }) {
   return (
@@ -154,10 +154,11 @@ function DeathCauses({ rows, filtered }: { rows: GroupDeathRates[]; filtered: bo
 }
 
 /**
- * Me vs donk: mechanics (crosshair error, time-to-damage, first-shot accuracy, duels won) and causes of
- * death for jkowi, donk on FACEIT and donk in tournaments. Filters live in the URL (?map=&weapon=&appear=).
+ * Me vs donk tab of the Growth page: mechanics (crosshair error, time-to-damage, first-shot accuracy, duels
+ * won) and causes of death for jkowi, donk on FACEIT and donk in tournaments. Filters live in the URL
+ * (?map=&weapon=&appear=) and sit at the top of the tab.
  */
-export function VsDonk() {
+export function VsDonkTab() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const f = filtersFromParams(params);
@@ -166,10 +167,8 @@ export function VsDonk() {
   const all = useBenchmark({});
   const q = useBenchmark(f);
   return (
-    <div className={ui.page}>
-      <PageHeader title={t("vsDonk.title")} sub={t("vsDonk.sub")}>
-        {all.data?.maps.length ? <Filters maps={all.data.maps} f={f} onChange={(key, v) => setParams((p) => withFilter(p, key, v), { replace: true })} /> : null}
-      </PageHeader>
+    <>
+      {all.data?.maps.length ? <Filters maps={all.data.maps} f={f} onChange={(key, v) => setParams((p) => withFilter(p, key, v), { replace: true })} /> : null}
       {all.isPending ? (
         <Card>
           <Loading rows={5} />
@@ -201,6 +200,6 @@ export function VsDonk() {
           <DeathCauses rows={q.data.death_rates} filtered={!!(f.weapon || f.appear)} />
         </>
       )}
-    </div>
+    </>
   );
 }

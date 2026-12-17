@@ -1,4 +1,4 @@
-import { ClipboardList, Crosshair, type LucideIcon, Radar, Swords, Target, TrendingUp, Upload } from "lucide-react";
+import { ClipboardList, Crosshair, type LucideIcon, Radar, Swords, TrendingUp, Upload } from "lucide-react";
 import { Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet } from "react-router";
@@ -8,7 +8,7 @@ import styles from "./Layout.module.css";
 
 interface NavItem {
   to: string;
-  key: "matches" | "match" | "replay" | "progress" | "vsDonk" | "ingest";
+  key: "matches" | "match" | "replay" | "growth" | "ingest";
   icon: LucideIcon;
   end?: boolean;
 }
@@ -26,8 +26,7 @@ const NAV: { group: "review" | "improve" | "data"; items: NavItem[] }[] = [
   {
     group: "improve",
     items: [
-      { to: "/progress", key: "progress", icon: TrendingUp },
-      { to: "/vs-donk", key: "vsDonk", icon: Target },
+      { to: "/growth", key: "growth", icon: TrendingUp },
     ],
   },
   { group: "data", items: [{ to: "/ingest", key: "ingest", icon: Upload }] },

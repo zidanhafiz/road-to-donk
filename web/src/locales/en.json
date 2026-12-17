@@ -10,8 +10,7 @@
     "group": { "review": "Review", "improve": "Improve", "data": "Data" },
     "matches": "Matches",
     "match": "Match review",
-    "progress": "Progress",
-    "vsDonk": "Me vs donk",
+    "growth": "Growth",
     "replay": "Radar replay",
     "ingest": "Ingest demos"
   },
@@ -181,6 +180,10 @@
     "errBusy": "A review is already being made (another click or tab). Wait for it, then reload the page.",
     "errApi": "Could not create the review: the Claude API call failed ({{detail}}).",
     "errOther": "Could not create the review (HTTP {{status}}): {{detail}}"
+  },
+  "growth": {
+    "title": "Growth",
+    "tabs": "Growth sections"
   },
   "progress": {
     "title": "Progress",

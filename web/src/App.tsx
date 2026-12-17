@@ -9,8 +9,8 @@ import { Placeholder } from "./pages/Placeholder";
 // query client, i18n, layout). The Layout's Suspense keeps the sidebar on screen while a page loads.
 const Matches = lazy(() => import("./pages/Matches").then((m) => ({ default: m.Matches })));
 const MatchReview = lazy(() => import("./pages/MatchReview").then((m) => ({ default: m.MatchReview })));
-const Progress = lazy(() => import("./pages/Progress").then((m) => ({ default: m.Progress })));
-const VsDonk = lazy(() => import("./pages/VsDonk").then((m) => ({ default: m.VsDonk })));
+const Growth = lazy(() => import("./pages/Growth").then((m) => ({ default: m.Growth })));
+const GrowthRedirect = lazy(() => import("./pages/Growth").then((m) => ({ default: m.GrowthRedirect })));
 const Replay = lazy(() => import("./pages/Replay").then((m) => ({ default: m.Replay })));
 const Ingest = lazy(() => import("./pages/Ingest").then((m) => ({ default: m.Ingest })));
 // OBS views never show the app layout, and the app never needs the OBS views
@@ -35,8 +35,9 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<Matches />} />
         <Route path="match/:demoId?" element={<MatchReview />} />
-        <Route path="progress" element={<Progress />} />
-        <Route path="vs-donk" element={<VsDonk />} />
+        <Route path="growth" element={<Growth />} />
+        <Route path="progress" element={<GrowthRedirect tab="progress" />} />
+        <Route path="vs-donk" element={<GrowthRedirect tab="vs-donk" />} />
         <Route path="replay/:demoId?/:round?" element={<Replay />} />
         <Route path="ingest" element={<Ingest />} />
         <Route path="*" element={<Placeholder title={t("page.notFound")} stage="-" />} />

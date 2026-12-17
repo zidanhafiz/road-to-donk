@@ -19,9 +19,9 @@ import {
   type ProgressMetricId,
   type ProgressRow,
 } from "../stats/progress";
-import { Card, EmptyState, ErrorNotice, Loading, Notice, PageHeader, Segmented, SelectField, StatTile } from "../ui";
+import { Card, EmptyState, ErrorNotice, Loading, Notice, Segmented, SelectField, StatTile } from "../ui";
 import { compare, ui } from "../ui/helpers";
-import styles from "./Progress.module.css";
+import styles from "./ProgressTab.module.css";
 
 /** Metrics where a smaller number is the better one (times, angles). */
 const LOWER_IS_BETTER: ReadonlySet<ProgressMetricId> = new Set(["ttd", "crosshair"]);
@@ -198,11 +198,11 @@ function DeathCauses({ rows, donk, tag, onTag }: { rows: ProgressRow[]; donk: Do
 }
 
 /**
- * Progress: FACEIT Elo, metrics per match and causes of death per match, each next to donk's FACEIT
- * level. The chosen metric and tag are in the URL (?metric=&tag=), so a link or OBS source keeps them.
+ * Progress tab of the Growth page: FACEIT Elo, metrics per match and causes of death per match, each next
+ * to donk's FACEIT level. The chosen metric and tag are in the URL (?metric=&tag=), so a link or OBS
+ * source keeps them.
  */
-export function Progress() {
-  const { t } = useTranslation();
+export function ProgressTab() {
   const q = useProgress();
   const [params, setParams] = useSearchParams();
   const set = (key: string, value: string) =>
@@ -214,26 +214,24 @@ export function Progress() {
       },
       { replace: true },
     );
+  if (q.isPending)
+    return (
+      <Card>
+        <Loading rows={5} />
+      </Card>
+    );
+  if (q.isError) return <ErrorNotice message={q.error.message} />;
+  if (!q.data.matches.length)
+    return (
+      <Card>
+        <EmptyState />
+      </Card>
+    );
   return (
-    <div className={ui.page}>
-      <PageHeader title={t("progress.title")} sub={t("progress.sub")} />
-      {q.isPending ? (
-        <Card>
-          <Loading rows={5} />
-        </Card>
-      ) : q.isError ? (
-        <ErrorNotice message={q.error.message} />
-      ) : !q.data.matches.length ? (
-        <Card>
-          <EmptyState />
-        </Card>
-      ) : (
-        <>
-          <PerMatch rows={q.data.matches} donk={q.data.donk} metricId={params.get("metric")} onMetric={(v) => set("metric", v)} />
-          <DeathCauses rows={q.data.matches} donk={q.data.donk} tag={params.get("tag")} onTag={(v) => set("tag", v)} />
-          <Elo />
-        </>
-      )}
-    </div>
+    <>
+      <PerMatch rows={q.data.matches} donk={q.data.donk} metricId={params.get("metric")} onMetric={(v) => set("metric", v)} />
+      <DeathCauses rows={q.data.matches} donk={q.data.donk} tag={params.get("tag")} onTag={(v) => set("tag", v)} />
+      <Elo />
+    </>
   );
 }
