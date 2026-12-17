@@ -1,0 +1,56 @@
+.cell {
+  color: var(--ink-2);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.view {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.icon {
+  padding: 5px;
+}
+
+/* the pencil shows on row hover or focus; an estimated date keeps it visible as a to-do */
+.view .icon {
+  opacity: 0;
+}
+
+tr:hover .view .icon,
+.view .icon:focus-visible,
+.view .icon.todo {
+  opacity: 1;
+}
+
+.view .icon.todo {
+  color: var(--ink-3);
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.input {
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+  color-scheme: dark;
+}
+
+.error {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--c-critical);
+  white-space: normal;
+  max-width: 280px;
+}

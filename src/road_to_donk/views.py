@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 import polars as pl
 
 from road_to_donk import benchmark as bm
-from road_to_donk import faceit, ghost, match_report, store
+from road_to_donk import faceit, ghost, match_dates, match_report, store
 from road_to_donk.config import DATA_DIR, PLAYERS
 from road_to_donk.deaths import TAGS, assign_round
 
@@ -25,8 +25,9 @@ MISSING_DEMO_DAYS = 30  # FACEIT deletes demos after ±30 days
 
 
 def data_version() -> tuple:
-    """Cache key: changes whenever ingest or sync rewrites the combined data."""
-    return tuple((DATA_DIR / f).stat().st_mtime if (DATA_DIR / f).exists() else 0 for f in VERSION_FILES)
+    """Cache key: changes whenever ingest or sync rewrites the combined data, or a match date is entered."""
+    files = [DATA_DIR / f for f in VERSION_FILES] + [match_dates.DATES_FILE]
+    return tuple(f.stat().st_mtime if f.exists() else 0 for f in files)
 
 
 def has_data() -> bool:
@@ -107,8 +108,6 @@ def match_table(player: str = PLAYER) -> pl.DataFrame:
             pl.when(pl.col("rounds_won") > pl.col("rounds_lost")).then(pl.lit("win"))
             .when(pl.col("rounds_won") < pl.col("rounds_lost")).then(pl.lit("loss"))
             .otherwise(pl.lit("draw")).alias("result"),
-            # FACEIT start date when synced (date_known), otherwise the demo file date (an estimate)
-            pl.coalesce(pl.col("started_at").str.slice(0, 10), pl.col("file_time").str.slice(0, 10)).alias("date"),
         )
         .sort("match_no", descending=True)
     )

@@ -34,7 +34,16 @@ describe("makeFormat", () => {
   it("formats calendar dates without a time zone shift", () => {
     expect(en.date("2026-12-15")).toBe("Dec 15, 2026");
     expect(id.date("2026-12-15")).toBe("15 Des 2026");
-    expect(en.date("2026-12-15T23:30:00+07:00")).toBe("Dec 15, 2026"); // date part only
+  });
+
+  it("shows a timestamp in the viewer's time zone, not the UTC day", () => {
+    expect(en.date("2026-12-15T12:00:00Z")).toBe("Dec 15, 2026");
+    // 17:30 UTC is already the next day east of UTC+6:30 (WIB): the local day is shown
+    const late = "2026-12-14T17:30:00+00:00";
+    const local = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(new Date(late));
+    expect(en.date(late)).toBe(local);
+    expect(en.dateTime(late)).toBe(new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(late)));
+    expect(en.dateTime(null)).toBe("–");
   });
 
   it("rounds ties to even, like Python, so the page agrees with the report and the coach", () => {

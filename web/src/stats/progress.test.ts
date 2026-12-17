@@ -19,7 +19,7 @@ const id = makeFormat("id");
 
 function row(over: Partial<ProgressRow>): ProgressRow {
   return {
-    demo_id: "d", match_no: 1, date: "2026-12-14", date_known: true, map: "mirage", rounds_won: 13, rounds_lost: 9,
+    demo_id: "d", match_no: 1, played_at: "2026-12-14T12:00:00+00:00", date_known: true, map: "mirage", rounds_won: 13, rounds_lost: 9,
     result: "win", ttd_ms: 500, acc_pct: 60, xh_deg: 3.2, duel_win_pct: 40, kd: 1.1,
     death_tag_pct: { lost_first_sight: 5, moving_shot: 10 }, ...over,
   };
@@ -33,7 +33,7 @@ describe("progress series", () => {
   });
 
   it("labels a point with match, date (~ when estimated), map and score", () => {
-    expect(matchLabel(en, row({ match_no: 4, date: "2026-12-15", date_known: false, map: "dust2", rounds_won: 13, rounds_lost: 5 })))
+    expect(matchLabel(en, row({ match_no: 4, played_at: "2026-12-15T12:00:00+00:00", date_known: false, map: "dust2", rounds_won: 13, rounds_lost: 5 })))
       .toBe("#4 · ~Dec 15, 2026 · dust2 · 13-5");
     expect(matchLabel(id, row({}))).toBe("#1 · 14 Des 2026 · mirage · 13-9");
   });

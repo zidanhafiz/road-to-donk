@@ -2680,6 +2680,27 @@
         "title": "LabelsUpdate",
         "type": "object"
       },
+      "MatchDateUpdate": {
+        "properties": {
+          "played_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "start time, ISO 8601 with a time zone (e.g. 2026-12-14T21:30:00+07:00); null removes the entered date (back to FACEIT or the estimate)",
+            "title": "Played At"
+          }
+        },
+        "required": [
+          "played_at"
+        ],
+        "title": "MatchDateUpdate",
+        "type": "object"
+      },
       "MatchDetail": {
         "properties": {
           "death_summary": {
@@ -2945,14 +2966,19 @@
             "description": "% first shots at accurate speed",
             "title": "Acc Pct"
           },
-          "date": {
-            "description": "YYYY-MM-DD; FACEIT start date when date_known, else the demo file date",
-            "title": "Date",
-            "type": "string"
-          },
           "date_known": {
+            "description": "date_source is not estimate",
             "title": "Date Known",
             "type": "boolean"
+          },
+          "date_source": {
+            "enum": [
+              "manual",
+              "faceit",
+              "estimate"
+            ],
+            "title": "Date Source",
+            "type": "string"
           },
           "deaths": {
             "anyOf": [
@@ -3032,6 +3058,11 @@
           "match_no": {
             "title": "Match No",
             "type": "integer"
+          },
+          "played_at": {
+            "description": "start time, ISO 8601 UTC: entered by hand, else FACEIT start, else the demo file time (an estimate); the UI shows it in local time",
+            "title": "Played At",
+            "type": "string"
           },
           "player": {
             "title": "Player",
@@ -3131,7 +3162,8 @@
           "source",
           "map",
           "match_no",
-          "date",
+          "played_at",
+          "date_source",
           "date_known",
           "started_at",
           "faceit_match_id",
@@ -3825,10 +3857,6 @@
             ],
             "title": "Acc Pct"
           },
-          "date": {
-            "title": "Date",
-            "type": "string"
-          },
           "date_known": {
             "title": "Date Known",
             "type": "boolean"
@@ -3881,6 +3909,10 @@
             "title": "Match No",
             "type": "integer"
           },
+          "played_at": {
+            "title": "Played At",
+            "type": "string"
+          },
           "result": {
             "enum": [
               "win",
@@ -3924,7 +3956,7 @@
         "required": [
           "demo_id",
           "match_no",
-          "date",
+          "played_at",
           "date_known",
           "map",
           "rounds_won",
@@ -8017,6 +8049,75 @@
           }
         },
         "summary": "Make Coach Review",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/matches/{demo_id}/date": {
+      "put": {
+        "description": "Enter the real start time of a match, or with null go back to the FACEIT or estimated date.\nThe order of every match (match_no) follows the dates, so other rows may get a new number.",
+        "operationId": "set_match_date_api_matches__demo_id__date_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demo_id",
+            "required": true,
+            "schema": {
+              "title": "Demo Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchDateUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchRow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Match Date",
         "tags": [
           "matches"
         ]

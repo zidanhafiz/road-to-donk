@@ -11,7 +11,7 @@ data/parsed/<demo_id>/
 data/engagements.parquet        gabungan semua demo & pemain
 data/metrics.parquet            gabungan, baris sama dengan engagements
 data/deaths.parquet             gabungan kematian
-data/matches.parquet            satu baris per (demo, pemain): map, sumber, urutan, skor
+data/matches.parquet            one row per (demo, player): map, source, score (date and order: load_matches)
 """
 
 from __future__ import annotations
@@ -158,16 +158,12 @@ def rebuild_combined() -> tuple[pl.DataFrame, pl.DataFrame]:
     E = pl.concat(engs, how="diagonal_relaxed") if engs else pl.DataFrame()
     M = pl.concat(mets, how="diagonal_relaxed") if mets else pl.DataFrame()
     D = pl.concat(dths, how="diagonal_relaxed") if dths else pl.DataFrame()
-    # Urutan match: tanggal FACEIT bila sudah di-sync; selain itu build game lalu waktu unduh (perkiraan)
+    # No dates or match order here: load_matches() adds them, so an entered date needs no rebuild
     X = (
         pl.DataFrame(matches, schema_overrides={"started_at": pl.String, "faceit_url": pl.String,
                                                 "faceit_match_id": pl.String})
-        .with_columns(pl.col("started_at").is_not_null().alias("date_known"))
-        .sort("player", "started_at", "build_num", "file_time", nulls_last=True)
         if matches else pl.DataFrame()
     )
-    if matches:
-        X = X.with_columns(pl.int_range(1, pl.len() + 1).over("player").alias("match_no"))
     DATA_DIR.mkdir(exist_ok=True)
     E.write_parquet(DATA_DIR / "engagements.parquet")
     M.write_parquet(DATA_DIR / "metrics.parquet")
@@ -189,4 +185,8 @@ def load_deaths() -> pl.DataFrame:
 
 
 def load_matches() -> pl.DataFrame:
-    return pl.read_parquet(DATA_DIR / "matches.parquet")
+    """matches.parquet with each match's date (entered, FACEIT or estimated) and the match order
+    from it (match_dates.with_dates)."""
+    from road_to_donk import match_dates
+
+    return match_dates.with_dates(pl.read_parquet(DATA_DIR / "matches.parquet"))

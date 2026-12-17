@@ -22,7 +22,7 @@ const facts: Schemas["DeathFacts"] = {
 };
 
 const row: Schemas["MatchRow"] = {
-  demo_id: DEMO, player: "jkowi", source: "faceit", map: "nuke", match_no: 10, date: "2026-12-15", date_known: true,
+  demo_id: DEMO, player: "jkowi", source: "faceit", map: "nuke", match_no: 10, played_at: "2026-12-15T12:00:00+00:00", date_source: "faceit", date_known: true,
   started_at: null, faceit_match_id: "1-x", faceit_url: "https://www.faceit.com/en/cs2/room/1-x", rounds: 2,
   rounds_won: 13, rounds_lost: 8, result: "win", kills: 18, deaths: 14, engaged: 30, xh_deg: 4.7, ttd_ms: 516,
   acc_pct: 53, duel_win_pct: 57.5, top_tag: "crossfire", top_tag_n: 3,

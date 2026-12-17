@@ -20,7 +20,7 @@ beforeAll(async () => {
 const row = (no: number, ttd: number | null): Schemas["ProgressRow"] => ({
   demo_id: `d${no}`,
   match_no: no,
-  date: "2026-12-14",
+  played_at: "2026-12-14T12:00:00+00:00",
   date_known: true,
   map: "nuke",
   rounds_won: 13,

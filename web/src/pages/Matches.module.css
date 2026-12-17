@@ -3,10 +3,6 @@
   color: var(--ink-3);
 }
 
-.date {
-  color: var(--ink-2);
-}
-
 .score {
   font-family: var(--font-display);
   font-size: 18px;

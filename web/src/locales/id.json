@@ -33,7 +33,16 @@
     "vsDonkMs": "{{delta}} ms vs donk",
     "vsDonkPoints": "{{delta}} poin vs donk",
     "missing": "Match FACEIT 30 hari terakhir yang belum ada demonya: {{count}}. Demo FACEIT hilang setelah 30 hari.",
-    "estimatedMark": "~ = {{note}}",
+    "estimatedMark": "~ = tanggal perkiraan (saat demo diunduh): pakai ikon pensil untuk mengisi waktu mulai asli.",
+    "date": {
+      "edit": "Isi waktu mulai asli",
+      "editFor": "Isi waktu mulai match {{no}}",
+      "input": "Waktu mulai match {{no}} (waktu lokal)",
+      "save": "Simpan",
+      "cancel": "Batal",
+      "reset": "Hapus waktu yang diisi (kembali ke perkiraan)",
+      "source": { "manual": "diisi sendiri", "faceit": "dari FACEIT", "estimate": "perkiraan: waktu unduh demo" }
+    },
     "clickHint": "Klik satu baris untuk membuka review match.",
     "col": {
       "no": "#", "date": "Tanggal", "map": "Map", "score": "Skor", "result": "Hasil", "kd": "K/D",
@@ -360,7 +369,6 @@
     "error": "Data gagal dimuat: {{message}}",
     "noData": "Belum ada data. Buka Ingest demo untuk memproses demo di folder demos/.",
     "openIngest": "Buka Ingest demo",
-    "estimatedDate": "tanggal perkiraan (dari file demo); sync FACEIT untuk tanggal asli",
     "none": "–"
   },
   "result": { "win": "Menang", "loss": "Kalah", "draw": "Seri" },

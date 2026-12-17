@@ -33,13 +33,21 @@ export function makeFormat(lang: Lang) {
     ms: (v: number | null | undefined) => (v == null ? NONE : `${number(v)} ms`),
     seconds: (v: number | null | undefined, digits = 1) => number(v, digits),
     money: (v: number | null | undefined) => (v == null ? NONE : `$${number(v)}`),
-    /** "YYYY-MM-DD" (a calendar date, no time zone shift) */
-    date: (ymd: string | null | undefined) => {
-      if (!ymd) return NONE;
-      const d = new Date(`${ymd.slice(0, 10)}T00:00:00Z`);
+    /** "YYYY-MM-DD" is a calendar date (no time zone shift); a timestamp is shown as its date in the
+     *  viewer's time zone, so a match at 00:30 WIB is on that day, not the UTC day before */
+    date: (value: string | null | undefined) => {
+      if (!value) return NONE;
+      const calendar = value.length <= 10;
+      const d = new Date(calendar ? `${value}T00:00:00Z` : value);
       return Number.isNaN(d.getTime())
-        ? ymd
-        : new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(d);
+        ? value
+        : new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: calendar ? "UTC" : undefined }).format(d);
+    },
+    /** a timestamp as date and time in the viewer's time zone */
+    dateTime: (iso: string | null | undefined) => {
+      if (!iso) return NONE;
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? iso : new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(d);
     },
   };
 }

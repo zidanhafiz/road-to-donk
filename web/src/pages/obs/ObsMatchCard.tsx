@@ -64,7 +64,7 @@ export function MatchCard({ detail }: { detail: Detail }) {
             {mapName(m.map)}
           </div>
           <div className={styles.meta}>
-            {t("obs.card.match", { no: m.match_no })} · {fmt.date(m.date)}
+            {t("obs.card.match", { no: m.match_no })} · {fmt.date(m.played_at)}
             {!m.date_known && ` (${t("obs.card.estimated")})`}
           </div>
         </div>

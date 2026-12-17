@@ -17,6 +17,7 @@ from road_to_donk.settings import AiMode, AiModel
 from road_to_donk.labels import NOTE_MAX
 
 Result = Literal["win", "loss", "draw"]
+DateSource = Literal["manual", "faceit", "estimate"]  # match_dates.SOURCES
 Side = Literal["CT", "T"]
 Group = Literal["jkowi", "donk FACEIT", "donk pro"]
 CompareRow = Literal["this_match", "other_matches", "donk_faceit", "donk_faceit_map"]
@@ -51,8 +52,10 @@ class MatchRow(BaseModel):
     source: Literal["faceit", "pro"]
     map: str
     match_no: int
-    date: str = Field(description="YYYY-MM-DD; FACEIT start date when date_known, else the demo file date")
-    date_known: bool
+    played_at: str = Field(description="start time, ISO 8601 UTC: entered by hand, else FACEIT start, else the "
+                           "demo file time (an estimate); the UI shows it in local time")
+    date_source: DateSource
+    date_known: bool = Field(description="date_source is not estimate")
     started_at: str | None
     faceit_match_id: str | None
     faceit_url: str | None
@@ -330,6 +333,11 @@ class LabelsUpdate(BaseModel):
     labels: list[DeathTagLabelSet] = Field(min_length=1, max_length=500)
 
 
+class MatchDateUpdate(BaseModel):
+    played_at: str | None = Field(description="start time, ISO 8601 with a time zone (e.g. 2026-12-14T21:30:00+07:00); "
+                                  "null removes the entered date (back to FACEIT or the estimate)")
+
+
 # --- Ghost donk --------------------------------------------------------------------------
 
 class GhostOption(BaseModel):
@@ -598,7 +606,7 @@ class ProgressRow(BaseModel):
     model_config = ConfigDict(extra="ignore")
     demo_id: str
     match_no: int
-    date: str
+    played_at: str
     date_known: bool
     map: str
     rounds_won: int

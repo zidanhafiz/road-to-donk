@@ -58,7 +58,7 @@ function Hero({ m, picker }: { m: Match; picker: React.ReactNode }) {
             </span>
             <span className={styles.metaText}>
               {t("matchReview.matchNo", { no: m.match_no })} · {m.date_known ? "" : "~"}
-              {fmt.date(m.date)} · {m.source}
+              {fmt.date(m.played_at)} · {m.source}
             </span>
             {m.faceit_url && (
               <a className={ui.button} href={m.faceit_url} target="_blank" rel="noreferrer noopener">

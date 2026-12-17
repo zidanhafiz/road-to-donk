@@ -8,15 +8,17 @@ from typing import Literal
 import polars as pl
 from fastapi import APIRouter, HTTPException, Query
 
-from road_to_donk import coach, match_report, match_stats, store, views
+from road_to_donk import coach, match_dates, match_report, match_stats, store, views
 from road_to_donk.api.deps import DEFAULT_PLAYER, PlayerParam, match_row, not_found
 from road_to_donk.api.schemas import (
     CoachRequest,
     CoachResult,
     CoachState,
     GhostOption,
+    MatchDateUpdate,
     MatchDetail,
     MatchList,
+    MatchRow,
     MatchStats,
     PlayerInfo,
 )
@@ -40,6 +42,18 @@ def matches(player: PlayerParam = DEFAULT_PLAYER):
         return {"player": player, "matches": [], "recent": None}
     M = views.match_table(player)
     return {"player": player, "matches": M.to_dicts(), "recent": views.recent_form(player) if M.height else None}
+
+
+@router.put("/matches/{demo_id}/date", response_model=MatchRow)
+def set_match_date(demo_id: str, body: MatchDateUpdate, player: PlayerParam = DEFAULT_PLAYER):
+    """Enter the real start time of a match, or with null go back to the FACEIT or estimated date.
+    The order of every match (match_no) follows the dates, so other rows may get a new number."""
+    match_row(demo_id, player)
+    try:
+        match_dates.set_date(demo_id, body.played_at)
+    except match_dates.MatchDateError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    return match_row(demo_id, player)
 
 
 @router.get("/matches/{demo_id}", response_model=MatchDetail)

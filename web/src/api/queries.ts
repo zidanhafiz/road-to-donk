@@ -55,6 +55,22 @@ export const useMatches = (player?: Player) =>
     queryFn: async () => unwrap(await api.GET("/api/matches", { params: { query: { player } } })),
   });
 
+/** Enter the real start time of a match (ISO with a zone), or with null go back to the FACEIT or
+ *  estimated date. Match numbers follow the dates and show on every page, so everything is read again. */
+export function useSetMatchDate(player?: Player) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ demoId, playedAt }: { demoId: string; playedAt: string | null }) =>
+      unwrap(
+        await api.PUT("/api/matches/{demo_id}/date", {
+          params: { path: { demo_id: demoId }, query: { player } },
+          body: { played_at: playedAt },
+        }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.all }),
+  });
+}
+
 export const useMatch = (demoId: string | undefined, player?: Player) =>
   useQuery({
     queryKey: keys.match(demoId ?? "", player),

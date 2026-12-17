@@ -42,7 +42,7 @@ export function metricValue(fmt: Format, id: ProgressMetricId | "tag", v: number
 
 /** "#4 · ~Dec 15, 2026 · dust2 · 13-5": the tooltip heading of one match ("~" = estimated date). */
 export function matchLabel(fmt: Format, r: ProgressRow): string {
-  return `#${r.match_no} · ${r.date_known ? "" : "~"}${fmt.date(r.date)} · ${r.map} · ${r.rounds_won}-${r.rounds_lost}`;
+  return `#${r.match_no} · ${r.date_known ? "" : "~"}${fmt.date(r.played_at)} · ${r.map} · ${r.rounds_won}-${r.rounds_lost}`;
 }
 
 /**

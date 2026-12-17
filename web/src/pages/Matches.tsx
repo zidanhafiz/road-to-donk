@@ -6,6 +6,7 @@ import { useFaceit, useMatches, useProgress } from "../api/queries";
 import { translated } from "../i18n/deathNote";
 import type { Format } from "../i18n/format";
 import { useFormat } from "../i18n/useFormat";
+import { DateCell } from "../matches/DateCell";
 import { Card, EmptyState, ErrorNotice, Loading, MapBadge, Meter, Notice, PageHeader, ResultBadge, StatTile, Tiles } from "../ui";
 import { compare, cx, toneClass, ui } from "../ui/helpers";
 import styles from "./Matches.module.css";
@@ -133,10 +134,7 @@ function MatchTable({ rows, donk }: { rows: Row[]; donk: Donk | null | undefined
                 <td>
                   <MapBadge map={r.map} />
                 </td>
-                <td className={styles.date} title={r.date_known ? undefined : t("common.estimatedDate")}>
-                  {r.date_known ? "" : "~"}
-                  {fmt.date(r.date)}
-                </td>
+                <DateCell row={r} />
                 <td className={cx(styles.score, result === "win" ? ui.good : result === "loss" ? ui.bad : undefined)}>
                   {r.rounds_won}
                   <span className={styles.colon}>:</span>
@@ -212,7 +210,7 @@ export function Matches() {
           </Card>
           <p className={ui.caption} style={{ marginTop: -12 }}>
             {t("matches.clickHint")} {t("matches.colorHint")}
-            {q.data.matches.some((m) => !m.date_known) && <> {t("matches.estimatedMark", { note: t("common.estimatedDate") })}</>}
+            {q.data.matches.some((m) => !m.date_known) && <> {t("matches.estimatedMark")}</>}
           </p>
         </>
       )}
