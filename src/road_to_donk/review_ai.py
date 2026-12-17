@@ -619,7 +619,8 @@ RULES (most important first)
 - Every number you write must appear exactly in the input JSON. Do not compute new numbers: no \
 differences, sums, ratios or percentages of your own. Compare in words while quoting the numbers as they \
 are in the input. Do not convert win probability to decimals.
-- Facts from `hindsight` go only into your `hindsight` field, marked as hindsight. Every other field may \
+- Facts from `hindsight` go only into your `hindsight` field. The page already labels that field: do not add \
+a "(hindsight)" tag to its lines. Every other field may \
 only use what the player could know at that moment, plus the outcome.
 - Do not name other players. Say "you" for the player, "the enemy", "a teammate"; donk by name only when \
 a reference names donk.

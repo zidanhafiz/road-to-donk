@@ -29,6 +29,9 @@ export function aiView(mode: AiMode, feature: AiFeature, state?: { available: bo
 }
 
 /** An estimated price in US dollars: "$0.043" / "$0,043"; small amounts keep 4 decimals. */
+/** A hindsight line without the "(hindsight)" tag the model used to add: the page labels the block already. */
+export const hindsightLine = (line: string): string => line.replace(/\s*\(hindsight\)(?=\.?\s*$)/i, "").trim();
+
 export const usd = (v: number, fmt: Format): string => `$${fmt.number(v, v < 0.01 ? 4 : 3)}`;
 
 /** A failed paid request in words. */

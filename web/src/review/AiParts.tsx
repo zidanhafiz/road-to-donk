@@ -6,7 +6,7 @@ import { useFormat } from "../i18n/useFormat";
 import { dateTime } from "../match/helpers";
 import { Notice } from "../ui";
 import { ui } from "../ui/helpers";
-import { type PaidEvent, type PaidStep, paidStep } from "./ai";
+import { hindsightLine, type PaidEvent, type PaidStep, paidStep } from "./ai";
 import rs from "./ReviewText.module.css";
 import s from "./ai.module.css";
 
@@ -123,7 +123,7 @@ export function AiHindsight({ lines }: { lines: string[] }) {
       </p>
       <ul className={rs.lines}>
         {lines.map((l, i) => (
-          <li key={i}>{l}</li>
+          <li key={i}>{hindsightLine(l)}</li>
         ))}
       </ul>
     </aside>

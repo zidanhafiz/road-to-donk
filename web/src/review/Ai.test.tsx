@@ -9,7 +9,7 @@ import type { Schemas } from "../api/client";
 import { keys } from "../api/queries";
 import { makeFormat } from "../i18n/format";
 import { resources } from "../i18n/resources";
-import { aiView, allows, paidStep, usd } from "./ai";
+import { aiView, allows, hindsightLine, paidStep, usd } from "./ai";
 import { AiGameReviewView } from "./AiGameReview";
 import { PaidActionView } from "./AiParts";
 import { AiSettingsView } from "./AiSettings";
@@ -38,7 +38,7 @@ const summaryResult: Schemas["AiSummaryResult"] = {
     ],
     drills: [{ name: "Counter-strafe map", how: "15 minutes before playing.", for_point: 1 }],
     rewatch: [{ round: 13, tick: 83909, look_for: `Your crosshair on the peek. ${EVIL}` }],
-    hindsight: ["2 enemies had you in a crossfire."],
+    hindsight: ["2 enemies had you in a crossfire (hindsight)."],
   },
 };
 const settings: Schemas["AiSettingsState"] = {
@@ -74,6 +74,12 @@ describe("what the AI parts show", () => {
     expect(aiView("match_summary", "match_summary", { available: false, result: {} })).toBe("result");
     expect(aiView("match_summary", "match_summary", { available: false, result: null })).toBe("noKey");
     expect(aiView("round_on_demand", "round_on_demand", { available: true, result: null })).toBe("offer");
+  });
+
+  it("drops the (hindsight) tag from a hindsight line, keeping the full stop", () => {
+    expect(hindsightLine("3 musuh tidak ada di radarmu (hindsight).")).toBe("3 musuh tidak ada di radarmu.");
+    expect(hindsightLine("2 enemies had you in sight (Hindsight)")).toBe("2 enemies had you in sight");
+    expect(hindsightLine("A (hindsight) word mid-line stays.")).toBe("A (hindsight) word mid-line stays.");
   });
 
   it("formats the estimated cost per language", () => {
