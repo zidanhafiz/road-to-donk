@@ -146,7 +146,7 @@ Menggantikan AI coach dan ringkasan AI Game Review dengan satu jenis hasil baru 
 | `rewatch` | 2–3 kematian: ronde, tick, `look_for` | look_for ≤ 100 karakter |
 | `hindsight` | 0–2 baris dari bagian hindsight saja | ≤ 160 karakter per baris |
 
-Batas karakter dicek kode seperti aturan angka: lewat batas = masalah, retry sekali dengan daftar masalahnya. `max_tokens` diturunkan sesuai.
+Batas karakter dicek kode seperti aturan angka: lewat batas = masalah, retry sekali dengan daftar masalahnya.
 
 "Jelaskan ronde ini" ikut diringkas: `summary` ≤ 2 kalimat, satu catatan ≤ 1 kalimat per momen penting, `takeaway` 1 kalimat.
 
@@ -178,6 +178,10 @@ Setiap langkah commit kecil dan hasilnya ditunjukkan sebelum lanjut.
 ## 7. Hasil
 
 **9.1 (17 Des 2026).** Tab Ringkasan (KPI, harga kematian, strip ronde), Review AI, Mekanik, Kematian (`web/src/match/tabs.ts`, URL `?tab=`, ganti tab memakai `replace` seperti halaman Growth). Tile kematian termahal di Ringkasan menuju `?tab=deaths#death-N` dan kartu itu di-scroll ke layar. Rujukan pro baru diambil saat tab Kematian dibuka. Ganti match di pemilih tetap di tab yang sama. Bug kecil komponen `Tabs` bersama ikut diperbaiki (scrollbar vertikal di tab bar). Dicek di browser (Edge headless).
+
+**9.5 (17 Des 2026).** Bagian AI coach dihapus dari frontend (`CoachSection.tsx`, hook `useCoach`/`useCoachMutation`, helper `coachError`/`localizeCost`/`deathNumber`/`paragraphs`, teks `coach.*`). Backend AI coach **tetap**: `coach.py`, CLI `road-to-donk coach`, dan `GET/POST /api/matches/<demo>/coach` (review lama di `data/coach/` tetap bisa dibaca dan dibandingkan lewat CLI). Bisa dihapus penuh nanti bila Zidan setuju. Ringkasan AI lama (`data/ai_review/*/summary.*.v2.json`) tetap di disk tapi tidak tampil (cache review gabungan bernama `v3`).
+
+**9.4 (17 Des 2026).** `review_ai` kind `match` = review gabungan (`MatchReview`: verdict, 3 poin fix/keep, 1–2 latihan, 2–3 kematian tonton ulang dengan link replay dan `demo_gototick`, 0–2 hindsight). Batas panjang `config.AI_MAX_CHARS` dicek kode dan disebut di prompt; "Jelaskan ronde ini" ikut diringkas (2 kalimat, catatan 1 kalimat). `AI_INPUT_VERSION` 3, `AI_PROMPT_VERSION` 2. Input match: statistik 9.2 (match ini, biasanya, donk), tag kematian, daftar kematian, hanya ronde dengan momen great/mistake/blunder (tanpa kartu ronde), rujukan pro hanya untuk kematian mistake/blunder. Ukuran input nyata 6 match jkowi: 7.100–19.500 karakter, perkiraan 4.200–8.100 token, ±$0,029–0,037 per review di Sonnet 5.5 (sebelumnya dua panggilan ±$0,09). `max_tokens` tetap 16.000 (batas atas termasuk thinking; biaya dihitung dari token yang dipakai). Tab Review AI: satu kartu. Belum: satu panggilan berbayar untuk mengukur token sebenarnya (menunggu izin Zidan).
 
 **9.3 (17 Des 2026).** Tab Mekanik: sub-tab Umum, Aim, Utility, Trade, Clutch (`?view=`), satu tabel per sub-tab (`web/src/match/MechanicsTabs.tsx`), baris match ini, match lain, donk FACEIT di map ini, donk FACEIT, donk pro; di bawah nama baris jumlah match dan ronde. Hanya "Match ini" yang diwarnai, terhadap baris donk dari API (`compare_row`, baris itu diberi garis oranye). Tooltip definisi di setiap judul kolom (en/id; id kolom bertipe dari locale, jadi kolom tanpa terjemahan tidak bisa di-build). Sampel kecil tidak diwarnai di bawah `STATS_MIN_N` (5): menang/coba, kill per clutch (per clutch), dan kolom per flash (per flash; API kini juga mengirim jumlah `flashes`). Tabel mekanik lama dihapus (kolomnya pindah ke Aim; HS kill % hanya di Umum). Dicek di browser (en dan id).
 

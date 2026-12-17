@@ -1,5 +1,4 @@
-import type { TFunction } from "i18next";
-import { ApiError, type Schemas } from "../api/client";
+import type { Schemas } from "../api/client";
 import type { Format } from "../i18n/format";
 import { LOCALE } from "../i18n/format";
 import { decisionStart } from "../review/referenceModel";
@@ -49,42 +48,12 @@ export function killerText(killer: string | null | undefined, weapon: string | n
   return killer ? `${killer} (${inner})` : `(${inner})`;
 }
 
-/**
- * The API's cost hint ("±$0,03", written for Indonesian) in the UI language's number format
- * ("±$0.03" in English). A hint without a number is returned as is.
- */
-export function localizeCost(hint: string, fmt: Format): string {
-  const m = /^(\D*?)(\d+(?:[.,]\d+)?)(.*)$/s.exec(hint);
-  if (!m) return hint;
-  const [, prefix, num, suffix] = m;
-  const digits = /[.,](\d+)$/.exec(num)?.[1].length ?? 0;
-  return `${prefix}${fmt.number(Number(num.replace(",", ".")), digits)}${suffix}`;
-}
-
 /** An ISO date-time ("2026-12-15T07:49:11+00:00") as a local date and time in the UI language. */
 export function dateTime(iso: string, fmt: Format): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return new Intl.DateTimeFormat(LOCALE[fmt.lang], { dateStyle: "medium", timeStyle: "short" }).format(d);
 }
-
-/** Why making a coach review failed, in the UI language. 409: no key or already running; 502: Claude API error. */
-export function coachError(error: unknown, t: TFunction): string {
-  if (error instanceof ApiError) {
-    if (error.status === 409 && error.message.includes("LLM_API_KEY")) return t("coach.errNoKey");
-    if (error.status === 409) return t("coach.errBusy");
-    if (error.status === 502) return t("coach.errApi", { detail: error.message });
-    return t("coach.errOther", { status: error.status, detail: error.message });
-  }
-  return t("coach.errOther", { status: "-", detail: error instanceof Error ? error.message : String(error) });
-}
-
-/** Review text from the model: paragraphs split on blank lines, rendered as plain text. */
-export const paragraphs = (text: string): string[] =>
-  text
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
 
 /** The label of one tag of one death, if the user gave one. */
 export const findLabel = (labels: readonly Schemas["DeathTagLabel"][] | undefined, d: Schemas["Death"], tag: string) =>
@@ -124,10 +93,3 @@ export const WP_STEP = 5;
 /** A win probability (0-1) as whole percent rounded to WP_STEP, halves up (death_cost.pct_step). */
 export const wpPct = (p: number | null | undefined): number | null => (p == null ? null : Math.floor((p * 100) / WP_STEP + 0.5) * WP_STEP);
 
-/**
- * The number a death has on this page (cost_rank). The AI coach refers to deaths by `rank` (its input's
- * priority order, kept so cached reviews stay valid); this maps that number to the page's. Unknown: as is.
- */
-export function deathNumber(deaths: readonly Schemas["Death"][], coachRank: number): number {
-  return deaths.find((d) => d.rank === coachRank)?.cost_rank ?? coachRank;
-}

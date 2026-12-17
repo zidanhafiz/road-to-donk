@@ -8,7 +8,6 @@ export const keys = {
   matches: (player?: string) => [...keys.all, "matches", player ?? "default"] as const,
   match: (demoId: string, player?: string) => [...keys.all, "match", demoId, player ?? "default"] as const,
   stats: (demoId: string, player?: string) => [...keys.all, "stats", demoId, player ?? "default"] as const,
-  coach: (demoId: string, lang: Lang, player?: string) => [...keys.all, "coach", demoId, lang, player ?? "default"] as const,
   labels: (demoId: string, player?: string) => [...keys.all, "labels", demoId, player ?? "default"] as const,
   ghosts: (demoId: string, player?: string, round?: number) =>
     [...keys.all, "ghosts", demoId, player ?? "default", round ?? "all"] as const,
@@ -30,7 +29,7 @@ export const keys = {
 };
 
 type Player = "donk" | "jkowi";
-/** Review language of the AI coach: the UI language. */
+/** Language of an AI answer: the UI language. */
 export type Lang = "en" | "id";
 export interface ReplayParams {
   player?: Player;
@@ -71,17 +70,6 @@ export const useMatchStats = (demoId: string | undefined, player?: Player) =>
     enabled: !!demoId,
     queryFn: async () =>
       unwrap(await api.GET("/api/matches/{demo_id}/stats", { params: { path: { demo_id: demoId! }, query: { player } } })),
-  });
-
-/** The saved AI coach review in `lang` (free). Making one is useCoachMutation (paid). */
-export const useCoach = (demoId: string | undefined, lang: Lang, player?: Player) =>
-  useQuery({
-    queryKey: keys.coach(demoId ?? "", lang, player),
-    enabled: !!demoId,
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/matches/{demo_id}/coach", { params: { path: { demo_id: demoId! }, query: { player, lang } } }),
-      ),
   });
 
 /** The user's verdicts on the death tags of a match (labels/death_tags.csv). */
@@ -210,24 +198,6 @@ export const useReferences = (demoId: string | undefined, player?: Player) =>
   });
 
 // --- writes ---------------------------------------------------------------------------------------
-
-/**
- * Ask Claude for a review: a PAID call (~20-60 s). Call mutate only after the user confirmed the
- * cost shown from CoachState.cost_hint; `force` replaces an existing review (paid again).
- */
-export function useCoachMutation(demoId: string, lang: Lang, player?: Player) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ force = false }: { force?: boolean } = {}) =>
-      unwrap(
-        await api.POST("/api/matches/{demo_id}/coach", {
-          params: { path: { demo_id: demoId }, query: { player, lang } },
-          body: { confirm: true, force },
-        }),
-      ),
-    onSuccess: (state) => qc.setQueryData(keys.coach(demoId, lang, player), state),
-  });
-}
 
 /** Save the AI setting (free). Every AI state depends on it, so they are read again. */
 export function useAiSettingsMutation() {

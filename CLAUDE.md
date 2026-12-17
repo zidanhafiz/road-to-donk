@@ -16,12 +16,12 @@ Tool analisis demo CS2 pribadi untuk Zidan (FACEIT `jkowi`): membandingkan perma
 - awpy 3.7 (parser demo, ray-cast visibility), zstandard (demo `.dem.zst`), Polars + NumPy.
 - Penyimpanan: Parquet + `meta.json` per demo di `data/` (tanpa database).
 - Output: matplotlib (grafik 16:9) dan aplikasi web lokal: API FastAPI (`api/`, 127.0.0.1:8502) yang juga menyajikan frontend React (`web/`: Vite, React, TypeScript strict, TanStack Query, react-i18next, Recharts, lucide-react, font Inter + Rajdhani self-hosted, radar replay canvas sendiri, tampilan OBS `/obs/*`). Halaman memakai komponen dan token bersama (`web/src/ui/`, `web/src/styles/tokens.css`). Build frontend ke `src/road_to_donk/api/static/` (tidak di-commit).
-- AI coach: Anthropic SDK, structured output Pydantic (`coach.py`). FACEIT Data API opsional dan sedang ditunda (`faceit.py`).
+- Review AI: Anthropic SDK, structured output Pydantic (`review_ai.py`; Phase 9: satu review singkat per match menggantikan AI coach `coach.py`, yang kini hanya CLI). FACEIT Data API opsional dan sedang ditunda (`faceit.py`).
 
 ## Arsitektur
 Pipeline batch, semua pembaca memakai file hasilnya:
 `pipeline.ingest`: dekompresi → `parse` (+ `snapshots`, state semua pemain 2 Hz) → `visibility` → `engagement` → `metrics`/`deaths` → `store` (Parquet).
-Pembaca: `report`/`match_report`/`benchmark`/`charts` (→ `output/`), `views`/`replay` → `api/` → `web/`, `coach`, `winprob` (tabel peluang menang, `data/models/`), `moments` (momen berlabel per ronde, cache per demo), `death_cost` (kematian urut peluang menang hilang), `references`/`references_match` (rujukan pro G5, cache per match), `preaim` (peta pre-aim donk G6), `review_text` (teks review G7: kunci + parameter, kata-kata di `web/src/locales/review/`), `review_ai` (AI opsional G8, default mati; pengaturan di `data/settings.json`). Label manual (G0) di `labels/` (di-commit, `labels.py`).
+Pembaca: `report`/`match_report`/`benchmark`/`charts` (→ `output/`), `views`/`replay` → `api/` → `web/`, `match_stats` (statistik tab Mekanik: penghitung per demo, cache `stats_<player>.json`), `coach` (CLI saja), `winprob` (tabel peluang menang, `data/models/`), `moments` (momen berlabel per ronde, cache per demo), `death_cost` (kematian urut peluang menang hilang), `references`/`references_match` (rujukan pro G5, cache per match), `preaim` (peta pre-aim donk G6), `review_text` (teks review G7: kunci + parameter, kata-kata di `web/src/locales/review/`), `review_ai` (AI opsional G8, default mati; review match ringkas + jelaskan ronde, batas panjang `AI_MAX_CHARS`; pengaturan di `data/settings.json`). Label manual (G0) di `labels/` (di-commit, `labels.py`).
 Job berat (ingest, analyze, import, sync FACEIT) lewat antrean `jobs.py`; ingest dan analyze satu proses anak per demo.
 Demo mentah dihapus setelah ingest berhasil (`rawfiles.py`; Phase 8): `data/parsed/<demo_id>/` adalah satu-satunya salinan. Kartu Penyimpanan di halaman Ingest: `api/routes/storage.py`. Server untuk launcher: `appinfo.py` (sidik jari kode di `/api/health`), `api/activity.py` (idle exit, `POST /api/ping`), `POST /api/server/stop`.
 Tipe TypeScript dibuat dari spec OpenAPI (`web/src/api/openapi.json`); test gagal bila spec atau tipe tertinggal.
@@ -38,4 +38,4 @@ Konstanta definisi ada di `config.py`. Dua versi: `ANALYSIS_VERSION` (pairs, eng
 - Dokumen rencana baru (per phase atau fitur besar) ditaruh di `docs/plans/` dan ditautkan dari `docs/roadmap.md` serta bagian "Baca dulu" di atas.
 - API key (`LLM_API_KEY`, `FACEIT_API_KEY`) hanya di `.env`, tidak di-commit.
 - Bahasa: docstring dan komentar kode **bahasa Inggris saja**. Kode baru atau yang diubah langsung Inggris; saat menerjemahkan docstring definisi, arti harus tetap sama persis. Dokumen di `docs/` dan file ini tetap Bahasa Indonesia. Teks UI dua bahasa (Inggris default, Indonesia opsi).
-- AI coach tidak boleh mengarang angka: semua angka di review harus ada di input (ditegakkan `check_review`).
+- Review AI tidak boleh mengarang angka: semua angka di review harus ada di input (ditegakkan `review_ai.check_review`/`check_round`, dan `coach.check_review` untuk CLI coach).
