@@ -3033,6 +3033,53 @@
         "title": "MatchRow",
         "type": "object"
       },
+      "MatchStats": {
+        "properties": {
+          "compare_row": {
+            "anyOf": [
+              {
+                "enum": [
+                  "this_match",
+                  "other_matches",
+                  "donk_faceit_map",
+                  "donk_faceit",
+                  "donk_pro"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the donk row this match is coloured against",
+            "title": "Compare Row"
+          },
+          "map": {
+            "title": "Map",
+            "type": "string"
+          },
+          "min_n": {
+            "description": "won/attempts stats below this many attempts are not coloured (STATS_MIN_N)",
+            "title": "Min N",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/StatsRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "map",
+          "compare_row",
+          "min_n",
+          "rows"
+        ],
+        "title": "MatchStats",
+        "type": "object"
+      },
       "MatchSummary": {
         "properties": {
           "focus": {
@@ -6095,6 +6142,569 @@
         "title": "ServerStop",
         "type": "object"
       },
+      "StatsRow": {
+        "description": "One row of the Mechanics tabs (match_stats.rates plus the ray-cast columns). Rates are pooled over the\nrow's demos; None = no data (no rounds, no shots, no ray-cast analysis).",
+        "properties": {
+          "acc_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acc Pct"
+          },
+          "adr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adr"
+          },
+          "assists": {
+            "title": "Assists",
+            "type": "integer"
+          },
+          "blind_s_per_flash": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blind S Per Flash"
+          },
+          "clutch_1_att": {
+            "title": "Clutch 1 Att",
+            "type": "integer"
+          },
+          "clutch_1_won": {
+            "title": "Clutch 1 Won",
+            "type": "integer"
+          },
+          "clutch_2_att": {
+            "title": "Clutch 2 Att",
+            "type": "integer"
+          },
+          "clutch_2_won": {
+            "title": "Clutch 2 Won",
+            "type": "integer"
+          },
+          "clutch_3p_att": {
+            "title": "Clutch 3P Att",
+            "type": "integer"
+          },
+          "clutch_3p_won": {
+            "title": "Clutch 3P Won",
+            "type": "integer"
+          },
+          "clutch_att": {
+            "title": "Clutch Att",
+            "type": "integer"
+          },
+          "clutch_kills_per": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clutch Kills Per"
+          },
+          "clutch_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clutch Pct"
+          },
+          "clutch_saved": {
+            "title": "Clutch Saved",
+            "type": "integer"
+          },
+          "clutch_won": {
+            "title": "Clutch Won",
+            "type": "integer"
+          },
+          "deaths": {
+            "title": "Deaths",
+            "type": "integer"
+          },
+          "dpr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dpr"
+          },
+          "enemies_per_flash": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enemies Per Flash"
+          },
+          "engaged": {
+            "title": "Engaged",
+            "type": "integer"
+          },
+          "fire_pr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fire Pr"
+          },
+          "first_acc_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Acc Pct"
+          },
+          "flash_assists_pr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flash Assists Pr"
+          },
+          "flashes_pr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flashes Pr"
+          },
+          "he_pr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "He Pr"
+          },
+          "head_acc_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Acc Pct"
+          },
+          "hs_kill_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hs Kill Pct"
+          },
+          "kast_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kast Pct"
+          },
+          "kd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kd"
+          },
+          "kills": {
+            "title": "Kills",
+            "type": "integer"
+          },
+          "kpr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kpr"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          },
+          "multikill_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Multikill Pct"
+          },
+          "open_att": {
+            "title": "Open Att",
+            "type": "integer"
+          },
+          "open_att_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Att Pct"
+          },
+          "open_win_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Win Pct"
+          },
+          "open_won": {
+            "title": "Open Won",
+            "type": "integer"
+          },
+          "pct_acc_speed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct Acc Speed"
+          },
+          "pct_duel_win": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct Duel Win"
+          },
+          "pct_edge": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct Edge"
+          },
+          "rounds": {
+            "title": "Rounds",
+            "type": "integer"
+          },
+          "row": {
+            "enum": [
+              "this_match",
+              "other_matches",
+              "donk_faceit_map",
+              "donk_faceit",
+              "donk_pro"
+            ],
+            "title": "Row",
+            "type": "string"
+          },
+          "smokes_pr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smokes Pr"
+          },
+          "spray_acc_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spray Acc Pct"
+          },
+          "survived_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Survived Pct"
+          },
+          "team_per_flash": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Per Flash"
+          },
+          "trade_chance_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trade Chance Pct"
+          },
+          "trade_chances": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None when no demo of the row has ray-cast analysis",
+            "title": "Trade Chances"
+          },
+          "trade_chances_won": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trade Chances Won"
+          },
+          "trade_kills_pr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trade Kills Pr"
+          },
+          "trade_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trade Ms"
+          },
+          "traded_death_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Traded Death Pct"
+          },
+          "ttd_med_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ttd Med Ms"
+          },
+          "tts_med_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tts Med Ms"
+          },
+          "util_at_death": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Util At Death"
+          },
+          "util_dmg_pr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Util Dmg Pr"
+          },
+          "xh_med_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xh Med Deg"
+          }
+        },
+        "required": [
+          "row",
+          "matches",
+          "rounds",
+          "kills",
+          "deaths",
+          "assists",
+          "kpr",
+          "dpr",
+          "kd",
+          "adr",
+          "kast_pct",
+          "hs_kill_pct",
+          "multikill_pct",
+          "open_att",
+          "open_won",
+          "open_win_pct",
+          "open_att_pct",
+          "survived_pct",
+          "engaged",
+          "xh_med_deg",
+          "ttd_med_ms",
+          "tts_med_ms",
+          "pct_acc_speed",
+          "pct_edge",
+          "pct_duel_win",
+          "acc_pct",
+          "first_acc_pct",
+          "spray_acc_pct",
+          "head_acc_pct",
+          "flashes_pr",
+          "enemies_per_flash",
+          "blind_s_per_flash",
+          "team_per_flash",
+          "flash_assists_pr",
+          "util_dmg_pr",
+          "smokes_pr",
+          "he_pr",
+          "fire_pr",
+          "util_at_death",
+          "trade_kills_pr",
+          "trade_ms",
+          "traded_death_pct",
+          "trade_chances",
+          "trade_chances_won",
+          "trade_chance_pct",
+          "clutch_att",
+          "clutch_won",
+          "clutch_pct",
+          "clutch_kills_per",
+          "clutch_saved",
+          "clutch_1_att",
+          "clutch_1_won",
+          "clutch_2_att",
+          "clutch_2_won",
+          "clutch_3p_att",
+          "clutch_3p_won"
+        ],
+        "title": "StatsRow",
+        "type": "object"
+      },
       "StorageSettingsBody": {
         "properties": {
           "delete_raw": {
@@ -7576,6 +8186,65 @@
         "summary": "Put Labels",
         "tags": [
           "labels"
+        ]
+      }
+    },
+    "/api/matches/{demo_id}/stats": {
+      "get": {
+        "description": "The Mechanics tabs (General, Aim, Utility, Trades, Clutches): this match, the player's other matches\nand donk (FACEIT on this map, FACEIT, pro). Definitions: docs/plans/review-tabs-plan.md 4.2. The first\ncall after an ingest builds the per-demo caches (seconds).",
+        "operationId": "stats_api_matches__demo_id__stats_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demo_id",
+            "required": true,
+            "schema": {
+              "title": "Demo Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "player key; default is the tool's owner",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "default": "jkowi",
+              "description": "player key; default is the tool's owner",
+              "enum": [
+                "donk",
+                "jkowi"
+              ],
+              "title": "Player",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchStats"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stats",
+        "tags": [
+          "matches"
         ]
       }
     },

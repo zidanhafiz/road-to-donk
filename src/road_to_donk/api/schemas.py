@@ -96,6 +96,83 @@ class MechanicsRow(BaseModel):
     pct_duel_win: float | None
 
 
+StatsRowKey = Literal["this_match", "other_matches", "donk_faceit_map", "donk_faceit", "donk_pro"]
+
+
+class StatsRow(BaseModel):
+    """One row of the Mechanics tabs (match_stats.rates plus the ray-cast columns). Rates are pooled over the
+    row's demos; None = no data (no rounds, no shots, no ray-cast analysis)."""
+
+    row: StatsRowKey
+    matches: int
+    rounds: int
+    kills: int
+    deaths: int
+    assists: int
+    # General
+    kpr: float | None
+    dpr: float | None
+    kd: float | None
+    adr: float | None
+    kast_pct: float | None
+    hs_kill_pct: float | None
+    multikill_pct: float | None
+    open_att: int
+    open_won: int
+    open_win_pct: float | None
+    open_att_pct: float | None
+    survived_pct: float | None
+    # Aim (ray-cast columns: the mechanics table's definitions)
+    engaged: int
+    xh_med_deg: float | None
+    ttd_med_ms: float | None
+    tts_med_ms: float | None
+    pct_acc_speed: float | None
+    pct_edge: float | None
+    pct_duel_win: float | None
+    acc_pct: float | None
+    first_acc_pct: float | None
+    spray_acc_pct: float | None
+    head_acc_pct: float | None
+    # Utility
+    flashes_pr: float | None
+    enemies_per_flash: float | None
+    blind_s_per_flash: float | None
+    team_per_flash: float | None
+    flash_assists_pr: float | None
+    util_dmg_pr: float | None
+    smokes_pr: float | None
+    he_pr: float | None
+    fire_pr: float | None
+    util_at_death: float | None
+    # Trades
+    trade_kills_pr: float | None
+    trade_ms: float | None
+    traded_death_pct: float | None
+    trade_chances: int | None = Field(description="None when no demo of the row has ray-cast analysis")
+    trade_chances_won: int | None
+    trade_chance_pct: float | None
+    # Clutches
+    clutch_att: int
+    clutch_won: int
+    clutch_pct: float | None
+    clutch_kills_per: float | None
+    clutch_saved: int
+    clutch_1_att: int
+    clutch_1_won: int
+    clutch_2_att: int
+    clutch_2_won: int
+    clutch_3p_att: int
+    clutch_3p_won: int
+
+
+class MatchStats(BaseModel):
+    map: str
+    compare_row: StatsRowKey | None = Field(description="the donk row this match is coloured against")
+    min_n: int = Field(description="won/attempts stats below this many attempts are not coloured (STATS_MIN_N)")
+    rows: list[StatsRow]
+
+
 class TagCompare(BaseModel):
     tag: str
     n_this: int

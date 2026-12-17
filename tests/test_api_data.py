@@ -194,3 +194,19 @@ def test_progress_benchmark_faceit(client):
     assert client.get("/api/benchmark?weapon=knife").status_code == 422
     fc = ok(client, "/api/faceit")
     assert isinstance(fc["configured"], bool) and isinstance(fc["elo"], list)
+
+
+def test_every_match_stats(client, matches):
+    """Phase 9 Mechanics tabs: rows in order, this match first; kills and deaths agree with the match list."""
+    for player in ("jkowi", "donk"):
+        ms = matches if player == "jkowi" else ok(client, "/api/matches?player=donk")["matches"]
+        for m in ms:
+            s = ok(client, f"/api/matches/{m['demo_id']}/stats?player={player}")
+            rows = [r["row"] for r in s["rows"]]
+            assert rows[0] == "this_match" and rows == sorted(rows, key=["this_match", "other_matches", "donk_faceit_map",
+                                                                          "donk_faceit", "donk_pro"].index)
+            me = s["rows"][0]
+            assert me["matches"] == 1 and me["rounds"] == m["rounds_won"] + m["rounds_lost"], m["demo_id"]
+            assert (me["kills"], me["deaths"]) == (m["kills"] or 0, m["deaths"] or 0), m["demo_id"]
+            assert s["compare_row"] in ("donk_faceit_map", "donk_faceit")
+    assert client.get(f"/api/matches/{matches[0]['demo_id']}/stats?player=donk").status_code == 404

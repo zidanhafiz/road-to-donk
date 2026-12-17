@@ -174,3 +174,16 @@ Setiap langkah commit kecil dan hasilnya ditunjukkan sebelum lanjut.
 - **Hit-matching peluru ke damage** bisa meleset (penetrasi, beberapa korban satu peluru, peluru kena tick berikutnya). Diuji per demo; bila selisih besar, kolom akurasi ditandai "perkiraan" atau ditunda.
 - **Sampel donk FACEIT kecil** (12 demo; per map lebih kecil lagi). Baris donk per map hanya dipakai untuk warna bila jumlah ronde ≥ ambang; selain itu warna memakai donk semua map.
 - **Review terlalu pendek kehilangan isi.** Batas karakter bisa dilonggarkan setelah Zidan membaca 2–3 review; batasnya konstanta, bukan angka di prompt saja.
+
+## 7. Hasil
+
+**9.2 (17 Des 2026).** `match_stats.py` (`count_tables` murni atas tabel, cache `stats_<player>.json`, `STATS_VERSION` 1), `GET /api/matches/<demo>/stats`, tipe OpenAPI. Konstanta baru di `config.py`: `SPRAY_GAP_MS` 400, `FLASH_MIN_BLIND_S` 1,0, `STATS_MIN_N` 5, `STATS_MIN_MAP_ROUNDS` 100.
+
+- Hit-matching: nama senjata di `shots` berawalan `weapon_` (di `damages` tidak), dibuang dulu. Setelah itu 99–100% event damage senjata api cocok dengan tembakan di tick yang sama (4 demo, FACEIT dan pro); toleransi 0–2 tick hasilnya sama.
+- Granat dari stok `util_*` di `ticks`: 101 smoke dilempar vs 92 detonasi di tabel `smokes` (demo `0ac8e2e3`); selisihnya granat dijatuhkan. Smoke memakai tabel `smokes`, flash/HE/molotov memakai stok (perkiraan).
+- Waktu: 0,1 dtk per demo; tabel lengkap satu match (68 demo, cache kosong) 7,7 dtk, dari cache 0,5 dtk.
+- Kill, death, dan jumlah ronde "Match ini" sama persis dengan daftar match untuk 17 match jkowi dan 51 match donk (`tests/test_api_data.py::test_every_match_stats`). Unit test: satu match buatan 3 ronde, semua penghitung dihitung tangan (`tests/test_match_stats.py`).
+- Angka masuk akal dibanding Leetify: akurasi semua jkowi (match lain) 24,9%, akurasi kepala 13,1% (screenshot Leetify Zidan: 26% dan 13% untuk satu match). Match di screenshot (Dust 2, kalah 14:16, 13 Des) tidak ada di data, jadi belum dibandingkan per match.
+- Clutch didominasi 1v3+: donk pro 49 percobaan, 36 di antaranya 1v3+ (menang 1); 1v1 4/7. UI harus menampilkan 1v1/1v2/1v3+, bukan hanya persen gabungan.
+- Belum: cek manual K/D/A, ADR, HS% satu match vs scoreboard FACEIT oleh Zidan.
+

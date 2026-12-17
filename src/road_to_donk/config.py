@@ -387,3 +387,15 @@ JUMP_BEFORE_SECONDS = 3.0
 # spread is 2 * PREAIM_MATCH_DEG / 360 = 8% per window). Between this and PREAIM_COMMON_FRAC the
 # angle is neither common nor rare: no line.
 PREAIM_RARE_FRAC = 0.10
+
+# --- Phase 9: match stats (match_stats.py; definitions in docs/plans/review-tabs-plan.md, 4.2) ---
+# A shot starts a new spray (first-bullet accuracy) when the player fired no gun for longer than this.
+SPRAY_GAP_MS = 400.0
+# A flash counts as flashing a player when it blinds them at least this long (shorter blinds barely
+# change a duel).
+FLASH_MIN_BLIND_S = 1.0
+# Below this many attempts a won/attempts stat (clutches, opening duels, trade chances) is not coloured
+# against donk in the UI: too few to compare.
+STATS_MIN_N = 5
+# donk FACEIT on this map colours the table only from this many rounds; below it, donk on all maps.
+STATS_MIN_MAP_ROUNDS = 100

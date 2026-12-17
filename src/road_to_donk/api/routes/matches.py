@@ -1,4 +1,4 @@
-"""Match list, match review (summary, rounds, deaths), cached AI coach review, ghost options."""
+"""Match list, match review (summary, rounds, deaths), mechanics stats, cached AI coach review, ghost options."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Literal
 import polars as pl
 from fastapi import APIRouter, HTTPException, Query
 
-from road_to_donk import coach, match_report, store, views
+from road_to_donk import coach, match_report, match_stats, store, views
 from road_to_donk.api.deps import DEFAULT_PLAYER, PlayerParam, match_row, not_found
 from road_to_donk.api.schemas import (
     CoachRequest,
@@ -17,9 +17,10 @@ from road_to_donk.api.schemas import (
     GhostOption,
     MatchDetail,
     MatchList,
+    MatchStats,
     PlayerInfo,
 )
-from road_to_donk.config import COACH_COST_HINT, COACH_MODEL, GHOST_LOOSE_DISTANCE
+from road_to_donk.config import COACH_COST_HINT, COACH_MODEL, GHOST_LOOSE_DISTANCE, STATS_MIN_N
 from road_to_donk.ghost import GHOST_PLAYER
 
 router = APIRouter(prefix="/api", tags=["matches"])
@@ -56,6 +57,15 @@ def match_detail(demo_id: str, player: PlayerParam = DEFAULT_PLAYER):
         "death_summary": s["death_summary"], "rounds": R.to_dicts(), "references_error": s["references_error"],
         "references_state": s["references_state"],
     }
+
+
+@router.get("/matches/{demo_id}/stats", response_model=MatchStats)
+def stats(demo_id: str, player: PlayerParam = DEFAULT_PLAYER):
+    """The Mechanics tabs (General, Aim, Utility, Trades, Clutches): this match, the player's other matches
+    and donk (FACEIT on this map, FACEIT, pro). Definitions: docs/plans/review-tabs-plan.md 4.2. The first
+    call after an ingest builds the per-demo caches (seconds)."""
+    match_row(demo_id, player)
+    return match_stats.match_stats(demo_id, player) | {"min_n": STATS_MIN_N}
 
 
 @router.get("/matches/{demo_id}/coach", response_model=CoachState)
